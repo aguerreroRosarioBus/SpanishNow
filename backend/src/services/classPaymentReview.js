@@ -10,6 +10,9 @@ const config=require('../config/payments');
 // Motivos de congelamiento por un reembolso que Hotmart informó y no se pudo validar (classPayments.freezeForReview).
 const FROZEN_REASONS=['refund_mapping_mismatch','refund_amount_review','partial_refund_pending_validation'];
 const frozenOrder=order=>order.status==='paid_needs_review'&&FROZEN_REASONS.includes(order.reviewReason);
+// Lo pagado coincide con la oferta, o está en otra moneda y la persona que revisa confirma que corresponde a su precio.
+const creditablePrice=order=>order.reportedCurrency===order.currency?order.reportedAmount===order.amount:
+  order.reviewReason===paymentEvents.CURRENCY_REVIEW&&Boolean(order.reportedAmount&&order.reportedCurrency);
 // Concilia a mano un reembolso congelado: solo registra lo que ya ocurrió en Hotmart, no mueve dinero.
 async function confirmRefund(actor,order,offer,body,transaction){
   const present=()=>({order:checkout.present(order),resolved:true});
@@ -53,12 +56,12 @@ async function resolve(actor,id,body){
       if(order.status==='paid')return {order:checkout.present(order),resolved:true};
       if(order.status!=='paid_needs_review')throw fail(409,'offer_not_payable');
       if(!order.providerTransactionId||['partial_refund_pending_validation','duplicate_transaction'].includes(order.reviewReason))throw fail(409,'payment_review_required');
-      if(order.reportedAmount!==order.amount||order.reportedCurrency!==order.currency||order.providerProductId!==offer.hotmartProductId||order.providerOfferCode!==offer.hotmartOfferCode)throw fail(409,'payment_review_required');
+      if(!creditablePrice(order)||order.providerProductId!==offer.hotmartProductId||order.providerOfferCode!==offer.hotmartOfferCode)throw fail(409,'payment_review_required');
       if(await Purchase.findOne({where:{offerId:offer.id},transaction}))throw fail(409,'offer_not_payable');
       await order.update({status:'paid',reviewResolvedAt:new Date(),reviewResolvedById:actor.id},{transaction});
       await paymentEvents.grant(order,offer,transaction);
       await Event.update({outcome:'applied',processedAt:new Date()},{where:{orderId:order.id,providerTransactionId:order.providerTransactionId,outcome:'needs_review'},transaction});
-      await AuditLog.create({actorId:actor.id,action:'payment.review',entityType:'class_package_orders',entityId:order.id,reason:body.reason.trim(),data:{action:'credit'}},{transaction});
+      await AuditLog.create({actorId:actor.id,action:'payment.review',entityType:'class_package_orders',entityId:order.id,reason:body.reason.trim(),data:{action:'credit',reviewReason:order.reviewReason,reported:{amount:order.reportedAmount,currency:order.reportedCurrency}}},{transaction});
       return {order:checkout.present(order),resolved:true};
     }
     if(body.action==='confirm_refund')return confirmRefund(actor,order,offer,body,transaction);

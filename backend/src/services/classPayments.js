@@ -10,14 +10,18 @@ const {fail,invalid,only,validId,persistedSecond}=require('./legalDocuments');
 const APPROVED=new Set(['PURCHASE_APPROVED','PURCHASE_COMPLETE']);
 const REFUNDED=new Set(['PURCHASE_REFUNDED','PURCHASE_CHARGEBACK']);
 const FAILED=new Set(['PURCHASE_CANCELED','PURCHASE_EXPIRED','PURCHASE_PROTEST']);
+// Pago en la moneda del comprador cuyo precio original no se pudo confirmar: revisión humana, acreditable a mano.
+const CURRENCY_REVIEW='price_currency_review';
 const text=(value,max)=>{if(typeof value!=='string'&&typeof value!=='number')return null;const str=String(value);return str.length<=max?str:null;};
-function amountOf(price){
+// `round`: para registrar un importe en otra moneda que trae más decimales de los que esa moneda usa (p. ej. CLP 85000.50).
+// Los importes que se comparan con la oferta se leen siempre exactos.
+function amountOf(price,{round=false}={}){
   const currency=text(price?.currency_value,3)?.toUpperCase();
   if(!currency||!Intl.supportedValuesOf('currency').includes(currency))return null;
   const digits=new Intl.NumberFormat('en',{style:'currency',currency}).resolvedOptions().maximumFractionDigits;
   const str=String(price.value??'');if(!/^\d{1,12}(?:\.\d{1,10})?$/.test(str))return null;
-  const [whole,fraction='']=str.split('.');if(fraction.slice(digits).replace(/0/g,''))return null;
-  const amount=Number(BigInt(whole)*10n**BigInt(digits)+BigInt(fraction.slice(0,digits).padEnd(digits,'0')||'0'));
+  const [whole,fraction='']=str.split('.');const rest=fraction.slice(digits);if(!round&&rest.replace(/0/g,''))return null;
+  const amount=Number(BigInt(whole)*10n**BigInt(digits)+BigInt(fraction.slice(0,digits).padEnd(digits,'0')||'0')+(rest[0]>='5'?1n:0n));
   return Number.isSafeInteger(amount)&&amount<=2147483647?{amount,currency}:null;
 }
 function normalize(body){
@@ -25,17 +29,30 @@ function normalize(body){
   const eventType=text(body?.event,64)||'unknown';const transactionId=text(purchase.transaction,64);
   const productId=text(data.product?.id??data.product?.ucode,40);
   const offerCode=text(purchase.offer?.code,40);const checkoutRef=text(purchase.origin?.sck||purchase.origin?.xcod,191);
-  const reported=amountOf(purchase.price);const buyerEmail=text(data.buyer?.email,255);
+  const reported=amountOf(purchase.price),paid=reported||amountOf(purchase.price,{round:true}),original=amountOf(purchase.original_offer_price);
+  const quantity=Number.isSafeInteger(purchase.quantity)?purchase.quantity:null,discounted=Boolean(purchase.offer?.coupon_code);
+  const buyerEmail=text(data.buyer?.email,255);
   const date=Number(purchase.approved_date);const approvedAt=Number.isFinite(date)&&date>0&&date<=Date.now()+60000?persistedSecond(new Date(date)):null;
   const payload={event:eventType,productId,offerCode,checkoutRef,transactionId,price:reported,status:text(purchase.status,32),approvedAt:approvedAt?.toISOString()||null};
   const eventKey=text(body?.id,191)||`${eventType}:${transactionId||createHash('sha256').update(JSON.stringify(payload)).digest('hex')}:${payload.status||''}`.slice(0,191);
-  return {eventType,eventKey,transactionId,productId,offerCode,checkoutRef,reported,buyerEmail,approvedAt,payload};
+  // Se agregan después de calcular eventKey: la clave de un aviso ya recibido no cambia.
+  Object.assign(payload,{paid,originalPrice:original,quantity,discounted});
+  return {eventType,eventKey,transactionId,productId,offerCode,checkoutRef,reported,paid,original,quantity,discounted,buyerEmail,approvedAt,payload};
+}
+const same=(price,amount,currency)=>Boolean(price)&&price.amount===amount&&price.currency===currency;
+// Hotmart cobra en la moneda local del comprador cuando la oferta tiene activa la conversión: `price` llega en esa moneda y
+// `original_offer_price` conserva el precio de la oferta. Un importe convertido nunca se compara con la oferta: se exige que
+// el precio original coincida; si falta, no coincide o hubo un cupón, decide una persona (sin pausar el paquete).
+function priceIssue(n,offer){
+  if(n.quantity!==null&&n.quantity!==1)return 'quantity_mismatch';
+  if(n.paid&&n.paid.currency!==offer.currency)return !n.discounted&&same(n.original,offer.amount,offer.currency)?null:CURRENCY_REVIEW;
+  return !n.reported?'price_missing':same(n.reported,offer.amount,offer.currency)?null:'price_mismatch';
 }
 async function reviewJob(order,reason,transaction){
   await outbox.enqueue({topic:'review.class_payment',aggregateType:'class_package_orders',aggregateId:order.id,dedupeKey:`review:order:${order.id}:${reason}`,payload:{reason},runAt:new Date()},{transaction});
 }
 async function markReview(order,offer,n,reason,transaction){
-  await order.update({status:'paid_needs_review',reviewReason:reason,paidAt:order.paidAt||n.approvedAt||persistedSecond(new Date()),providerProductId:n.productId||order.providerProductId,providerOfferCode:n.offerCode||order.providerOfferCode,reportedAmount:n.reported?.amount??null,reportedCurrency:n.reported?.currency??null,buyerEmailReported:n.buyerEmail}, {transaction});
+  await order.update({status:'paid_needs_review',reviewReason:reason,paidAt:order.paidAt||n.approvedAt||persistedSecond(new Date()),providerProductId:n.productId||order.providerProductId,providerOfferCode:n.offerCode||order.providerOfferCode,reportedAmount:n.paid?.amount??null,reportedCurrency:n.paid?.currency??null,buyerEmailReported:n.buyerEmail}, {transaction});
   await reviewJob(order,reason,transaction);
   await chat.appendSystemMessage(offer.conversationId,{eventCode:'package_payment_review',offerId:offer.id,eventParams:{offerId:offer.id},dedupeKey:`order:${order.id}:review`},{transaction});
 }
@@ -156,17 +173,18 @@ async function handleEvent(body,{provider='hotmart',connectionId=null,teacherId}
       const reason=order.status==='failed'||!['sent','checkout_pending'].includes(offer.status)||offer.expiresAt<=new Date()?'offer_closed':
         order.checkoutExpiresAt&&(n.approvedAt||new Date())>order.checkoutExpiresAt?'checkout_link_expired':
         n.productId!==offer.hotmartProductId?'product_mismatch':n.offerCode!==offer.hotmartOfferCode?'offer_code_mismatch':
-        !n.reported?'price_missing':n.reported.amount!==offer.amount||n.reported.currency!==offer.currency?'price_mismatch':null;
+        priceIssue(n,offer);
       if(reason){await markReview(order,offer,n,reason,transaction);if(MAPPING_REASONS.has(reason))await pauseSourcePackage(offer,order,reason,transaction);return finish('needs_review',{needsReview:true});}
       const buyer=await User.findByPk(offer.buyerId,{transaction});
-      await order.update({status:'paid',paidAt:n.approvedAt||persistedSecond(new Date()),providerProductId:n.productId,providerOfferCode:n.offerCode,reportedAmount:n.reported.amount,reportedCurrency:n.reported.currency,buyerEmailReported:n.buyerEmail},{transaction});
+      await order.update({status:'paid',paidAt:n.approvedAt||persistedSecond(new Date()),providerProductId:n.productId,providerOfferCode:n.offerCode,reportedAmount:n.paid.amount,reportedCurrency:n.paid.currency,buyerEmailReported:n.buyerEmail},{transaction});
       if(n.buyerEmail&&n.buyerEmail.toLowerCase()!==buyer.email.toLowerCase())await AuditLog.create({action:'payment.email_mismatch',entityType:'class_package_orders',entityId:order.id,data:{buyerId:buyer.id}},{transaction});
       await grant(order,offer,transaction);return finish('applied');
     }
     if(REFUNDED.has(n.eventType)){
       if(order.status==='refunded')return finish('ignored',{replayed:true});
       const mismatch=n.productId!==offer.hotmartProductId||n.offerCode&&n.offerCode!==offer.hotmartOfferCode?'refund_mapping_mismatch':
-        n.reported&&(n.reported.amount!==order.amount||n.reported.currency!==order.currency)?'refund_amount_review':null;
+        // Un pago convertido se reembolsa por lo mismo que pagó el comprador, en su moneda.
+        n.paid&&!same(n.reported,order.amount,order.currency)&&!(n.paid.currency!==order.currency&&same(n.paid,order.reportedAmount,order.reportedCurrency))?'refund_amount_review':null;
       if(mismatch){await freezeForReview(order,offer,n,mismatch,transaction);return finish('needs_review',{needsReview:true});}
       await applyRefund(order,offer,{refundedAmount:order.amount,operationKey:`refund:order:${order.id}:${createHash('sha256').update(n.eventKey).digest('hex').slice(0,24)}`},transaction);
       return finish('applied');
@@ -181,4 +199,4 @@ async function handleEvent(body,{provider='hotmart',connectionId=null,teacherId}
     try{return await work();}catch(e){if(attempt>=2||!['ER_LOCK_DEADLOCK','ER_LOCK_WAIT_TIMEOUT','ER_DUP_ENTRY'].includes(e.parent?.code))throw e;}
   }
 }
-module.exports={amountOf,normalize,presentOrder:require('./classCheckout').present,handleEvent,grant,reviewJob,applyRefund};
+module.exports={CURRENCY_REVIEW,amountOf,normalize,presentOrder:require('./classCheckout').present,handleEvent,grant,reviewJob,applyRefund};
