@@ -73,6 +73,27 @@ describe('ChatConversationComponent (CHAT-03/06)', () => {
     return fixture;
   }
 
+  it('sigue al final cuando las tarjetas crecen, y suelta a quien sube a releer', async () => {
+    let grow = () => {};
+    vi.stubGlobal('ResizeObserver', class { constructor(run: () => void) { grow = run; } observe() {} disconnect() {} });
+    try {
+      const fixture = await create();
+      const box = fixture.nativeElement.querySelector('.chat__scroll') as HTMLElement;
+      let height = 1000;
+      Object.defineProperty(box, 'scrollHeight', { get: () => height });
+      Object.defineProperty(box, 'clientHeight', { get: () => 400 });
+      const scrollTo = (top: number) => { box.scrollTop = top; box.dispatchEvent(new Event('scroll')); };
+
+      scrollTo(600);
+      height = 2300; grow();
+      expect(box.scrollTop).toBe(2300);
+
+      scrollTo(1900); scrollTo(700);
+      height = 2600; grow();
+      expect(box.scrollTop).toBe(700);
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   afterEach(() => TestBed.resetTestingModule());
 
   it('muestra el historial como texto plano y marca leído hasta el último seq', async () => {

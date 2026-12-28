@@ -92,7 +92,7 @@
         </div>
       }
 
-      <div class="chat__scroll" #scroller>
+      <div class="chat__scroll" #scroller (scroll)="onScroll()">
         @if (hasOlder()) {
           <div class="older">
             <button
@@ -108,7 +108,7 @@
         @if (messages().length === 0 && pending().length === 0) {
           <p class="empty">{{ 'chat.conv.empty' | t }}</p>
         }
-        <ol class="messages" aria-live="polite" data-testid="chat-messages">
+        <ol class="messages" #thread aria-live="polite" data-testid="chat-messages">
           @for (m of messages(); track m.seq) {
             @if (m.type === 'system_event') {
               <!-- Evento confiable del sistema, distinto de los mensajes de personas (CHAT-04) -->

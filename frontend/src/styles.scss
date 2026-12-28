@@ -797,6 +797,11 @@ a {
   font-weight: 500;
 }
 
+/* Sin las flechitas grises del navegador (en Safari se ven siempre). Con el teclado, arriba y abajo siguen sumando. */
+input[type='number'] { appearance: textfield; }
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button { appearance: none; margin: 0; }
+
 .form-control:focus,
 .form-select:focus {
   border-color: var(--color-ink);
