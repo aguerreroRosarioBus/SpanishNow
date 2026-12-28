@@ -21,9 +21,10 @@ export interface TabBarItem { id: string; label: string; }
   `,
   styles: [`
     :host { display: block; min-width: 0; margin-bottom: var(--spacing-md); }
-    nav { display: flex; flex-wrap: nowrap; gap: var(--spacing-xs); overflow-x: auto; overscroll-behavior-x: contain; scroll-behavior: smooth; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    nav { display: flex; flex-wrap: nowrap; gap: var(--spacing-xs); width: fit-content; max-width: 100%; padding: 5px; background: var(--color-bg); border: 1px solid var(--color-card-border); border-radius: 14px; overflow-x: auto; overscroll-behavior-x: contain; scroll-behavior: smooth; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
     nav::-webkit-scrollbar { display: none; }
-    .tab-bar__tab { flex: 0 0 auto; white-space: nowrap; }
+    .tab-bar__tab { flex: 0 0 auto; height: 44px; white-space: nowrap; }
+    .tab-bar__tab[aria-pressed='false'] { border-color: transparent; }
     .tab-bar__tab[aria-pressed='true'] { background: var(--color-ink); border-color: var(--color-ink); color: #fff; }
   `]
 })

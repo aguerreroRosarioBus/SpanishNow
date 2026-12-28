@@ -18,7 +18,7 @@
     }
     @case ('ready') {
       @if (doc(); as d) {
-        <article class="legal-doc" [attr.lang]="d.locale">
+        <article class="legal-doc sheet" [attr.lang]="d.locale">
           <h1 class="page-title">{{ d.title }}</h1>
           <p class="page-summary legal-doc__meta">
             <span>{{ 'legal.version' | t : { version: d.documentVersion } }}</span>

@@ -48,7 +48,7 @@ styles:[`
       <div class="group-actions"><button type="button" class="btn btn-primary" [disabled]="!canCreate()" (click)="create()">{{'packages.group.create'|t}}</button><button type="button" class="btn btn-secondary" (click)="creating.set(false)">{{'common.cancel'|t}}</button></div>
     </section>}
   }
-  <h2 class="h4">{{'packages.group.existing'|t}}</h2>
+  <h2 class="h4 mt-4">{{'packages.group.existing'|t}}</h2>
   @if(groupsLoading()){<p role="status" class="loading-text">{{'packages.loading'|t}}</p>}
   @else if(groupsFailed()){<div class="toolbar"><button type="button" class="btn btn-secondary btn-sm toolbar-end" (click)="ngOnInit()"><app-icon name="rotate-ccw" [size]="14" />{{'packages.purchase.retry'|t}}</button></div>}
   @else{<ul class="group-list">@for(c of groups();track c.id){<li><a class="group-link" [routerLink]="['/class-cohorts',c.id]"><strong>{{groupName(c)}}</strong><span>@if (c.confirmedSession; as session) {

@@ -23,7 +23,7 @@ import { toastFrom } from '../../core/services/toast.service';
   template: `
   <div class="page-container">
     <nav class="breadcrumb-nav" [attr.aria-label]="(isTeacher() ? 'packages.group.nav' : 'packages.group.backMessages') | t">
-      <a [routerLink]="isTeacher() ? '/teacher/class-cohorts' : '/messages'">← {{ (isTeacher() ? 'packages.group.nav' : 'packages.group.backMessages') | t }}</a>
+      <a [routerLink]="isTeacher() ? '/teacher/class-cohorts' : '/messages'">{{ (isTeacher() ? 'packages.group.nav' : 'packages.group.backMessages') | t }}</a>
     </nav>
     <header class="page-header">
       <div class="page-header__main">

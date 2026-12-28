@@ -6,7 +6,7 @@
 
 - **Estilo elegido: 1, Sutil.** Lo eligió Andrés el 28/12/2026. Los otros cuatro quedan como registro y no se aplican.
 - Maqueta (privada, del dueño de la cuenta): https://claude.ai/artifact/9eM3SVLsrJQofGyErzDtkz
-- Está aplicado en la rama `w31-rediseno-prueba`. No está publicado.
+- Publicado en producción el 28/12/2026.
 
 | N.º | Nombre | Idea | Menú | Letra | Colores |
 |---|---|---|---|---|---|
@@ -41,7 +41,8 @@ La tecnología no es la causa: el cambio de estilo se hace en `frontend/src/styl
 8. **Sin cajas dentro de cajas** ni rayas de color al costado.
 9. **Pantallas con poco contenido** se componen (contenido grande, ilustración); no se deja una tarjeta chica y el resto vacío.
 10. **Escritorio primero.** El celular no es prioridad, pero no debe romperse.
-11. Colores, radios y tamaños salen de las variables de `styles.scss`; no se escriben a mano en los componentes.
+11. **Nada se funde con el crema.** Tarjetas, formularios, textos largos y pestañas van sobre blanco con borde (`.card`, `.sheet`). Un botón siempre tiene fondo y borde, o va subrayado si es un enlace (`btn-link`); nunca es un texto en negrita suelto. Un plegable suelto en la página lleva `.page-disclosure`.
+12. Colores, radios y tamaños salen de las variables de `styles.scss`; no se escriben a mano en los componentes.
 
 ## Valores de Sutil
 
@@ -57,6 +58,7 @@ Viven en `frontend/src/styles.scss`. Los contrastes están medidos.
 | Dato destacado, avatar, nivel, resumen | `--color-highlight` | `#ffe2a6` | 12,2 con tinta |
 | Borde de campo, opción y botón secundario | `--color-field-border` | `#94806f` | 3,8 |
 | Borde de tarjeta | `--color-card-border` | `#cdb6a1` | decorativo |
+| Separaciones y borde de cajas interiores | `--color-border` | `#d2bda9` | decorativo |
 | Terminado o correcto | `--color-success-text` | `#17633d` | 6,3 |
 | Deshabilitado | `--color-disabled` y `-text` | `#e6dcd3` y `#655a53` | 4,9 |
 

@@ -302,7 +302,7 @@
       <h2 id="classListTitle">{{ 'schedule.classes' | t }}</h2>
     </div>
     <nav class="filter-chips" [attr.aria-label]="'schedule.classes'|t">@for(v of ['upcoming','history','all'];track v){<button type="button" class="filter-chip" [class.is-active]="listView()===v" [attr.aria-pressed]="listView()===v" (click)="listView.set(v)">{{('refine.'+v)|t}}</button>}</nav>
-    <details class="date-range"><summary>{{'visual.dates'|t}}</summary><form class="date-filters" (ngSubmit)="reload()">
+    <details class="date-range page-disclosure"><summary>{{'visual.dates'|t}}</summary><form class="date-filters" (ngSubmit)="reload()">
       <div class="date-filters__title">
         <app-icon name="clock" [size]="18" />
         <div>
