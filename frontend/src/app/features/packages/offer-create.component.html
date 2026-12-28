@@ -54,7 +54,7 @@
           }
           <section class="preview-section"><h3>{{ 'packages.ui.agreedConditions' | t }}</h3>
             @if (p.policy?.rules?.refundWindowHours; as hours) {
-              <p>{{ (p.policy?.rules?.refundMode==='full_unused_then_review' ? 'packages.refund.policy' : 'packages.refund.legacy') | t:{hours} }}</p>
+              <p>{{ (p.policy?.rules?.refundMode==='full_unused_then_review' ? 'packages.refund.policy' : 'packages.refund.legacy') | t:{period:validityLabel(hours)} }}</p>
             }
             <p>{{ 'packages.ui.policyOnOffer' | t }}</p>
             @if(cohortId) { <p>{{ 'packages.group.paymentScope' | t:{seats:p.current.seatsCovered} }}</p> }

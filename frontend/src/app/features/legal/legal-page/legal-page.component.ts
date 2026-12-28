@@ -7,6 +7,7 @@ import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { BUSINESS_FIELDS, LEGAL_KEYS, LegalKey, PUBLIC_LEGAL_KEYS, PublicLegalDocument } from '../legal.model';
 import { LegalService } from '../legal.service';
+import { legalBlocks } from '../legal-blocks';
 import { toastFrom } from '../../../core/services/toast.service';
 
 /** Página pública de un documento legal (LEGAL-01): vigente o, con ?version=, una publicada anterior. */
@@ -34,6 +35,7 @@ export class LegalPageComponent {
 
   readonly doc = signal<PublicLegalDocument | null>(null);
   readonly state = signal<'loading' | 'ready' | 'missing' | 'error'>('loading');
+  readonly blocks = computed(() => legalBlocks(this.doc()?.body ?? ''));
   readonly effective = computed(() => {
     const doc = this.doc();
     return doc ? this.i18n.formatInstant(doc.effectiveAt, 'UTC', { dateStyle: 'long' }) : '';

@@ -68,8 +68,8 @@ export const REFINEMENT_EN = {
   "refine.policy": "Applicable policy",
   "refine.policyRetained": "Keep the policy of this package (version {version}).",
   "refine.policyCurrent": "The current school policy will apply.",
-  "refine.validityDays": "Validity · elapsed days",
-  "refine.validityHours": "Validity · elapsed hours",
+  "refine.validityDays": "Valid for (days)",
+  "refine.validityHours": "Valid for (hours)",
   "refine.priceInvalid": "Enter a valid amount using the currency’s decimal places.",
   "refine.saveDraft": "Save draft",
   "refine.publish": "Publish",
@@ -98,7 +98,7 @@ export const REFINEMENT_EN = {
   "refine.content": "Content",
   "refine.searchStudents": "Search enrolled students",
   "refine.salesSummary": "Your class options, prices and conditions.",
-  "refine.elapsedHint": "Each day is 24 elapsed hours; changing this creates a new version."
+  "refine.elapsedHint": "Each day counts as 24 hours from payment. Changing this creates a new version."
 } satisfies TranslationCatalog;
 
 export const REFINEMENT_ES = {
@@ -169,8 +169,8 @@ export const REFINEMENT_ES = {
   "refine.policy": "Política aplicable",
   "refine.policyRetained": "Se conserva la política de este paquete (versión {version}).",
   "refine.policyCurrent": "Se aplicará la política vigente de la escuela.",
-  "refine.validityDays": "Vigencia · días transcurridos",
-  "refine.validityHours": "Vigencia · horas transcurridas",
+  "refine.validityDays": "Vigencia (días)",
+  "refine.validityHours": "Vigencia (horas)",
   "refine.priceInvalid": "Introduce un importe válido con los decimales de la moneda.",
   "refine.saveDraft": "Guardar borrador",
   "refine.publish": "Publicar",
@@ -199,5 +199,5 @@ export const REFINEMENT_ES = {
   "refine.content": "Contenido",
   "refine.searchStudents": "Buscar alumnos inscritos",
   "refine.salesSummary": "Tus opciones de clases, precios y condiciones.",
-  "refine.elapsedHint": "Cada día equivale a 24 horas transcurridas; cambiarlo crea una versión nueva."
+  "refine.elapsedHint": "Cada día cuenta como 24 horas desde el pago. Si lo cambias, se crea una versión nueva."
 } satisfies TranslationCatalog;

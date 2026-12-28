@@ -121,8 +121,8 @@ export class PurchasesComponent implements OnInit{
   others(p:ClassPurchase){return this.extras.filter(b=>p.balance[b]>0).map(b=>this.i18n.t('packages.balance.'+b)+' '+p.balance[b]).join(' · ');}
   /** Instante del vencimiento: fecha compacta y, aparte, hora exacta con zona IANA y desplazamiento (TZ-07). */
   expiry(p:ClassPurchase){try{return presentInstant(p.expiresAt,this.fmt.timeZone(),this.i18n.locale());}catch{return null;}}
-  /** La vigencia son horas reales transcurridas (TZ-16); los días son solo una ayuda cuando son múltiplo exacto de 24 h. */
-  conditions(p:ClassPurchase){const hours=p.snapshot.validityHours;const base={sessions:p.snapshot.sessionsCount,minutes:p.minutesPerSession,seats:p.seatsCovered,hours};return hours%24===0&&hours>0?this.i18n.t('packages.purchase.conditionsDays',{...base,days:hours/24}):this.i18n.t('packages.purchase.conditions',base);}
+  /** El vencimiento exacto (instante y zona) se muestra aparte; acá el plazo va en días cuando es múltiplo exacto de 24 h (TZ-16). */
+  conditions(p:ClassPurchase){return this.i18n.t('packages.purchase.conditions',{count:p.snapshot.sessionsCount,minutes:p.minutesPerSession,seats:p.seatsCovered,period:formatPackageValidity(this.i18n,p.snapshot.validityHours)});}
   renewSuggested(p:ClassPurchase){return p.balance.available<=1||this.untilExpiry(p)<=168;}
   /** Una acción principal por tarjeta: agendar mientras haya saldo; si no, renovar (docente) o hablar con la docente (alumna). */
   primary(p:ClassPurchase):'schedule'|'other'{return p.status==='active'&&p.balance.available>0?'schedule':'other';}

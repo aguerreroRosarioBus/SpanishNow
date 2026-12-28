@@ -17,7 +17,7 @@ describe('W05 solicitud de reembolso',()=>{
   const pending=new Subject<RefundPreview>();const requestRefund=vi.fn((..._args:unknown[])=>pending);TestBed.configureTestingModule({imports:[RefundRequestComponent],providers:[...providers,{provide:PackagesService,useValue:{refundPreview:()=>of(preview),requestRefund,error:()=> 'Error'}}]});
   const f=TestBed.createComponent(RefundRequestComponent);f.componentRef.setInput('purchaseId',5);f.componentRef.setInput('hours',360);f.componentRef.setInput('mode','full_unused_then_review');f.detectChanges();const c=f.componentInstance;
   c.reason.set('Consulta humana original');c.send();expect(requestRefund).not.toHaveBeenCalled();c.confirmed.set(true);c.send();c.send();expect(requestRefund).toHaveBeenCalledTimes(1);
-  const body=requestRefund.mock.calls[0];expect(body[1]).toMatchObject({quote:'server-quote',version:2,reason:'Consulta humana original'});TestBed.inject(I18nService).setLocale('es');f.detectChanges();expect(c.reason()).toBe('Consulta humana original');expect(f.nativeElement.textContent).toContain('sin verificar con Hotmart');
+  const body=requestRefund.mock.calls[0];expect(body[1]).toMatchObject({quote:'server-quote',version:2,reason:'Consulta humana original'});TestBed.inject(I18nService).setLocale('es');f.detectChanges();expect(c.reason()).toBe('Consulta humana original');expect(f.nativeElement.textContent).toContain('Hotmart puede manejar otro plazo');
   pending.error({error:{code:'network_error'}});c.send();expect(requestRefund.mock.calls[1][2]).toBe(body[2]);
  });
  it('seguimiento distingue solicitud, aprobación y confirmación del proveedor',()=>{

@@ -31,8 +31,8 @@
         <section class="offer-section" aria-labelledby="offerRules">
           <h2 id="offerRules">{{ 'packages.offer.rules' | t }}</h2>
           @if (policyDetails(); as policy) {
-            <p>{{ 'packages.offer.rulesText' | t:{cancel:policy.freeCancelHours,pause:policy.maxPauseHours,pauses:policy.maxPauses} }}</p>
-            <p>{{ (policy.refundMode==='full_unused_then_review'?'packages.refund.policy':'packages.refund.legacy') | t:{hours:policy.refundWindowHours} }}</p>
+            <p>{{ 'packages.offer.rulesText' | t:{cancel:policy.freeCancelHours,pause:validityLabel(policy.maxPauseHours),pauses:policy.maxPauses} }}</p>
+            <p>{{ (policy.refundMode==='full_unused_then_review'?'packages.refund.policy':'packages.refund.legacy') | t:{period:validityLabel(policy.refundWindowHours)} }}</p>
             <p>{{ 'packages.refund.beforePay' | t }}</p>
           }
           <p>{{ 'packages.offer.validity' | t }}</p>
