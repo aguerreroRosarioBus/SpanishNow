@@ -377,6 +377,19 @@ Rutas aditivas de gestión (no cambian `credits.apply` ni requieren migración):
 
 Fuentes verificadas el 22/10/2026: [garantías 7/15/21/30 y restricciones por formato](https://suportehotmart.zendesk.com/hc/en-us/articles/360034552751-How-to-adjust-the-guarantee-period-for-a-product-I-created), [Compra §3](https://hotmart.com/es/legal/plazo-de-compra), [Uso §5.11](https://hotmart.com/es/legal/terminos-de-uso). El [webhook](https://developers.hotmart.com/docs/en/2.0.0/webhook/purchase-webhook/) lista `PARTIALLY_REFUNDED`; no prueba que nuestra cuenta pueda iniciarlo. La decisión comercial está resuelta; las comprobaciones de integración no habilitan ventas por sí mismas.
 
+### 7.8 Conexión de consulta con la API de Hotmart (#130, W28)
+
+Opcional y por docente. Sin conectar, todo funciona como en 7.1–7.5 (vínculo confirmado a mano y aviso de pago).
+
+- **Claves:** `client_id`, `client_secret` y `basic` de «Credenciales Developers». Se comprueban contra Hotmart antes de guardarse, se guardan cifradas (`apiCredentials`, misma clave de cifrado que Google y Zoom) y nunca se devuelven. El token dura unas 48 horas y se renueva solo. SpanishNow **solo consulta**: no crea ventas ni reembolsos.
+- **Independiente de los avisos:** si Hotmart rechaza las claves, la conexión queda `rejected` y la pantalla pide cargarlas de nuevo; los pagos siguen entrando por el webhook.
+- **Al vincular o activar** un paquete se compara con Hotmart: producto existente, activo y no suscripción; oferta existente en ese producto; precio, moneda y enlace iguales. Si algo no coincide, `409 hotmart_offer_mismatch` con `params.issues`. Una garantía más corta que la prometida solo avisa.
+- **Revisión por hora** (`hotmart.sync`, un trabajo por docente y hora) y botón «Buscar pagos ahora» (10 por hora):
+  - Busca pagos, reembolsos y contracargos de órdenes de los últimos 120 días cuyo aviso no llegó, identificados por `source_sck` = `checkoutRef`. Arma un aviso equivalente y lo pasa por **el mismo** manejador del 7.3, así un aviso tardío no acredita dos veces. Una venta sin referencia nuestra se ignora.
+  - Un pago recuperado se acredita solo si el precio `base` que informa Hotmart es el de la oferta, en la misma moneda y sin cupón. Si no, `paid_needs_review` con `price_recovered_review`: no pausa el paquete y se acredita a mano.
+  - Vuelve a comparar cada paquete y guarda el resultado en `class_package_templates.hotmartCheck`. Un paquete activo se pausa solo si la diferencia aparece en **dos** revisiones seguidas de la misma versión (`class_package.auto_paused`).
+- **Pruebas:** con `PAYMENTS_FAKE=1` se usa una cuenta ficticia (`hotmartApiFake`), sin red. **Aún no se probó con claves reales.** La aprobación de la cuenta por una persona no cambia.
+
 ---
 
 ## 8. Outbox y jobs durables (CONTRACT-03/04, AGENDA-07/08)
@@ -395,7 +408,7 @@ outbox.start({ intervalMs }) / outbox.stop();            // bucle del proceso (s
 - `runOnce` reclama **de a un job** con `SELECT … FOR UPDATE SKIP LOCKED` (MySQL 8) entre los `pending` con `runAt <= now` y los `running` con `lockedUntil` vencido (proceso caído). Cada reclamo lleva un **token de propiedad** en `lockedBy` y un lease (`leaseMs`, 5 min por defecto) que se **renueva cada `leaseMs/3`** mientras corre el handler. El handler corre **fuera** de la transacción y recibe `ctx.stillOwned()` para verificar la propiedad antes de un efecto externo. El job se cierra solo si el token sigue siendo dueño: éxito → `done`; error → `attempts++`, `runAt` con *backoff* exponencial (30 s × 2^n, tope 6 h) y `lastError` saneado; al llegar a `maxAttempts` → `failed` (visible en métricas y panel de recuperación). Si otro worker se quedó con el job, el resultado cuenta como `lost` y no se toca la fila.
 - Dos workers vivos no ejecutan el mismo job: un handler largo mantiene su lease y no retiene los demás jobs del lote. Un reinicio no pierde trabajos. `runAt` y `lockedUntil` tienen precisión de milisegundos. Los handlers deben ser idempotentes (por `dedupeKey` / versión del agregado), porque un job puede ejecutarse dos veces si el proceso muere después del efecto y antes de marcar `done`.
 - Recordatorios: un job por (sesión, versión, destinatario, tipo), `dedupeKey = reminder:<sessionId>:v<version>:<userId>:<minutes>`, `runAt = startsAt - minutes`; solo se encolan los que sigan siendo futuros. Reprogramar o cancelar llama a `cancel(beforeVersion)` y el handler además descarta si `aggregateVersion` ≠ versión vigente (AGENDA-08).
-- Tópicos reservados: `email.*`, `reminder.session`, `offer.expire`, `proposal.expire`, `cohort.deadline`, `purchase.expire`, `calendar.sync`, `zoom.sync`, `review.*`. Cada paquete registra los suyos.
+- Tópicos reservados: `email.*`, `reminder.session`, `offer.expire`, `proposal.expire`, `cohort.deadline`, `purchase.expire`, `calendar.sync`, `zoom.sync`, `hotmart.sync`, `review.*`. Cada paquete registra los suyos.
 - `setTimeout` solo como disparador del bucle, nunca como garantía (CONTRACT-04).
 
 ---
@@ -444,6 +457,9 @@ Notas de W04 (1.1): el contexto (`{ type: course|package|session, id }`) viaja e
 | `GET /api/teacher/class-packages/:id` | Plantilla con versiones |
 | `POST /api/teacher/class-packages/:id/versions` | Nueva versión (= editar); `{ version }` actual para `409 version_conflict` |
 | `PATCH /api/teacher/class-packages/:id/status` | `{ status, version }` `active/paused/archived`; compara la versión comercial vista bajo lock (`409 version_conflict`); activar exige vínculo Hotmart |
+| `GET` / `PUT` / `DELETE /api/teacher/class-packages/hotmart/api` | W28: estado, conectar `{ clientId, clientSecret, basic }` y desconectar la consulta a Hotmart (§7.8); las claves no se devuelven |
+| `GET /api/teacher/class-packages/hotmart/api/products` y `…/products/:productId/offers` | W28: productos y precios de la cuenta conectada |
+| `POST /api/teacher/class-packages/hotmart/api/sync` | W28: buscar pagos ahora; 10 por hora |
 | `GET /api/public/teachers/:id/class-packages` | *Pública*: catálogo activo con instantánea vigente |
 | `GET /api/admin/class-teachers`, `PATCH /api/admin/class-teachers/:userId` | `class_teachers.manage`: activar docentes |
 | `GET` / `POST /api/admin/class-policies` | `class_packages.manage_all`: versiones de política |
@@ -569,6 +585,9 @@ Confirmación (W06 `accept`): con conexión `connected` se lee free/busy **antes
 | 409 | `checkout_link_expired` | Solo `fake-complete`: el link del intento venció |
 | 409 | `sales_paused`, `teacher_unavailable` | Pausa de ventas / docente no habilitado |
 | 409 | `hotmart_mapping_missing` | Plantilla sin producto/oferta de Hotmart |
+| 409 | `hotmart_offer_mismatch` | El producto o precio de Hotmart no coincide con el paquete (`params.issues`) |
+| 409 | `hotmart_api_not_connected`, `hotmart_api_credentials_rejected` | Consulta a Hotmart sin conectar / claves rechazadas |
+| 429, 502, 503 | `hotmart_api_rate_limited`, `hotmart_api_unexpected`, `hotmart_api_unavailable` | Hotmart limitó, respondió algo inesperado o no responde |
 | 409 | `group_incomplete` | Grupo sin participantes/plazas confirmadas |
 | 409 | `conversation_blocked` | Contacto bloqueado |
 | 409 | `sessions_pending_resolution` | Pausa/cancelación con sesiones futuras sin resolver |
@@ -644,6 +663,7 @@ Registradas en [COORDINACION.md](COORDINACION.md#decisiones). P01 comercial fue 
 
 | Versión | Fecha | Cambio |
 | --- | --- | --- |
+| 1.9 | 28/12/2026 | W28 (Claude): pagos en la moneda del comprador (§7.3) y conexión de consulta con la API de Hotmart (§7.8, #130). Migración aditiva `20261228000000` (columnas opcionales en `teacher_hotmart_connections` y `class_package_templates.hotmartCheck`). Sin cambios de saldo. |
 | 1.8 | 23/10/2026 | W07 (Claude): Google Calendar. Tabla aditiva `external_calendar_channels` (migración `20261110000000`), códigos de `lastError` de `external_sync_refs` para Calendar, tópico `calendar.reconcile`, §9.8 precisa respuestas y la ruta `GET /api/class-sessions/:id/calendar.ics`; `detail.sync[].lastError`. Sin cambios de saldo ni de otras tablas. |
 | 1.7 | 22/10/2026 | W05 cierre: P01 versionada360h, solicitud/seguimiento, revisión/recuperación visual y grupos. Sin migraciones ni API de saldo nueva; ventas reales bloqueadas hasta verificación efectiva. | Revisión cruzada: permiso aditivo `class_credits.adjust_any`; tras un reembolso total las liberaciones/restauraciones no devuelven saldo a disponible (cada `release` sigue con `refund`; `adjust` a disponible → 409); reembolso administrativo directo solo sin compra; un intento fallido no fija la transacción del pago.
 | 1.6 | 22/10/2026 | W06: precisa §9.7 (intención, revisiones, grupos, asistencia, correcciones/compensación aceptada, recordatorios y límites W07/W08). Conserva 1.3–1.5 de W05 y P01; sin esquema ni API de saldo nuevos. |
