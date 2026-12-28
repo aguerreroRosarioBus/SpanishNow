@@ -38,7 +38,7 @@
 
     <div class="wb-bg" *ngIf="backgroundUrl()">
       <label class="wb-check" *ngIf="bgState() !== 'error'">
-        <input type="checkbox" [checked]="useBackground()" [disabled]="bgState() !== 'ready'" (change)="useBackground.set($any($event.target).checked)">
+        <input class="form-check-input" type="checkbox" [checked]="useBackground()" [disabled]="bgState() !== 'ready'" (change)="useBackground.set($any($event.target).checked)">
         {{ 'teacherComposer.wb.useCurrent' | t }}
       </label>
       <span class="wb-note" *ngIf="bgState() === 'loading'" role="status">{{ 'teacherComposer.wb.loadingImage' | t }}</span>
@@ -55,15 +55,15 @@
 
     <div class="wb-confirm" *ngIf="confirm() as kind" role="alertdialog" aria-labelledby="wb-confirm-text">
       <p id="wb-confirm-text">{{ (kind === 'discard' ? 'teacherComposer.wb.confirmDiscard' : 'teacherComposer.wb.confirmClear') | t }}</p>
-      <button type="button" class="wb-text" (click)="confirm.set(null)">{{ (kind === 'discard' ? 'teacherComposer.wb.keepDrawing' : 'teacherComposer.wb.dontClear') | t }}</button>
-      <button type="button" class="wb-text wb-danger-text" (click)="kind === 'discard' ? cancelled.emit() : clearAll()">{{ (kind === 'discard' ? 'teacherComposer.wb.discard' : 'teacherComposer.wb.clearAll') | t }}</button>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="confirm.set(null)">{{ (kind === 'discard' ? 'teacherComposer.wb.keepDrawing' : 'teacherComposer.wb.dontClear') | t }}</button>
+      <button type="button" class="btn btn-ghost btn-sm text-danger" (click)="kind === 'discard' ? cancelled.emit() : clearAll()">{{ (kind === 'discard' ? 'teacherComposer.wb.discard' : 'teacherComposer.wb.clearAll') | t }}</button>
     </div>
     <p class="wb-error" *ngIf="errorKey()" role="alert">{{ errorKey() | t }}</p>
 
     <footer class="wb-foot">
       <span class="wb-hint">{{ 'teacherComposer.wb.hint' | t }}</span>
-      <button type="button" class="wb-secondary" (click)="requestClose()">{{ 'teacherComposer.wb.cancel' | t }}</button>
-      <button type="button" class="wb-primary" [disabled]="!hasStrokes() || exporting()" (click)="use()">{{ (exporting() ? 'teacherComposer.wb.preparing' : 'teacherComposer.wb.use') | t }}</button>
+      <button type="button" class="btn btn-secondary wb-secondary" (click)="requestClose()">{{ 'teacherComposer.wb.cancel' | t }}</button>
+      <button type="button" class="btn btn-primary wb-primary" [disabled]="!hasStrokes() || exporting()" (click)="use()">{{ (exporting() ? 'teacherComposer.wb.preparing' : 'teacherComposer.wb.use') | t }}</button>
     </footer>
   </section>
 </div>

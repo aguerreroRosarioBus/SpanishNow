@@ -1,3 +1,4 @@
+import { DateFieldComponent } from '../../shared/components/date-field/date-field.component';
 import { ModalFocusDirective } from '../../shared/directives/modal-focus.directive';
 import {Component,OnInit,DestroyRef,computed,inject,signal} from '@angular/core';
 import {FormsModule} from '@angular/forms';
@@ -18,8 +19,8 @@ import { EmptyStateComponent } from '../../shared/components/empty-state/empty-s
 import { SectionHeaderComponent } from '../../shared/components/section-header/section-header.component';
 import { TabBarComponent } from '../../shared/components/tab-bar/tab-bar.component';
 type CommerceSection = 'setup'|'payments'|'refunds'|'settings';
-@Component({selector:'app-commerce-admin',standalone:true,imports:[FormsModule,RouterLink,TranslatePipe,IconComponent,EmptyStateComponent,SectionHeaderComponent,TabBarComponent,ModalFocusDirective,PermissionNoticeComponent],
-styles:[`.commerce{max-width:960px}.block{margin:var(--spacing-md) 0}.block-title{margin:0 0 var(--spacing-xs);font-size:1.125rem}.sub-title{margin:var(--spacing-md) 0 var(--spacing-sm);font-size:1rem;font-weight:700}.notice{margin:var(--spacing-xs) 0 0;font-size:.9375rem;color:var(--color-text-light);overflow-wrap:anywhere}.item{margin:var(--spacing-sm) 0;padding:var(--spacing-md);border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-bg)}.item-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--spacing-sm)}.item-head h4,.item-head h3{margin:0;font-size:1rem}.item p{margin:var(--spacing-xs) 0 0}.item-actions{display:flex;flex-wrap:wrap;gap:var(--spacing-sm);margin-top:var(--spacing-sm)}.badge-status{flex:none;white-space:normal}.status-success{background:var(--color-success-soft);color:var(--color-success-text)}.status-warning{background:var(--color-warning-soft);color:#6b4a00}.status-danger{background:var(--color-danger-soft);color:var(--color-danger)}.status-neutral{background:var(--color-bg-dark);color:var(--color-text-light)}@media (max-width:480px){.item-actions .btn{flex:1 1 auto;max-width:100%;white-space:normal}}`],
+@Component({selector:'app-commerce-admin',standalone:true,imports:[DateFieldComponent, FormsModule,RouterLink,TranslatePipe,IconComponent,EmptyStateComponent,SectionHeaderComponent,TabBarComponent,ModalFocusDirective,PermissionNoticeComponent],
+styles:[`.block{margin:var(--spacing-md) 0}.block-title{margin:0 0 var(--spacing-xs);font-size:1.125rem}.sub-title{margin:var(--spacing-md) 0 var(--spacing-sm);font-size:1rem;font-weight:700}.notice{margin:var(--spacing-xs) 0 0;font-size:.9375rem;color:var(--color-text-light);overflow-wrap:anywhere}.item{margin:var(--spacing-sm) 0;padding:var(--spacing-md);border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-bg)}.item-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--spacing-sm)}.item-head h4,.item-head h3{margin:0;font-size:1rem}.item p{margin:var(--spacing-xs) 0 0}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px;align-items:end;margin:20px 0}.deadline{max-width:340px}.lookup{display:flex;gap:12px}.lookup .form-control{max-width:220px}h1{margin-bottom:var(--spacing-md)}app-tab-bar{display:block;margin-bottom:var(--spacing-md)}.item .form-label,.block>.form-label{margin-top:var(--spacing-md)!important}.item-actions{display:flex;flex-wrap:wrap;gap:var(--spacing-sm);margin-top:var(--spacing-sm)}.badge-status{flex:none;white-space:normal}.status-success{background:var(--color-success-soft);color:var(--color-success-text)}.status-warning{background:var(--color-warning-soft);color:#6b4a00}.status-danger{background:var(--color-danger-soft);color:var(--color-danger)}.status-neutral{background:var(--color-bg-dark);color:var(--color-text-light)}@media (max-width:480px){.item-actions .btn{flex:1 1 auto;max-width:100%;white-space:normal}}`],
 template:`
 <div class="page-container commerce"><h1>{{'packages.admin.title'|t}}</h1>
 @if(denied()){<app-permission-notice />}@else{
@@ -68,7 +69,7 @@ template:`
       <fieldset class="mt-3">
         <legend class="sub-title mt-0">{{('packages.pv.check.'+k)|t}}</legend>
         <p class="notice mb-2" [id]="'provider-hint-'+k">{{('packages.commerce.admin.check.'+k)|t}}</p>
-        <label><input type="checkbox" [name]="'check_'+k" [attr.aria-describedby]="'provider-hint-'+k" [(ngModel)]="vChecks[k]"> {{'packages.commerce.admin.checked'|t}}</label>
+        <label><input class="form-check-input" type="checkbox" [name]="'check_'+k" [attr.aria-describedby]="'provider-hint-'+k" [(ngModel)]="vChecks[k]"> {{'packages.commerce.admin.checked'|t}}</label>
       </fieldset>
     }
     <label for="providerDays" class="form-label mt-2">{{'packages.pv.guaranteeDays'|t}}</label><select id="providerDays" name="days" class="form-select" [(ngModel)]="vDays"><option [ngValue]="null">{{'packages.pv.guaranteeChoose'|t}}</option>@for(d of guaranteeOptions;track d){<option [ngValue]="d">{{'packages.pv.days'|t:{days:d} }}</option>}</select>
@@ -81,7 +82,7 @@ template:`
   @if(pv.verification&&can('class_provider.verify')&&revokeOpen()){<form class="item" (ngSubmit)="revokeProvider()" aria-labelledby="providerRevokeTitle">
     <h3 id="providerRevokeTitle" class="sub-title">{{'packages.pv.revokeTitle'|t}}</h3>
     <label for="providerRevokeReason" class="form-label">{{'packages.pv.reason'|t}}</label><textarea id="providerRevokeReason" name="rreason" class="form-control" maxlength="500" [(ngModel)]="rReason"></textarea>
-    <label class="d-block mt-2"><input type="checkbox" name="rconfirm" [(ngModel)]="rConfirmed"> {{'packages.pv.revokeConfirm'|t}}</label>
+    <label class="d-block mt-2"><input class="form-check-input" type="checkbox" name="rconfirm" [(ngModel)]="rConfirmed"> {{'packages.pv.revokeConfirm'|t}}</label>
     <p class="notice">{{'packages.pv.revokeWarn'|t}}</p>
     <div class="item-actions"><button type="submit" class="btn btn-outline-danger" [disabled]="!revokeReady()">{{'packages.pv.revokeSubmit'|t}}</button><button type="button" class="btn btn-secondary" (click)="revokeOpen.set(false)">{{'packages.pv.cancel'|t}}</button></div>
   </form>}
@@ -163,19 +164,21 @@ template:`
 <section class="surface block" aria-labelledby="adminPolicyTitle" [hidden]="currentSection()!=='settings'">
   <h2 id="adminPolicyTitle" class="block-title">{{'packages.admin.policy'|t}}</h2>
   <p class="notice">{{'packages.admin.policyVersion'|t:{version:p.version} }} · {{'packages.catalog.immutable'|t}}</p>
-  <label for="policyHours" class="form-label mt-2">{{'packages.admin.guarantee'|t}}</label><input id="policyHours" class="form-control" type="number" min="360" step="1" [(ngModel)]="refundHours">
-  <label for="policyPause" class="form-label mt-2">{{'packages.admin.pauseHours'|t}}</label><input id="policyPause" class="form-control" type="number" min="0" step="1" [(ngModel)]="pauseHours">
-  <label for="policyTtl" class="form-label mt-2">{{'packages.admin.ttl'|t}}</label><input id="policyTtl" class="form-control" type="number" min="1" step="1" [(ngModel)]="ttlHours">
+  <div class="fields">
+    <div><label for="policyHours" class="form-label">{{'packages.admin.guarantee'|t}}</label><div class="input-group"><input id="policyHours" class="form-control" type="number" min="360" step="1" [(ngModel)]="refundHours"><span class="input-group-text">{{'refine.unitHours'|t}}</span></div><p class="notice">{{asDays(refundHours)}}</p></div>
+    <div><label for="policyPause" class="form-label">{{'packages.admin.pauseHours'|t}}</label><div class="input-group"><input id="policyPause" class="form-control" type="number" min="0" step="1" [(ngModel)]="pauseHours"><span class="input-group-text">{{'refine.unitHours'|t}}</span></div><p class="notice">{{asDays(pauseHours)}}</p></div>
+    <div><label for="policyTtl" class="form-label">{{'packages.admin.ttl'|t}}</label><div class="input-group"><input id="policyTtl" class="form-control" type="number" min="1" step="1" [(ngModel)]="ttlHours"><span class="input-group-text">{{'refine.unitHours'|t}}</span></div><p class="notice">{{asDays(ttlHours)}}</p></div>
+  </div>
   <div class="item-actions"><button class="btn btn-primary" [disabled]="busy()" (click)="publishPolicy()">{{'packages.save'|t}}</button></div>
 </section>}
 @if(can('class_credits.adjust')||can('class_payments.review')){
 <section class="surface block" aria-labelledby="adminAdjustTitle" [hidden]="currentSection()!=='settings'">
   <h2 id="adminAdjustTitle" class="block-title">{{'packages.admin.purchaseTools'|t}}</h2>
-  <label for="adjustPurchase" class="form-label mt-2">{{'packages.admin.purchaseNumber'|t}}</label><input id="adjustPurchase" class="form-control" type="number" min="1" [(ngModel)]="purchaseId"><div class="item-actions"><button class="btn btn-secondary" [disabled]="busy()" (click)="loadPurchase()">{{'packages.admin.load'|t}}</button></div>
+  <label for="adjustPurchase" class="form-label">{{'packages.admin.purchaseNumber'|t}}</label><div class="lookup"><input id="adjustPurchase" class="form-control" type="number" min="1" [(ngModel)]="purchaseId"><button class="btn btn-secondary" [disabled]="busy()" (click)="loadPurchase()">{{'packages.admin.load'|t}}</button></div>
   @if(purchase();as p){<p class="mt-3 fw-bold">{{'packages.admin.purchaseSummary'|t:{id:p.id,buyer:p.buyerName||'—',status:purchaseStatus(p.status),expires:i18n.t('packages.admin.purchaseExpires',{time:i18n.formatInstant(p.expiresAt,fmt.timeZone())})} }}</p>
   <p class="notice">{{'packages.refund.breakdown'|t:{available:p.balance.available,reserved:p.balance.reserved,consumed:p.balance.consumed} }}</p>
   @if(can('class_payments.review')){<h3 class="sub-title">{{'packages.admin.extendTitle'|t}}</h3>
-    <label for="verifiedDeadline" class="form-label mt-2">{{'packages.admin.verifiedDeadline'|t}}</label><input id="verifiedDeadline" class="form-control" type="datetime-local" [(ngModel)]="deadline"><p class="notice">{{'packages.admin.verifiedDeadlineHint'|t:{zone:fmt.timeZone()} }}</p>
+    <label for="verifiedDeadline" class="form-label mt-2">{{'packages.admin.verifiedDeadline'|t}}</label><app-date-field class="deadline" inputId="verifiedDeadline" time [(ngModel)]="deadline" /><p class="notice">{{'packages.admin.verifiedDeadlineHint'|t:{zone:fmt.timeZone()} }}</p>
     @if(deadline&&!deadlineChoice().value){<p class="alert alert-warning" role="alert">{{'packages.admin.deadlineInvalid'|t}}</p>}
     <div class="item-actions"><button class="btn btn-secondary" [disabled]="!ready()||!deadlineChoice().value" (click)="verifyDeadline()">{{'packages.admin.verifyDeadline'|t}}</button></div>}
   @if(can('class_credits.adjust')){<h3 class="sub-title">{{'packages.admin.adjust'|t}}</h3>
@@ -193,7 +196,7 @@ template:`
     <div class="modal-body"><p class="fw-bold">{{op.context}}</p><p>{{'refine.operationHint'|t}}</p>
       <label for="operationReason" class="form-label">{{'packages.admin.internalReason'|t}}</label><textarea id="operationReason" name="operationReason" class="form-control" maxlength="500" [(ngModel)]="reason" [disabled]="busy()" required></textarea>
       @if(op.askBuyer){<label for="operationMessage" class="form-label mt-3">{{'packages.admin.buyerMessage'|t}}</label><textarea id="operationMessage" name="operationMessage" class="form-control" maxlength="500" [(ngModel)]="buyerMessage" [disabled]="busy()" required></textarea>}
-      <label class="d-flex align-items-start gap-2 mt-3"><input type="checkbox" name="operationConfirmed" [(ngModel)]="confirmed" [disabled]="busy()">{{'packages.admin.confirm'|t}}</label>
+      <label class="d-flex align-items-start gap-2 mt-3"><input class="form-check-input" type="checkbox" name="operationConfirmed" [(ngModel)]="confirmed" [disabled]="busy()">{{'packages.admin.confirm'|t}}</label>
     </div>
     <div class="modal-footer"><button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="cancelOperation()">{{'common.cancel'|t}}</button><button type="submit" class="btn btn-primary" [disabled]="busy()||!confirmed||!reason.trim()||(op.askBuyer&&!buyerMessage.trim())">{{'refine.confirmOperation'|t}}</button></div>
   </form></div>
@@ -312,6 +315,8 @@ export class CommerceAdminComponent implements OnInit{
   retry(id:number){this.requestOperation(this.i18n.t('refine.taskAction',{id,action:this.i18n.t('packages.admin.retry')}),reason=>this.api.retryPaymentJob(id,reason));}
   fake(id:number){this.act(this.api.fakeRefundComplete(id));}
   enable(id:number,enabled:boolean){this.act(this.api.enableTeacher(id,enabled));}
+  /** Las reglas se guardan en horas; al lado se lee cuántos días son. */
+  asDays(hours:number){return Number(hours)>0?this.i18n.t('refine.hoursAsDays',{days:this.i18n.formatNumber(Number(hours)/24,{maximumFractionDigits:1})}):'';}
   publishPolicy(){const p=this.policy();if(p)this.act(this.api.createPolicy({version:p.version+1,rules:{...p.rules,refundMode:'full_unused_then_review',refundWindowHours:this.refundHours,maxPauseHours:this.pauseHours,offerTtlHours:this.ttlHours}}));}
   loadPurchase(){this.purchase.set(null);this.read(this.api.adjustmentPurchase(this.purchaseId),p=>{this.purchase.set(p);this.adjustKey=crypto.randomUUID();this.adjustAttempt='';});}
   adjust(){const p=this.purchase();if(!p||!this.ready()||!this.unitsValid())return;const units=this.units,direction=this.direction;this.requestOperation(this.i18n.t('refine.purchaseAction',{id:p.id,action:this.i18n.t('packages.admin.adjust.'+direction)})+' · '+units,reason=>{const body={version:p.version,units,direction,reason};const request=JSON.stringify(body);if(this.adjustAttempt&&this.adjustAttempt!==request)this.adjustKey=crypto.randomUUID();this.adjustAttempt=request;return this.api.adjustPurchase(p.id,body,this.adjustKey);},()=>{this.adjustKey=crypto.randomUUID();this.adjustAttempt='';this.loadPurchase();});}

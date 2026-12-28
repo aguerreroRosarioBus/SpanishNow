@@ -16,7 +16,7 @@
 .currency__title { font: 700 .875rem/1 var(--font-body); letter-spacing: 0.06em; color: var(--color-text-light); margin: 0 0 var(--spacing-sm); }
 .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--spacing-md); }
 .kpi { display: flex; flex-direction: column; gap: 4px; padding: var(--spacing-md); background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
-.kpi--owed { background: var(--color-primary-soft); border-color: var(--color-primary-light); }
+.kpi--owed { background: var(--color-highlight); border-color: var(--color-highlight); }
 .kpi__label { font-size: .9375rem; font-weight: 600; color: var(--color-text-light); }
 .kpi__value { font: 600 1.5rem/1.2 var(--font-heading); }
 .kpi__hint { font-size: .9375rem; color: var(--color-text-light); }

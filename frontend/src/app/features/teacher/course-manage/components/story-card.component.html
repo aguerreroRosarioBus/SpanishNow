@@ -12,8 +12,8 @@
     {{ (published() ? 'teacherManage.storyCard.published' : 'teacherManage.storyCard.draft') | t }}
   </span>
   <div class="story-row__actions">
-    <button type="button" class="btn-icon" [attr.aria-label]="'teacherManage.storyCard.compose' | t" [attr.title]="'teacherManage.storyCard.compose' | t" (click)="compose()">
-      <app-icon name="pencil" [size]="16" />
+    <button type="button" class="btn btn-secondary btn-sm" (click)="compose()">
+      <app-icon name="pencil" [size]="16" />{{ 'teacherManage.storyCard.compose' | t }}
     </button>
     <div ngbDropdown container="body" placement="bottom-end">
       <button type="button" ngbDropdownToggle class="btn-icon" [attr.aria-label]="'teacherManage.storyCard.moreActions' | t">

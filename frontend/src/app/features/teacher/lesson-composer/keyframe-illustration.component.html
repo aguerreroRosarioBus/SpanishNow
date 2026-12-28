@@ -10,14 +10,14 @@
       </button>
       <div class="ill-side">
         <div class="ill-actions">
-          <button type="button" class="ill-btn" [disabled]="locked()" (click)="draw(true)"><app-icon name="pencil" /> {{ 'teacherComposer.ill.editDrawing' | t }}</button>
-          <button type="button" class="ill-btn" [disabled]="locked()" (click)="file.click()"><app-icon name="upload" /> {{ 'teacherComposer.ill.uploadImage' | t }}</button>
-          <button *ngIf="!confirmRemove()" type="button" class="ill-btn ill-danger" [disabled]="locked()" (click)="confirmRemove.set(true)"><app-icon name="trash" /> {{ 'teacherComposer.ill.remove' | t }}</button>
+          <button type="button" class="btn btn-secondary btn-sm" [disabled]="locked()" (click)="draw(true)"><app-icon name="pencil" /> {{ 'teacherComposer.ill.editDrawing' | t }}</button>
+          <button type="button" class="btn btn-secondary btn-sm" [disabled]="locked()" (click)="file.click()"><app-icon name="upload" /> {{ 'teacherComposer.ill.uploadImage' | t }}</button>
+          <button *ngIf="!confirmRemove()" type="button" class="btn btn-ghost btn-sm text-danger ill-danger" [disabled]="locked()" (click)="confirmRemove.set(true)"><app-icon name="trash" /> {{ 'teacherComposer.ill.remove' | t }}</button>
         </div>
         <div *ngIf="confirmRemove()" class="ill-confirm" role="alertdialog" [attr.aria-label]="'teacherComposer.ill.confirmAria' | t">
           <span>{{ 'teacherComposer.ill.confirmText' | t }}</span>
-          <button type="button" class="text-button" (click)="confirmRemove.set(false)">{{ 'teacherComposer.ill.keep' | t }}</button>
-          <button type="button" class="text-button ill-danger" [disabled]="locked()" (click)="remove()">{{ 'teacherComposer.ill.remove' | t }}</button>
+          <button type="button" class="btn btn-ghost btn-sm text-button" (click)="confirmRemove.set(false)">{{ 'teacherComposer.ill.keep' | t }}</button>
+          <button type="button" class="btn btn-ghost btn-sm text-danger ill-danger" [disabled]="locked()" (click)="remove()">{{ 'teacherComposer.ill.remove' | t }}</button>
         </div>
       </div>
     </ng-container>
@@ -25,8 +25,8 @@
       <div class="ill-empty">
         <p class="ill-help">{{ 'teacherComposer.ill.emptyHelp' | t }}</p>
         <div class="ill-actions">
-          <button type="button" class="ill-btn ill-primary" [disabled]="locked()" (click)="draw(false)"><app-icon name="palette" /> {{ 'teacherComposer.ill.draw' | t }}</button>
-          <button type="button" class="ill-btn" [disabled]="locked()" (click)="file.click()"><app-icon name="upload" /> {{ 'teacherComposer.ill.uploadImage' | t }}</button>
+          <button type="button" class="btn btn-secondary btn-sm" [disabled]="locked()" (click)="draw(false)"><app-icon name="palette" /> {{ 'teacherComposer.ill.draw' | t }}</button>
+          <button type="button" class="btn btn-secondary btn-sm" [disabled]="locked()" (click)="file.click()"><app-icon name="upload" /> {{ 'teacherComposer.ill.uploadImage' | t }}</button>
         </div>
       </div>
     </ng-template>
@@ -36,10 +36,10 @@
 
   <ng-container *ngIf="block().imageUrl">
     <label class="ill-alt" [attr.for]="'ill-alt-' + block().blockKey">{{ 'teacherComposer.ill.altLabel' | t }}</label>
-    <input [id]="'ill-alt-' + block().blockKey" type="text" maxlength="300" [disabled]="disabled()" [ngModel]="block().imageAlt || ''" (ngModelChange)="onAlt($event)" [ngModelOptions]="{standalone: true}"
+    <input class="form-control" [id]="'ill-alt-' + block().blockKey" type="text" maxlength="300" [disabled]="disabled()" [ngModel]="block().imageAlt || ''" (ngModelChange)="onAlt($event)" [ngModelOptions]="{standalone: true}"
       [placeholder]="suggestion() || ('teacherComposer.ill.altPlaceholder' | t)">
     <p class="ill-help">{{ 'teacherComposer.ill.screenReaders' | t }}
-      <button *ngIf="!(block().imageAlt || '').trim() && suggestion()" type="button" class="text-button" (click)="useSuggestion()">{{ 'teacherComposer.ill.useSuggestion' | t }}</button>
+      <button *ngIf="!(block().imageAlt || '').trim() && suggestion()" type="button" class="btn btn-ghost btn-sm text-button" (click)="useSuggestion()">{{ 'teacherComposer.ill.useSuggestion' | t }}</button>
     </p>
   </ng-container>
 

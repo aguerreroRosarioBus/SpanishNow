@@ -401,13 +401,15 @@
               ><span
                 ><strong>{{ permissionText(p, 'label') }}</strong
                 ><small>{{ permissionText(p, 'description') }}</small></span
-              ><input
+              ><span class="form-check form-switch"><input
+                class="form-check-input"
+                role="switch"
                 type="checkbox"
                 [checked]="hasPermission(u, p.key)"
                 [disabled]="permissionDisabled(u, p.key)"
                 #permissionBox
                 (change)="togglePermission(u, p.key, permissionBox)"
-            /></label>
+            /></span></label>
           }
         </fieldset>
       }

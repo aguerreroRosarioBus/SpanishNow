@@ -112,8 +112,8 @@
   overflow-wrap: anywhere;
 }
 .msg--mine .bubble {
-  background: var(--color-primary-soft);
-  border-color: var(--color-primary-light);
+  background: var(--color-highlight);
+  border-color: var(--color-highlight);
 }
 .msg--failed .bubble {
   border-color: var(--color-danger, #b42318);

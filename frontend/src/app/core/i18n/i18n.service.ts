@@ -120,7 +120,11 @@ export class I18nService {
       year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
       timeZoneName: 'short'
     };
-    return new Intl.DateTimeFormat(this.intlLocale(), { ...defaults, ...options, timeZone }).format(date);
+    // 24 horas y «23 oct 2026» en toda la plataforma, como la agenda.
+    const withTime = !options?.dateStyle || !!options.timeStyle;
+    const text = new Intl.DateTimeFormat(this.intlLocale(), { ...(withTime ? { hourCycle: 'h23' as const } : {}), ...defaults, ...options, timeZone }).format(date);
+    const long = [options?.dateStyle, options?.month].some(style => style === 'long' || style === 'full');
+    return long ? text : text.replace(/(\d{1,2}) de (\p{L}{3,4}) de (\d{4})/u, '$1 $2 $3');
   }
 
   private initialLocale(): Locale {

@@ -78,8 +78,8 @@
       <form [formGroup]="form" (ngSubmit)="saveDraft()" novalidate>
         <div class="mb-3 legal-date">
           <label class="form-label" for="legal-effective">{{ 'legal.admin.effectiveAt' | t }}</label>
-          <input id="legal-effective" type="date" class="form-control" formControlName="effectiveAt"
-                 [class.is-invalid]="form.controls.effectiveAt.invalid && form.controls.effectiveAt.touched">
+          <app-date-field inputId="legal-effective" required formControlName="effectiveAt"
+                 [class.is-invalid]="form.controls.effectiveAt.invalid && form.controls.effectiveAt.touched" />
         </div>
         <div class="row g-4" formGroupName="content">
           @for (l of locales; track l) {

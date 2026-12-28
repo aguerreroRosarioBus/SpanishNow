@@ -1,5 +1,19 @@
-.tutorial-backdrop { z-index:1070; }.tutorial-dialog { position:relative; width:min(760px,100%); max-height:92vh; overflow:auto; padding:1.5rem; background:white; border-radius:18px; box-shadow:0 24px 80px #2b1a0e66; }.tutorial-dialog>h2 { padding-right:2rem; }.tutorial-close { position:absolute; top:1rem; right:1rem; }.tutorial-sections { display:grid; grid-template-columns:1fr 1fr; gap:.7rem; margin:1rem 0; }.tutorial-sections article { display:flex; gap:.7rem; padding:.8rem; background:var(--color-primary-soft); border-radius:11px; }.tutorial-sections article>span { flex:0 0 1.7rem; height:1.7rem; display:grid; place-items:center; border-radius:50%; background:var(--color-primary-light); color:var(--color-primary); font-weight:800; }.tutorial-sections h3 { margin:.1rem 0 .25rem; }.tutorial-sections p { margin:0; font-size:.9375rem; color:var(--color-text-light); }.move-demo { padding:.8rem; border:1px solid var(--color-border); border-radius:12px; }.demo-card { display:flex; align-items:center; justify-content:space-between; gap:.6rem; border:1px solid var(--color-border); padding:.55rem; border-radius:8px; font-size:.9375rem;  }.demo-moved { transform:translateY(55px); }.tutorial-actions { display:flex; justify-content:flex-end; gap:.5rem; margin-top:1rem; }
-.demo-track { display:flex; flex-direction:column; gap:.35rem; }
-.demo-track.demo-moved .demo-card:first-child { order:2; }
-.demo-track.demo-moved .demo-card:last-child { order:1; }
-@media(max-width:560px) { .tutorial-dialog { width:100%; max-height:100dvh; border-radius:0; }.tutorial-sections { grid-template-columns:1fr; }.tutorial-actions { display:grid; grid-template-columns:1fr; } }
+.tutorial-backdrop { z-index: 1070; }
+.tutorial-dialog { position: relative; width: min(800px, 100%); max-height: 94vh; overflow: auto; padding: 24px 28px 0; background: #fff; border-radius: var(--radius-lg); box-shadow: 0 24px 80px #2b1a0e66; }
+.tutorial-dialog > h2 { padding-right: 3rem; }
+.tutorial-close { position: absolute; top: 16px; right: 16px; }
+.tutorial-sections { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+.tutorial-sections article { display: flex; gap: 12px; padding: 14px 16px; background: var(--color-bg-light); border-radius: 12px; }
+.tutorial-sections article > span { flex: 0 0 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: var(--color-highlight); color: var(--color-ink); font-weight: 800; }
+.tutorial-sections h3 { margin: 4px 0; }
+.tutorial-sections p { margin: 0; font-size: .9375rem; color: var(--color-text); }
+.tutorial-sections .example { margin-top: 6px; color: var(--color-text-light); }
+.move-demo { padding: 16px; border: 1px solid var(--color-card-border); border-radius: 12px; }
+.demo-caption { margin-bottom: 8px; font-weight: 700; }
+.demo-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 4px 8px 4px 14px; border: 1px solid var(--color-card-border); border-radius: 10px; font-size: .9375rem; }
+.demo-card > div { display: flex; }
+.demo-track { display: flex; flex-direction: column; gap: 8px; }
+.demo-track.demo-moved .demo-card:first-child { order: 2; }
+.demo-track.demo-moved .demo-card:last-child { order: 1; }
+.tutorial-actions { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 8px; margin: 16px -28px 0; padding: 16px 28px; background: #fff; border-top: 1px solid var(--color-divider); }
+@media (max-width: 560px) { .tutorial-dialog { width: 100%; max-height: 100dvh; border-radius: 0; padding: 20px 20px 0; } .tutorial-sections { grid-template-columns: 1fr; } .tutorial-actions { display: grid; margin-inline: -20px; padding-inline: 20px; } }

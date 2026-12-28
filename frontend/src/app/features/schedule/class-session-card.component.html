@@ -56,12 +56,12 @@
         @if (action === 'decline') { <p class="notice" data-testid="decline-hint">{{ (selectedProposal()?.kind === 'reschedule' ? 'schedule.declineHintReschedule' : 'schedule.declineHintInitial') | t }}</p> }
         @if (action === 'accept') {
           @if (!zoneReady()) { <p class="notice" role="status" data-testid="accept-zone-hint">{{ 'schedule.acceptZoneHint' | t }}</p> }
-          <label><input type="checkbox" [(ngModel)]="acknowledge" /> {{ 'schedule.acknowledge' | t }}</label>
+          <label><input class="form-check-input" type="checkbox" [(ngModel)]="acknowledge" /> {{ 'schedule.acknowledge' | t }}</label>
         }
       } @else {
         @if (cancelHint(); as hint) { <p class="notice" data-testid="cancel-hint">{{ hint | t }}</p> }
         <p>{{ (lateCancel() ? 'schedule.lateCancel' : 'schedule.freeCancellation') | t }}</p>
-        @if (lateCancel()) { <label><input type="checkbox" [(ngModel)]="acknowledge" /> {{ 'schedule.acknowledge' | t }}</label> }
+        @if (lateCancel()) { <label><input class="form-check-input" type="checkbox" [(ngModel)]="acknowledge" /> {{ 'schedule.acknowledge' | t }}</label> }
         <label>{{ 'schedule.reason' | t }}<textarea class="form-control" [(ngModel)]="reason" maxlength="500"></textarea></label>
         @if (teacher()) {
           <label>{{ 'schedule.requestedBy' | t }}<select class="form-select" [(ngModel)]="requestedBy"><option [ngValue]="0">{{ 'schedule.teacherRequest' | t }}</option>@for (p of s.participants; track p.userId) { <option [ngValue]="p.userId">{{ p.name }}</option> }</select></label>

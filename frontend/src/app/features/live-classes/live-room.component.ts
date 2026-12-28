@@ -83,6 +83,8 @@ export class LiveRoomComponent implements OnInit, OnDestroy {
   toolOptions = computed(() => !this.hand() && this.canEdit() && ['pen', 'line', 'rect', 'ellipse', 'text'].includes(this.tool()));
   activeToolLabel = computed(() => this.i18n.t(this.hand() ? 'liveBoard.room.tool.pan' : this.tools.find(t => t.id === this.tool())?.labelKey || 'liveBoard.room.tool.select'));
   pageNumber = computed(() => (this.board()?.pages.findIndex(p => p.id === this.currentPage()?.id) ?? 0) + 1);
+  /** El nombre automático («Página 1») ya se lee en «Página 1 de 3»: solo se muestra uno puesto por la docente. */
+  hasOwnPageTitle = computed(() => !/^(página|page)\s*\d+$/i.test(this.currentPage()?.title.trim() ?? ''));
   color = signal('#2b2b2b');
   size = signal(4);
   follow = signal(true);

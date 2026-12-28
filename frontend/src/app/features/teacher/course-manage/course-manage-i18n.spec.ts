@@ -96,7 +96,7 @@ describe('gestión de cursos docentes: idioma', () => {
     expect(title.placeholder).toBe('Ej: Saludos y Presentaciones');
     i18n.setLocale('en'); f.detectChanges();
     expect(text(f)).toContain('New unit'); expect(text(f)).toContain('It unlocks 7 days after enrollment.');
-    expect(text(f)).toContain('Release N days after enrollment'); expect(text(f)).toContain('Create unit');
+    expect(text(f)).toContain('Days after enrollment'); expect(text(f)).toContain('Create unit');
     expect(title.placeholder).toBe('E.g. Greetings and introductions');
     expect(store.modal()?.kind).toBe('unit-create');
     expect((f.nativeElement.querySelector('#unitTitle') as HTMLInputElement).value).toBe('Mi borrador');

@@ -44,7 +44,7 @@ const OUTCOMES = ['connected', 'denied', 'scopes', 'error', 'mismatch'];
           <p class="notice">{{ 'calendar.targetHint' | t }}</p>
           <fieldset><legend>{{ 'calendar.busy' | t }}</legend>
             @for (c of s.calendars; track c.id) {
-              <label class="cal"><input type="checkbox" [checked]="busyIds().includes(c.id)" [disabled]="c.id === target()" (change)="toggle(c.id)" />
+              <label class="cal"><input class="form-check-input" type="checkbox" [checked]="busyIds().includes(c.id)" [disabled]="c.id === target()" (change)="toggle(c.id)" />
                 {{ c.summary }}@if (c.accessRole !== 'owner') { <span class="notice">({{ 'calendar.readOnly' | t }})</span> }</label>
             }
             <p class="notice">{{ 'calendar.busyHint' | t }}</p>

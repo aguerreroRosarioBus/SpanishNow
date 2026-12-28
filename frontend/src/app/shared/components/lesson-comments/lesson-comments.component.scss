@@ -31,7 +31,7 @@
 .comment__actions { display: flex; gap: var(--spacing-md); margin-top: 4px; }
 
 .badge-teacher, .badge-hidden { padding: 1px 8px; font-size: .875rem; font-weight: 700; border-radius: var(--radius-sm); }
-.badge-teacher { background: var(--color-primary-soft); color: var(--color-primary-hover); }
+.badge-teacher { background: var(--color-highlight); color: var(--color-ink); }
 .badge-hidden { background: var(--color-warning-soft); color: var(--color-text); }
 
 .link-btn { padding: 2px 0; background: none; border: 0; font-size: .9375rem; font-weight: 600; color: var(--color-primary-hover); cursor: pointer; }

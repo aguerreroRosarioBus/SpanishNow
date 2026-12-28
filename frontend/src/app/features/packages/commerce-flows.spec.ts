@@ -117,7 +117,7 @@ describe('W20 panel comercial: ajuste, fecha y bandeja',()=>{
  it('la bandeja distingue compra de orden y no muestra nombres de tarea (D3-DIN-06)',()=>{
   const c=make();const job={id:13,topic:'review.package_refund',aggregateType:'class_package_purchases',aggregateId:31,orderId:null,purchaseIds:[31],buyerNames:['Lucas'],status:'attention',attempts:0,lastError:null,runAt:''};
   const i18n=TestBed.inject(I18nService);i18n.setLocale('es');
-  expect(c.jobTitle(job)).toBe('Trámite del proveedor para la compra #31');expect(c.jobTitle({...job,aggregateType:'class_package_orders',aggregateId:33,orderId:33})).toBe('Trámite del proveedor para la orden #33');
+  expect(c.jobTitle(job)).toBe('Trámite del proveedor para la compra #31');expect(c.jobTitle({...job,aggregateType:'class_package_orders',aggregateId:33,orderId:33})).toBe('Trámite del proveedor para el pedido #33');
   expect(c.jobTopic('review.package_refund')).toBe('Solicitud de reembolso para revisar');expect(c.jobTopic('review.package_refund')).not.toContain('review.');
  });
  it('la solicitud nombra a comprador y docente y avisa que aprobar con clases usadas devuelve el importe completo (D3-DIN-05, D3-DIN-06)',()=>{

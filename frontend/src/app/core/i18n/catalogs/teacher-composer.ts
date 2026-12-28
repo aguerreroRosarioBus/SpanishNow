@@ -134,8 +134,8 @@ const ENTRIES: readonly Entry[] = [
   // ===== Panel lateral =====
   ['panel.aria', 'Lesson side panel', 'Panel lateral de la lección'],
   ['panel.tabsAria', 'Side panel contents', 'Contenido del panel lateral'],
-  ['panel.tabStory', 'The story so far', 'La historia hasta ahora'],
-  ['panel.tabTprs', 'TPRS check', 'Chequeo TPRS'],
+  ['panel.tabStory', 'Story', 'Historia'],
+  ['panel.tabTprs', 'TPRS check', 'Chequeo'],
   ['panel.tabPreview', 'Preview', 'Vista previa'],
   ['panel.storyHelp', 'The active keyframes, joined as the story text will be saved on publish.', 'Los keyframes activos, unidos como se guardará el texto de la historia al publicar.'],
   ['panel.goToFragment', 'Go to this passage in the lesson', 'Ir a este fragmento en la lección'],

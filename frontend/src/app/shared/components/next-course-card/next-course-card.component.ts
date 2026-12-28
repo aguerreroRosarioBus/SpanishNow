@@ -37,11 +37,11 @@ import { IconComponent } from '../icon/icon.component';
       align-items: center;
       gap: var(--spacing-md);
       padding: var(--spacing-md);
-      background: var(--color-primary-soft);
-      border: 1px solid var(--color-primary-light);
+      background: #fff;
+      border: 1px solid var(--color-card-border);
       border-radius: var(--radius-lg);
     }
-    .next-card__icon { flex: none; color: var(--color-primary); }
+    .next-card__icon { flex: none; color: var(--color-ink); }
     .next-card__body { flex: 1; min-width: 0; }
     .next-card__meta { font-size: .9375rem; color: var(--color-text-light); }
     @media (max-width: 575px) { .next-card { flex-wrap: wrap; } .next-card .btn { width: 100%; } }

@@ -35,7 +35,7 @@
               </div>
               <div class="col-sm-6">
                 <label for="unitReleaseAt" class="form-label">{{ 'teacherManage.unitForm.releaseAt' | t }}</label>
-                <input type="date" class="form-control" id="unitReleaseAt" formControlName="releaseAt">
+                <app-date-field inputId="unitReleaseAt" formControlName="releaseAt" />
               </div>
             </div>
             @if (rulePreview()) { <div class="form-text" role="status">{{ rulePreview() }}.</div> }

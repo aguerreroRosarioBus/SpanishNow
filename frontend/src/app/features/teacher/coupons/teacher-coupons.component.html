@@ -292,12 +292,7 @@
                 <label for="couponExpires" class="form-label">{{
                   'teacherPromotions.expires' | t
                 }}</label>
-                <input
-                  id="couponExpires"
-                  type="date"
-                  class="form-control"
-                  formControlName="expiresAt"
-                />
+                <app-date-field inputId="couponExpires" formControlName="expiresAt" />
               </div>
             </div>
 

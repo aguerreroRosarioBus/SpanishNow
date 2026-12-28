@@ -25,7 +25,7 @@ import { toastFrom } from '../../core/services/toast.service';
     <label for="refundType" class="form-label">{{'packages.refund.type'|t}}</label>
     <select id="refundType" class="form-select" [ngModel]="type()" (ngModelChange)="setType($event)" [disabled]="busy()">@for(t of types;track t){<option [value]="t">{{('packages.refund.type.'+t)|t}}</option>}</select>
     <label for="refundReason" class="form-label mt-2">{{'packages.offer.cancelReason'|t}}</label><textarea id="refundReason" class="form-control" maxlength="500" [ngModel]="reason()" (ngModelChange)="reason.set($event)"></textarea>
-    <label class="d-block my-2"><input type="checkbox" [ngModel]="confirmed()" (ngModelChange)="confirmed.set($event)"> {{'packages.refund.confirm'|t}}</label>
+    <label class="d-block my-2"><input class="form-check-input" type="checkbox" [ngModel]="confirmed()" (ngModelChange)="confirmed.set($event)"> {{'packages.refund.confirm'|t}}</label>
     <button type="button" class="btn btn-outline-danger" [disabled]="busy()||!confirmed()||!reason().trim()" (click)="send()">{{'packages.refund.send'|t}}</button>
     </div>
   }

@@ -1,3 +1,4 @@
+import { DateFieldComponent } from '../../shared/components/date-field/date-field.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { Component, OnInit, DestroyRef, computed, inject, signal } from '@angular/core';
@@ -18,7 +19,7 @@ import { Disambiguation } from '../../core/time/class-time';
 import { toastFrom } from '../../core/services/toast.service';
 
 @Component({ selector:'app-package-groups', standalone:true,
-imports:[IconComponent, EmptyStateComponent, FormsModule,RouterLink,TranslatePipe,PackageOrientationComponent,TimeZoneSelectComponent],
+imports:[DateFieldComponent, IconComponent, EmptyStateComponent, FormsModule,RouterLink,TranslatePipe,PackageOrientationComponent,TimeZoneSelectComponent],
 styles:[`
 .group-list{display:grid;gap:12px;padding:0;list-style:none}.group-link{display:block;padding:16px;border:1px solid var(--color-border);border-radius:12px;background:var(--color-bg);color:var(--color-text);text-decoration:none}.group-link:hover{border-color:var(--color-primary)}.group-link strong{display:block;margin-bottom:6px}.group-link small{display:block;color:var(--color-text-light);margin-top:4px}.group-editor{max-width:760px;margin:20px 0;padding:20px;border:1px solid var(--color-border);border-radius:12px;background:var(--color-bg)}.group-editor>label{display:block;margin-top:16px}.contacts{max-height:340px;overflow:auto;border:1px solid var(--color-border);border-radius:8px;margin:12px 0}.contact{display:flex;gap:12px;align-items:center;min-height:48px;padding:8px 12px;border-bottom:1px solid var(--color-divider);cursor:pointer}.contact input{width:18px;height:18px;flex:none}.selected-contacts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.selected-contacts button{min-height:44px}.group-preview{padding:12px;background:var(--color-bg-light);border-radius:8px;font-size:.9375rem;margin:12px 0}.group-actions{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
 `],template:`
@@ -32,16 +33,16 @@ styles:[`
     @else{
     <section class="group-editor" aria-labelledby="groupEditorTitle"><h2 id="groupEditorTitle" class="h4">{{'refine.newGroup'|t}}</h2><p class="text-secondary-ui">{{'packages.group.agreement'|t}}</p>
       <label for="groupPackage" class="form-label">{{'packages.offer.choose'|t}}</label><select id="groupPackage" class="form-select" [ngModel]="selectedId()" (ngModelChange)="selectPackage($event)"><option [ngValue]="0">{{'packages.offer.choose'|t}}</option>@for(p of templates();track p.id){<option [ngValue]="p.id">{{name(p)}} · {{i18n.formatMoney(p.current.priceAmount,p.current.currency)}}</option>}</select>
-      <label for="groupInstant" class="form-label">{{'refine.groupStart'|t}}</label><input id="groupInstant" type="datetime-local" class="form-control" [ngModel]="localStart()" (ngModelChange)="localStart.set($event); resetChoice()">
+      <label for="groupInstant" class="form-label">{{'refine.groupStart'|t}}</label><app-date-field inputId="groupInstant" time [ngModel]="localStart()" (ngModelChange)="localStart.set($event); resetChoice()" />
       <app-time-zone-select inputId="groupZone" [label]="i18n.t('refine.zone')" [value]="zone()" (valueChange)="zoneInput.set($event); resetChoice()" />
       @if(choice().failure){<p role="alert" class="text-danger">{{timeError()}}</p>}
-      @if(choice().options.length){<fieldset><legend class="h6">{{'refine.chooseTime'|t}}</legend>@for(o of choice().options;track o.offset;let i=$index){<label class="contact"><input type="radio" name="groupOccurrence" [checked]="offset()===o.offset" (change)="choose(o.offset,i)">UTC{{o.offset}} · {{i18n.formatInstant(o.startsAt,zone())}}</label>}</fieldset>}
+      @if(choice().options.length){<fieldset><legend class="h6">{{'refine.chooseTime'|t}}</legend>@for(o of choice().options;track o.offset;let i=$index){<label class="contact"><input class="form-check-input" type="radio" name="groupOccurrence" [checked]="offset()===o.offset" (change)="choose(o.offset,i)">UTC{{o.offset}} · {{i18n.formatInstant(o.startsAt,zone())}}</label>}</fieldset>}
       @if(choice().value;as v){<p class="group-preview">{{i18n.formatInstant(v.startsAt,zone())}} · {{zone()}} · UTC{{v.utcOffset}}</p>@if(disambiguation()!=='none'){<button type="button" class="btn btn-ghost btn-sm" (click)="resetChoice()">{{'refine.chooseTime'|t}}</button>}}
       <fieldset class="mt-3"><legend class="h5">{{'packages.group.members'|t}}</legend>
         <label for="contactSearch" class="form-label">{{'refine.searchContacts'|t}}</label><input id="contactSearch" type="search" class="form-control" [ngModel]="search()" (ngModelChange)="search.set($event)">
         <p class="small mt-2" role="status">{{'refine.selected'|t:{count:invited().length,capacity:selectedPackage()?.current?.groupSize||0} }}</p>
         <div class="selected-contacts">@for(c of selectedContacts();track c.counterpart.id){<button type="button" class="btn btn-secondary btn-sm" (click)="toggle(c.counterpart.id)">{{c.counterpart.name}} ×</button>}</div>
-        <div class="contacts">@for(c of visibleContacts();track c.id){<label class="contact"><input type="checkbox" [checked]="invited().includes(c.counterpart.id)" [disabled]="!invited().includes(c.counterpart.id)&&!!selectedPackage()&&invited().length>=selectedPackage()!.current.groupSize" (change)="toggle(c.counterpart.id)">{{c.counterpart.name}}</label>}@empty{<p class="p-3">{{'refine.contactsEmpty'|t}}</p>}</div>
+        <div class="contacts">@for(c of visibleContacts();track c.id){<label class="contact"><input class="form-check-input" type="checkbox" [checked]="invited().includes(c.counterpart.id)" [disabled]="!invited().includes(c.counterpart.id)&&!!selectedPackage()&&invited().length>=selectedPackage()!.current.groupSize" (change)="toggle(c.counterpart.id)">{{c.counterpart.name}}</label>}@empty{<p class="p-3">{{'refine.contactsEmpty'|t}}</p>}</div>
       </fieldset>
       @if(cursor()){<button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="loadConversations()">{{'packages.group.more'|t}}</button>}
       <div class="group-actions"><button type="button" class="btn btn-primary" [disabled]="!canCreate()" (click)="create()">{{'packages.group.create'|t}}</button><button type="button" class="btn btn-secondary" (click)="creating.set(false)">{{'common.cancel'|t}}</button></div>

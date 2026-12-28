@@ -148,7 +148,7 @@ export const STUDENT_ES = {
   "student.reset.error": "No se pudo reiniciar el progreso del curso.",
   "student.catalogError": "No se pudo cargar el catálogo de cursos.",
   "student.enrollError": "No se pudo completar la inscripción. Intenta de nuevo.",
-  "student.progress": "Mi avance",
+  "student.progress": "Mi progreso",
   "student.progressHelp": "Seguimiento de tu progreso en todos los cursos",
   "student.loadingProgress": "Cargando tu progreso…",
   "student.progressEmpty": "No tienes cursos inscritos",

@@ -1,3 +1,4 @@
+import { DateFieldComponent } from '../../../shared/components/date-field/date-field.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { NgbTooltip } from '@ng-bootstrap/ng-bootstrap';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
@@ -26,7 +27,7 @@ const CURRENCIES = [
 @Component({
   selector: 'app-teacher-affiliates',
   standalone: true,
-  imports: [EmptyStateComponent, NgbTooltip, ReactiveFormsModule, TranslatePipe, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, IconComponent, ConfirmDialogComponent],
+  imports: [DateFieldComponent, EmptyStateComponent, NgbTooltip, ReactiveFormsModule, TranslatePipe, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, IconComponent, ConfirmDialogComponent],
   templateUrl: './teacher-affiliates.component.html',
   styleUrl: './teacher-affiliates.component.scss'
 })

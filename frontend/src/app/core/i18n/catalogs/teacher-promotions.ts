@@ -264,7 +264,7 @@ export const TEACHER_PROMOTIONS_ES = {
   "teacherPromotions.notePlaceholder": "Ej: PayPal, transferencia",
   "teacherPromotions.recordPayment": "Registrar pago",
   "teacherPromotions.noPayments": "Todavía no registraste pagos.",
-  "teacherPromotions.attributedOrders": "Órdenes atribuidas",
+  "teacherPromotions.attributedOrders": "Pedidos atribuidos",
   "teacherPromotions.noAttributedOrders": "Todavía no hay ventas atribuidas a este afiliado.",
   "teacherPromotions.buyer": "Comprador",
   "teacherPromotions.regenerate": "Regenerar",
