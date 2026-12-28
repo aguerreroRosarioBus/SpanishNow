@@ -8,35 +8,35 @@
 @use './app/core/tutorials/tutorial';
 
 /* ---- Bootstrap: variables (antes del import) ---- */
-$primary: #c94a14; // naranja de marca oscurecido: texto blanco con contraste AA
+$primary: #c9432a; // naranja de marca oscurecido: texto blanco con contraste AA
 $secondary: #6b625b;
 $success: #2f7d4f;
 $info: #2f6f9f;
 $warning: #f5b942;
 $danger: #b3372f;
 $light: #f6ece0;
-$dark: #2b2b2b;
+$dark: #3d1420;
 
-$body-bg: #fbf3ea;
+$body-bg: #f5f3f2;
 $card-bg: #ffffff;
 $list-group-bg: #ffffff;
 $modal-content-bg: #ffffff;
 $dropdown-bg: #ffffff;
-$body-color: #2b2b2b;
-$body-secondary-color: #5a514a;
-$border-color: #e6d8c8;
-$link-color: #c94a14;
-$link-hover-color: #a53c0f;
+$body-color: #2a2a2a;
+$body-secondary-color: #625a56;
+$border-color: #ddd5d1;
+$link-color: #c0412a;
+$link-hover-color: #9c3220;
 
-$font-family-sans-serif: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
-$headings-font-family: 'Poppins', 'Nunito Sans', sans-serif;
-$headings-font-weight: 600;
-$headings-color: #2b2b2b;
-$font-size-base: 0.9375rem; // 15px: texto de interfaz de 14-15px (ver docs/rediseno-ui)
+$font-family-sans-serif: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+$headings-font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+$headings-font-weight: 700;
+$headings-color: #3d1420;
+$font-size-base: 1rem; // 15px: texto de interfaz de 14-15px (ver docs/rediseno-ui)
 $line-height-base: 1.5;
-$h1-font-size: 1.625rem; // 26px
-$h2-font-size: 1.25rem; // 20px
-$h3-font-size: 1.1875rem; // 19px
+$h1-font-size: 2.375rem; // 26px
+$h2-font-size: 1.5625rem; // 20px
+$h3-font-size: 1.25rem; // 19px
 $h4-font-size: 1rem; // 16px
 $h5-font-size: 0.9375rem; // 15px
 $h6-font-size: 0.875rem; // 14px
@@ -77,19 +77,22 @@ $input-btn-focus-color: rgba(232, 99, 43, 0.25);
 
 :root {
   /* Alto común de botones, inputs y selects: los que comparten fila quedan parejos (antes .btn 36 px e inputs 40 px). */
-  --control-height: 40px;
+  --control-height: 52px;
+  --color-ink: #3d1420; /* vino: títulos, menú y selección */
+  --color-field-border: #8c7f7b; /* 3,9:1 sobre blanco */
+  --color-disabled: #ded6d2;
 
   /* Marca (logo) */
-  --color-brand: #e8632b;
+  --color-brand: #e8573a;
   --color-coral: #e5544e;
-  --color-amber: #f5b942;
+  --color-amber: #f6c04d;
 
   /* Acción: naranja con contraste suficiente para texto blanco */
-  --color-primary: #c94a14;
-  --color-primary-hover: #a53c0f;
-  --color-primary-dark: #8a320d;
-  --color-primary-light: #fde6d8;
-  --color-primary-soft: #fff1e8;
+  --color-primary: #c9432a;
+  --color-primary-hover: #a83621;
+  --color-primary-dark: #8a2a18;
+  --color-primary-light: #ffd9cf;
+  --color-primary-soft: #ffe9e2;
 
   /* Secundarios (alias mantenidos por compatibilidad) */
   --color-secondary: #c93b35;
@@ -110,16 +113,16 @@ $input-btn-focus-color: rgba(232, 99, 43, 0.25);
 
   /* Neutros cálidos */
   --color-bg: #ffffff;
-  --color-bg-light: #fbf3ea; /* fondo de página (crema) */
-  --color-bg-dark: #f3e7da; /* hover neutro, chips neutros */
-  --color-text: #2b2b2b;
-  --color-text-light: #5a514a; /* el gris más claro permitido para texto (AA) */
-  --color-text-lighter: #5a514a; /* alias: ya no hay un gris más claro para texto */
-  --color-border: #e6d8c8;
-  --color-section-tint: #fdf1e7; /* cabecera de unidad (profesor) y bloque de unidad en el índice (alumno) */
-  --color-section-border: #f3dcc9;
-  --color-divider: #f1e8df; /* separador entre filas de una lista */
-  --color-row-hover: #fdf9f5;
+  --color-bg-light: #f5f3f2; /* fondo de página (crema) */
+  --color-bg-dark: #ece6e3; /* hover neutro, chips neutros */
+  --color-text: #2a2a2a;
+  --color-text-light: #625a56; /* el gris más claro permitido para texto (AA) */
+  --color-text-lighter: #625a56; /* alias: ya no hay un gris más claro para texto */
+  --color-border: #ddd5d1;
+  --color-section-tint: #ece6e3; /* cabecera de unidad (profesor) y bloque de unidad en el índice (alumno) */
+  --color-section-border: #ddd5d1;
+  --color-divider: #ece6e3; /* separador entre filas de una lista */
+  --color-row-hover: #faf8f7;
 
   /* Sombras: las tarjetas casi no llevan; los botones, ninguna */
   --shadow-sm: 0 1px 2px rgba(42, 33, 28, 0.04);
@@ -128,10 +131,10 @@ $input-btn-focus-color: rgba(232, 99, 43, 0.25);
   --shadow-menu: 0 8px 24px rgba(42, 33, 28, 0.12);
 
   /* Radios */
-  --radius-sm: 6px; /* chips, badges */
-  --radius-md: 8px; /* botones, inputs, ítems de menú */
-  --radius-lg: 12px; /* tarjetas y paneles */
-  --radius-xl: 16px; /* modales */
+  --radius-sm: 9px; /* chips, badges */
+  --radius-md: 16px; /* botones, inputs, ítems de menú */
+  --radius-lg: 24px; /* tarjetas y paneles */
+  --radius-xl: 28px; /* modales */
   --radius-full: 9999px; /* solo avatares, puntos de estado y barras de progreso */
 
   /* Espaciado (múltiplos de 4) */
@@ -143,15 +146,15 @@ $input-btn-focus-color: rgba(232, 99, 43, 0.25);
   --spacing-2xl: 48px;
 
   /* Layout */
-  --header-height: 56px;
-  --sidebar-width: 220px;
+  --header-height: 68px;
+  --sidebar-width: 236px;
   --sidebar-width-collapsed: 64px;
   --content-max: 1040px;
   --content-max-player: 1180px;
 
   /* Tipografía */
-  --font-heading: 'Poppins', 'Nunito Sans', sans-serif;
-  --font-body: 'Nunito Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-heading: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
   --font-hand: 'Caveat', cursive;
 
   /* Transiciones */
@@ -160,7 +163,7 @@ $input-btn-focus-color: rgba(232, 99, 43, 0.25);
   --transition-slow: 350ms ease;
 
   /* Bootstrap: alinear los colores de tema */
-  --bs-primary-rgb: 201, 74, 20;
+  --bs-primary-rgb: 201, 67, 42;
 }
 
 /* ============================================
@@ -178,10 +181,11 @@ body {
 h1, h2, h3, h4, h5, h6,
 .h1, .h2, .h3, .h4, .h5, .h6 {
   font-family: var(--font-heading);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.028em;
+  color: var(--color-ink);
 }
 
-h1, .h1 { letter-spacing: -0.015em; }
+h1, .h1 { letter-spacing: -0.035em; }
 
 .text-muted {
   color: var(--color-text-light) !important;
@@ -222,8 +226,8 @@ a {
 
 .page-title {
   margin: 0;
-  font: 600 1.625rem/1.2 var(--font-heading);
-  letter-spacing: -0.015em;
+  font: 700 2.375rem/1.08 var(--font-heading);
+  letter-spacing: -0.035em;
 }
 
 .page-summary {
@@ -299,18 +303,18 @@ a {
 
 .btn {
   --bs-btn-padding-y: 0;
-  --bs-btn-padding-x: 0.875rem;
-  --bs-btn-font-size: 0.875rem;
-  --bs-btn-font-weight: 600;
-  --bs-btn-border-width: 1px;
-  --bs-btn-border-radius: var(--radius-md);
+  --bs-btn-padding-x: 1.5rem;
+  --bs-btn-font-size: 1rem;
+  --bs-btn-font-weight: 650;
+  --bs-btn-border-width: 1.5px;
+  --bs-btn-border-radius: var(--radius-full);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   height: var(--control-height);
   font-family: var(--font-body);
-  font-weight: 600;
+  font-weight: 650;
   line-height: 1;
   white-space: nowrap;
   box-shadow: none;
@@ -329,21 +333,24 @@ a {
 .btn:disabled,
 .btn.disabled {
   box-shadow: none;
-  opacity: 0.45;
+  opacity: 1;
+  background: var(--color-disabled);
+  border-color: var(--color-disabled);
+  color: #5f5753;
 }
 
 .btn-sm,
 .btn-group-sm > .btn {
-  --bs-btn-padding-x: 0.625rem;
-  --bs-btn-font-size: 0.8125rem;
-  height: 32px;
+  --bs-btn-padding-x: 1rem;
+  --bs-btn-font-size: 0.9375rem;
+  height: 42px;
 }
 
 .btn-lg,
 .btn-group-lg > .btn {
-  --bs-btn-padding-x: 1.25rem;
-  --bs-btn-font-size: 0.9375rem;
-  height: 44px;
+  --bs-btn-padding-x: 1.875rem;
+  --bs-btn-font-size: 1.0625rem;
+  height: 56px;
 }
 
 .btn-primary {
@@ -367,11 +374,11 @@ a {
 .btn-outline-primary,
 .btn-light {
   --bs-btn-bg: #fff;
-  --bs-btn-border-color: #e4d8cc;
-  --bs-btn-color: var(--color-text);
+  --bs-btn-border-color: var(--color-field-border);
+  --bs-btn-color: var(--color-ink);
   --bs-btn-hover-bg: var(--color-bg-light);
-  --bs-btn-hover-border-color: #e4d8cc;
-  --bs-btn-hover-color: var(--color-text);
+  --bs-btn-hover-border-color: var(--color-ink);
+  --bs-btn-hover-color: var(--color-ink);
   --bs-btn-active-bg: var(--color-bg-dark);
   --bs-btn-active-border-color: #e4d8cc;
   --bs-btn-active-color: var(--color-text);
@@ -385,7 +392,7 @@ a {
 .btn-link {
   --bs-btn-bg: transparent;
   --bs-btn-border-color: transparent;
-  --bs-btn-color: var(--color-text-light);
+  --bs-btn-color: var(--color-ink);
   --bs-btn-hover-bg: var(--color-bg-dark);
   --bs-btn-hover-border-color: transparent;
   --bs-btn-hover-color: var(--color-text);
@@ -680,34 +687,52 @@ a {
 .form-select {
   --bs-border-radius: var(--radius-md);
   border-radius: var(--radius-md);
-  border: 1px solid var(--color-border);
-  padding: 0.5rem 0.75rem;
-  font-size: 0.9375rem;
+  border: 1.5px solid var(--color-field-border);
+  padding: 0.75rem 1.125rem;
+  font-size: 1.0625rem;
+  font-weight: 500;
   background-color: #fff;
   color: var(--color-text);
 }
 
 .form-control:not(textarea):not(.form-control-sm):not(.form-control-lg):not([type='file']),
 .form-select:not(.form-select-sm):not(.form-select-lg):not([multiple]):not([size]) {
-  height: var(--control-height);
-  min-height: var(--control-height);
+  height: 58px;
+  min-height: 58px;
+}
+
+.form-select:not([multiple]):not([size]) {
+  padding-right: 3rem;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233d1420' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='m6 9 6 6 6-6'/%3e%3c/svg%3e");
+  background-position: right 1rem center;
+  background-size: 20px;
+}
+
+.form-check-input:not([type='radio']) { border-radius: 7px; }
+
+.form-check-input {
+  width: 24px;
+  height: 24px;
+  margin-top: 0;
+  border: 2px solid var(--color-field-border);
 }
 
 .form-control::placeholder {
-  color: #7a6d63;
+  color: #6b6460;
 }
 
 .form-control:focus,
 .form-select:focus {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px var(--color-primary-light);
+  box-shadow: 0 0 0 5px var(--color-primary-light);
 }
 
 .form-label {
-  font-size: 0.8125rem;
-  font-weight: 700;
-  color: var(--color-text);
-  margin-bottom: 0.375rem;
+  font-size: 1rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--color-ink);
+  margin-bottom: 0.5625rem;
 }
 
 .form-check-input:checked {
