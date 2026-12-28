@@ -1,3 +1,4 @@
+import { ModalFocusDirective } from '../../../../shared/directives/modal-focus.directive';
 import { Component, OnInit, inject, input, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -15,7 +16,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
 @Component({
   selector: 'app-repetition-modal',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, AudioInputComponent, IconComponent, TranslatePipe],
+  imports: [ModalFocusDirective, CommonModule, ReactiveFormsModule, AudioInputComponent, IconComponent, TranslatePipe],
   templateUrl: './repetition-modal.component.html'
 })
 export class RepetitionModalComponent implements OnInit {

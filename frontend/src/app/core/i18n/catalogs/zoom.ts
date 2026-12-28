@@ -77,7 +77,7 @@ export const ZOOM_ES = {
   'zoom.error.integration_encryption_not_configured': 'Configura GOOGLE_TOKEN_ENCRYPTION_KEY con una clave de 32 bytes en base64 para conectar esta integración.',
   'zoom.error.provider_unavailable': 'Zoom todavía no está configurado. Reintenta más tarde o contacta a soporte.',
   'zoom.error.zoom_provider_unavailable': 'Zoom no pudo completar esta solicitud. Reintenta más tarde.',
-  'zoom.error.zoom_capacity_exceeded': 'La cuenta no admite esta duración o cantidad de personas. Revisala antes de ofrecer la clase.',
+  'zoom.error.zoom_capacity_exceeded': 'La cuenta no admite esta duración o cantidad de personas. Revísala antes de ofrecer la clase.',
   'zoom.error.zoom_waiting_room_disabled': 'Zoom no mantuvo la sala de espera en esta reunión. Permite la sala de espera en la configuración de tu cuenta de Zoom y reintenta.',
   'zoom.error.zoom_capacity_unknown': 'No se pudo verificar la capacidad. Reconecta Zoom.',
   'zoom.error.integration_not_connected': 'Reconecta Zoom o agrega un enlace manual de participante.',

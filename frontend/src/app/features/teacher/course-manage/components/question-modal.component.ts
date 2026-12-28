@@ -1,3 +1,4 @@
+import { ModalFocusDirective } from '../../../../shared/directives/modal-focus.directive';
 import { Component, OnInit, inject, input, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormArray, FormBuilder, FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -15,7 +16,7 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
 @Component({
   selector: 'app-question-modal',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, AudioInputComponent, TooltipModalComponent, IconComponent, TranslatePipe],
+  imports: [ModalFocusDirective, CommonModule, ReactiveFormsModule, AudioInputComponent, TooltipModalComponent, IconComponent, TranslatePipe],
   templateUrl: './question-modal.component.html',
   styleUrl: './question-modal.component.scss'
 })

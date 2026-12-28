@@ -1,8 +1,8 @@
-<div class="modal fade show" style="display: block" tabindex="-1">
+<div class="modal fade show" style="display: block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="storyEditTitle" appModalFocus (modalDismiss)="close()">
   <div class="modal-dialog modal-lg">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title">{{ 'teacherManage.storyEdit.title' | t }}</h5>
+        <h5 class="modal-title" id="storyEditTitle">{{ 'teacherManage.storyEdit.title' | t }}</h5>
         <button type="button" class="btn-close" (click)="close()" [attr.aria-label]="'teacherManage.common.close' | t"></button>
       </div>
       <form [formGroup]="form" (ngSubmit)="save()">

@@ -1,3 +1,4 @@
+import { ModalFocusDirective } from '../../../shared/directives/modal-focus.directive';
 import { Component, Input, Output, EventEmitter, signal, OnInit, inject, ViewChild, ElementRef, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -10,7 +11,7 @@ import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 @Component({
   selector: 'app-tooltip-editor',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, IconComponent, TranslatePipe],
+  imports: [ModalFocusDirective, CommonModule, ReactiveFormsModule, IconComponent, TranslatePipe],
   template: `
     <div class="tooltip-editor">
       <!-- Text Display Area with Selection -->
@@ -101,11 +102,16 @@ import { TranslatePipe } from '../../../core/i18n/translate.pipe';
       [class.show]="showModal()"
       [style.display]="showModal() ? 'block' : 'none'"
       tabindex="-1"
+      role="dialog"
+      [attr.aria-modal]="showModal() ? true : null"
+      aria-labelledby="tooltipEditorTitle"
+      [appModalFocus]="showModal()"
+      (modalDismiss)="closeModal()"
     >
       <div class="modal-dialog">
         <div class="modal-content">
           <div class="modal-header">
-            <h5 class="modal-title">
+            <h5 class="modal-title" id="tooltipEditorTitle">
               {{ (editingTooltip() ? 'teacherComposer.tooltipEditor.editTitle' : 'teacherComposer.tooltipEditor.addTitle') | t }}
             </h5>
             <button type="button" class="btn-close" [attr.aria-label]="'teacherComposer.tooltipEditor.closeAria' | t" (click)="closeModal()"></button>

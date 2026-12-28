@@ -1,3 +1,4 @@
+import { ModalFocusDirective } from '../../../shared/directives/modal-focus.directive';
 import { NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem } from '@ng-bootstrap/ng-bootstrap';
 import { Component, DestroyRef, ElementRef, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
@@ -51,7 +52,7 @@ const newClientMessageId = (): string =>
 @Component({
   selector: 'app-chat-conversation',
   standalone: true,
-  imports: [NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, FormsModule, RouterLink, IconComponent, ConfirmDialogComponent, TranslatePipe, ClassSessionCardComponent],
+  imports: [ModalFocusDirective, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, FormsModule, RouterLink, IconComponent, ConfirmDialogComponent, TranslatePipe, ClassSessionCardComponent],
   templateUrl: './chat-conversation.component.html',
   styleUrl: './chat-conversation.component.scss'
 })

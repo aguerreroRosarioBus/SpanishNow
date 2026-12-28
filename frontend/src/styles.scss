@@ -248,6 +248,9 @@ a {
 }
 
 /* Cabecera de página: h1 con badges, resumen y acciones a la derecha */
+/* Códigos (cupones, afiliados): sin el rosa de fábrica. */
+code { color: var(--color-ink); font-weight: 600; }
+
 .page-header {
   display: flex;
   flex-wrap: wrap;
@@ -258,6 +261,7 @@ a {
 }
 
 .page-header__main {
+  flex: 1 1 320px; /* un resumen largo se parte en renglones; el botón queda a la derecha */
   display: flex;
   flex-direction: column;
   gap: 6px;

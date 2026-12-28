@@ -134,7 +134,7 @@
     role="dialog"
     aria-modal="true"
     aria-labelledby="couponTitle"
-    (keydown.escape)="closeForm()"
+    appModalFocus (modalDismiss)="closeForm()"
   >
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
       <div class="modal-content">

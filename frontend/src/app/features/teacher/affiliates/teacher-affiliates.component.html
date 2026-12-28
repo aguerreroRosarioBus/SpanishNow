@@ -156,7 +156,7 @@
     role="dialog"
     aria-modal="true"
     aria-labelledby="affTitle"
-    (keydown.escape)="closeForm()"
+    appModalFocus (modalDismiss)="closeForm()"
   >
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
       <div class="modal-content">
@@ -293,7 +293,7 @@
     role="dialog"
     aria-modal="true"
     aria-labelledby="linksTitle"
-    (keydown.escape)="closeLinks()"
+    appModalFocus (modalDismiss)="closeLinks()"
   >
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
       <div class="modal-content">
@@ -408,7 +408,7 @@
     role="dialog"
     aria-modal="true"
     aria-labelledby="detailTitle"
-    (keydown.escape)="closeDetail()"
+    appModalFocus (modalDismiss)="closeDetail()"
   >
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
       <div class="modal-content">

@@ -146,7 +146,7 @@ const ENTRIES: readonly Entry[] = [
   ['courseEdit.hotmartSaving', 'Saving…', 'Guardando…'],
   ['courseEdit.hotmartReplaceKey', 'Change key', 'Cambiar clave'],
   ['courseEdit.hotmartKeyError', 'Could not save the key. Try again.', 'No pudimos guardar la clave. Vuelve a intentar.'],
-  ['courseEdit.hotmartKeyInvalid', 'Copy the full Hottok from Hotmart and paste it here.', 'Copia el Hottok completo desde Hotmart y pegalo acá.'],
+  ['courseEdit.hotmartKeyInvalid', 'Copy the full Hottok from Hotmart and paste it here.', 'Copia el Hottok completo desde Hotmart y pégalo acá.'],
   ['courseEdit.hotmartNotifyTitle', 'Address where Hotmart sends notifications', 'Dirección donde Hotmart envía los avisos'],
   ['courseEdit.hotmartNotifyHelp',
     'Click Register Webhook in Hotmart. Enter a name, select the product and version 2.0.0, and paste the address below into URL for sending data.',
@@ -190,7 +190,7 @@ const ENTRIES: readonly Entry[] = [
   ['courseEdit.hotmartOpenProducts', 'Open My products in Hotmart (new tab)', 'Abrir Mis productos en Hotmart (nueva pestaña)'],
   ['courseEdit.hotmartSameProduct',
     'Make sure the webhook settings in Hotmart include this product. For another product, use the same SpanishNow address.',
-    'Asegurate de que el webhook de Hotmart incluya este producto. Para otro producto, usa la misma dirección de SpanishNow.'],
+    'Asegúrate de que el webhook de Hotmart incluya este producto. Para otro producto, usa la misma dirección de SpanishNow.'],
   ['courseEdit.hotmartProduct', 'Hotmart product ID', 'ID del producto en Hotmart'],
   ['courseEdit.hotmartProductHelp',
     'Open the product in Hotmart. Its ID is just below the product name.',
@@ -363,7 +363,7 @@ const ENTRIES: readonly Entry[] = [
   ['materials.deleteError', 'Could not delete the material', 'No se pudo eliminar el material'],
 
   // ===== Audios de repetición =====
-  ['repetition.title', 'Listen & Repeat · {title}', 'Listen & Repeat · {title}'],
+  ['repetition.title', 'Listen & Repeat · {title}', 'Escucha y repite · {title}'],
   ['repetition.phrase', 'Phrase to repeat *', 'Frase para repetir *'],
   ['repetition.phraseHelp', 'Phrase in Spanish that the student must repeat', 'Frase en español que el estudiante debe repetir'],
   ['repetition.modelAudio', 'Model audio *', 'Audio modelo *'],

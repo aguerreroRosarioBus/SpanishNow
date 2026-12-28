@@ -94,7 +94,7 @@
 </div>
 
 @if (refundTarget(); as order) {
-  <div class="modal fade show" style="display: block; background-color: rgba(0,0,0,0.5)" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="refundTitle" (keydown.escape)="cancelRefund()">
+  <div class="modal fade show" style="display: block; background-color: rgba(0,0,0,0.5)" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="refundTitle" appModalFocus (modalDismiss)="cancelRefund()">
     <div class="modal-dialog modal-dialog-centered">
       <div class="modal-content">
         <div class="modal-header">

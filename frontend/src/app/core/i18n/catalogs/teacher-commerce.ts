@@ -121,7 +121,7 @@ export const TEACHER_COMMERCE_ES = {
   "teacherCommerce.close": "Cerrar",
   "teacherCommerce.revoke": "Quitar acceso al curso",
   "teacherCommerce.cancel": "Cancelar",
-  "teacherCommerce.stripeHint": "Esta compra se pagó con Stripe. Lo normal es devolver el dinero desde el panel de Stripe y SpanishNow lo registra solo. Marcala a mano solo si el reembolso ya se hizo por fuera. Esto no devuelve dinero.",
+  "teacherCommerce.stripeHint": "Esta compra se pagó con Stripe. Lo normal es devolver el dinero desde el panel de Stripe y SpanishNow lo registra solo. Márcala a mano solo si el reembolso ya se hizo por fuera. Esto no devuelve dinero.",
   "teacherCommerce.hotmartHint": "Esta compra se pagó con Hotmart. Los reembolsos se hacen desde Hotmart y SpanishNow se entera solo por el aviso. Márcala a mano solo si el reembolso ya se hizo por fuera. Esto no devuelve dinero.",
   "teacherCommerce.days30": "30 días",
   "teacherCommerce.months12": "12 meses",

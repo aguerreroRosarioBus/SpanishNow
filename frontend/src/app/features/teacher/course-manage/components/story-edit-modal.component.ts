@@ -1,3 +1,4 @@
+import { ModalFocusDirective } from '../../../../shared/directives/modal-focus.directive';
 import { Component, inject, input, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -15,7 +16,7 @@ import { VideoEmbedComponent } from '../../../../shared/components/video-embed/v
 @Component({
   selector: 'app-story-edit-modal',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, AudioInputComponent, IconComponent, VideoEmbedComponent, TranslatePipe],
+  imports: [ModalFocusDirective, CommonModule, ReactiveFormsModule, AudioInputComponent, IconComponent, VideoEmbedComponent, TranslatePipe],
   templateUrl: './story-edit-modal.component.html'
 })
 export class StoryEditModalComponent {
