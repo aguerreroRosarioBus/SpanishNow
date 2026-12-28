@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { Component, DestroyRef, DOCUMENT, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -21,7 +22,7 @@ import { RestoreFocusDirective } from '../../shared/directives/restore-focus.dir
 import { toastFrom } from '../../core/services/toast.service';
 
 interface Draft { localStart: string; timeZone: string; offset: string; disambiguation: Disambiguation; minutes: number }
-@Component({ selector: 'app-schedule', standalone: true, imports: [EmptyStateComponent, FormsModule, RouterLink, TranslatePipe, ClassSessionCardComponent, SessionTimeComponent, TimeZoneSelectComponent, IconComponent, DialogModule, RestoreFocusDirective],
+@Component({ selector: 'app-schedule', standalone: true, imports: [EmptyStateComponent, LoadErrorComponent, FormsModule, RouterLink, TranslatePipe, ClassSessionCardComponent, SessionTimeComponent, TimeZoneSelectComponent, IconComponent, DialogModule, RestoreFocusDirective],
   templateUrl: './schedule.component.html',
   styleUrl: './schedule.component.scss'
 })
@@ -57,6 +58,8 @@ export class ScheduleComponent {
   private lastSavedZone: string | null | undefined;
   private zoneWasSaving = false;
   private generation = 0; private reads = new Subscription(); private listRequest?: Subscription; private write?: Subscription;
+  /** La lista de clases no se pudo leer: se avisa en lugar de decir que no hay clases. */
+  listFailed = signal(false);
   error = computed(() => this.failure() ? this.i18n.errorMessage(this.failure()) : '');
   teacher = computed(() => this.auth.currentUser()?.role === 'teacher');
   zone = computed(() => this.preferences.preferences()?.timeZone || this.zoneInput() || this.deviceZone || 'UTC');
@@ -147,18 +150,18 @@ export class ScheduleComponent {
   private loadSessions(background = false): void {
     if (background && this.listRequest && !this.listRequest.closed) return;
     this.listRequest?.unsubscribe();
-    if (!background) this.loading.set(true);
+    if (!background) { this.loading.set(true); this.listFailed.set(false); }
     let from: string | undefined, to: string | undefined;
     // Filtros expresan límites UTC explícitos, no una hora local reinterpretada.
     if (this.fromDate) from = `${this.fromDate}T00:00:00Z`;
     if (this.toDate) to = `${this.toDate}T00:00:00Z`;
     this.listRequest = this.api.list(from, to).subscribe({
       next: page => {
-        this.sessions.set(page.items); this.truncated.set(page.truncated); this.loading.set(false);
+        this.listFailed.set(false); this.sessions.set(page.items); this.truncated.set(page.truncated); this.loading.set(false);
         const selected = page.items.find(session => session.id === this.selected()?.id);
         if (selected) this.selected.set(selected);
       },
-      error: error => { if (!background) { this.failure.set(error); this.loading.set(false); } }
+      error: error => { if (!background) { this.failure.set(error); this.listFailed.set(true); this.loading.set(false); } }
     });
   }
   private loadOptions(): void { this.read(this.api.options(this.conversationId || undefined), value => { this.options.set(value); if (value.studentId) this.studentId.set(value.studentId); }); }

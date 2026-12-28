@@ -82,7 +82,12 @@ export class ClassSessionCardComponent {
   lapsed = computed(() => { const s = this.session(); return !!s && isLapsed(s, Date.now() + this.clockOffset); });
   /** Propuesta pendiente cuyo plazo de respuesta ya pasó. */
   proposalExpired = computed(() => { const p = this.selectedProposal(); return p?.status === 'pending' && Date.parse(p.expiresAt) <= Date.now() + this.clockOffset; });
-  displayStatus = computed(() => this.lapsed() ? 'expired' : (this.session()?.status || ''));
+  /** Cambio de horario de una clase confirmada, todavía sin aceptar. El horario confirmado sigue siendo el principal. */
+  pendingChange = computed(() => {
+    const p = this.selectedProposal();
+    return this.session()?.status === 'confirmed' && !this.lapsed() && !this.proposalExpired() && p?.status === 'pending' && p.kind === 'reschedule' ? p : null;
+  });
+  displayStatus = computed(() => this.lapsed() ? 'expired' : this.pendingChange() ? 'change_pending' : (this.session()?.status || ''));
   canRespond = computed(() => {
     const s = this.session(), p = this.selectedProposal();
     return !!s && !!p && p.status === 'pending' && p.version === s.version && !this.lapsed()
@@ -107,14 +112,15 @@ export class ClassSessionCardComponent {
   });
   proposalView = computed(() => {
     const p = this.selectedProposal(), s = this.session();
-    return p?.status === 'pending' ? p : s;
+    // Un cambio vencido no reemplaza el horario confirmado.
+    return p?.status === 'pending' && !(p.kind === 'reschedule' && s?.status === 'confirmed') ? p : s;
   });
   /** Clase que ya no se va a dictar: se muestra atenuada. */
   inactive = computed(() => this.lapsed() || ['cancelled', 'declined', 'expired'].includes(this.session()?.status || ''));
   statusTone = computed(() => {
     switch (this.displayStatus()) {
       case 'confirmed': return 'success';
-      case 'draft': case 'forming': case 'proposed': return 'warning';
+      case 'draft': case 'forming': case 'proposed': case 'change_pending': return 'warning';
       case 'declined': case 'teacher_no_show': case 'student_no_show': return 'danger';
       case 'completed': return 'info';
       default: return 'neutral';

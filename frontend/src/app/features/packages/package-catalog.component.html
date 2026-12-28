@@ -82,9 +82,17 @@
             </dl>
             @if (item.hotmartCheck?.issues?.length) { <p class="alert alert-warning" role="status" data-testid="hotmart-issue">{{ api.hotmartIssues(item.hotmartCheck!.issues) }}</p> }
             @else if (item.hotmartCheck?.warnings?.includes('guarantee_shorter')) { <p class="notice">{{ 'packages.hotmartIssue.guarantee_shorter' | t }}</p> }
+            @if (item.status === 'draft') { <p class="notice" data-testid="draft-next-step">{{ (linked(item) ? 'packages.catalog.draftReady' : 'packages.catalog.draftNeedsLink') | t }}</p> }
             <footer class="package-card__footer">
               <small>{{ 'packages.version' | t:{version:current.version} }}</small>
               <div class="package-actions">
+                @if (item.status === 'draft' || item.status === 'paused') {
+                  @if (linked(item)) {
+                    <button type="button" class="btn btn-primary" data-testid="activate-package" [disabled]="busy()" [attr.aria-label]="('packages.activate' | t) + ' — ' + name(item)" (click)="status(item,'active')">{{ 'packages.activate' | t }}</button>
+                  } @else {
+                    <button type="button" class="btn btn-primary" data-testid="link-hotmart" [disabled]="busy()" [attr.aria-label]="('packages.catalog.linkHotmart' | t) + ' — ' + name(item)" (click)="linkHotmart(item)">{{ 'packages.catalog.linkHotmart' | t }}</button>
+                  }
+                }
                 <button type="button" class="btn btn-secondary" [class.is-editing]="selected()?.id===item.id" [attr.aria-expanded]="selected()?.id===item.id" aria-haspopup="dialog" [disabled]="busy() || item.status==='archived'" data-tour="catalog-edit" (click)="edit(item)" [attr.aria-label]="('packages.edit' | t) + ' — ' + name(item)">
                   <app-icon name="pencil" [size]="15" />{{ 'packages.edit' | t }}
                 </button>
@@ -93,11 +101,7 @@
                   <div ngbDropdown container="body" placement="bottom-end">
                     <button type="button" class="btn btn-ghost package-menu" ngbDropdownToggle [disabled]="busy()" [attr.aria-label]="('packages.ui.actions' | t) + ' — ' + name(item)"><app-icon name="more" [size]="18" /></button>
                     <div ngbDropdownMenu>
-                      @if (item.status!=='active' && !linked(item)) {
-                        <button type="button" ngbDropdownItem data-testid="link-hotmart" [attr.aria-label]="('packages.catalog.linkHotmart' | t) + ' — ' + name(item)" (click)="linkHotmart(item)">{{ 'packages.catalog.linkHotmart' | t }}</button>
-                      } @else {
-                      <button type="button" ngbDropdownItem [attr.aria-label]="((item.status==='active'?'packages.pause':'packages.activate') | t) + ' — ' + name(item)" (click)="status(item,item.status==='active'?'paused':'active')">{{ (item.status==='active'?'packages.pause':'packages.activate') | t }}</button>
-                      }
+                      @if (item.status==='active') { <button type="button" ngbDropdownItem [attr.aria-label]="('packages.pause' | t) + ' — ' + name(item)" (click)="status(item,'paused')">{{ 'packages.pause' | t }}</button> }
                       <button type="button" ngbDropdownItem [attr.aria-label]="('packages.archive' | t) + ' — ' + name(item)" (click)="askArchive(item)">{{ 'packages.archive' | t }}</button>
                     </div>
                   </div>
@@ -114,7 +118,8 @@
           }
         </article>
       } @empty {
-        @if (!busy()) {
+        @if (!busy() && !loaded()) { <app-load-error (retry)="reload()" /> }
+        @else if (!busy()) {
           <app-empty-state icon="package" data-testid="catalog-empty" [title]="'packages.catalog.empty' | t" [hint]="'packages.catalog.emptyHint' | t">
             <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="importInitial()">{{ 'packages.catalog.import' | t }}</button>
           </app-empty-state>

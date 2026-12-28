@@ -32,6 +32,7 @@
     }
   </div></div>
   @if (loading()) { <p role="status" class="text-muted">{{ 'liveBoard.list.loading' | t }}</p> }
+  @else if (loadFailed()) { <app-load-error (retry)="load()" /> }
   @else if (!filtered().length) {
     <app-empty-state icon="rectangle" [title]="(teacher ? 'liveBoard.list.emptyTeacherTitle' : 'liveBoard.list.emptyStudentTitle') | t" [hint]="(teacher ? 'liveBoard.list.emptyTeacherText' : 'liveBoard.list.emptyStudentText') | t" />
   } @else {

@@ -9,11 +9,15 @@
       </div>
       <span class="badge-status badge-status--dot status-{{ statusTone() }}" data-testid="session-status">{{ ('schedule.status.' + displayStatus()) | t }}</span>
     </header>
-    @if (proposalView(); as p) { <app-session-time [interval]="p" [recipientZone]="zone()" [teacherZone]="s.teacher.timeZone || s.timeZone" [showTeacherTime]="!teacher()" /> }
-    @if (s.proposal?.status === 'pending' && s.proposal?.kind === 'reschedule') {
-      <p class="notice">{{ 'schedule.original' | t }}</p>
-      <details class="card-details"><summary>{{ 'schedule.current' | t }}</summary><app-session-time [interval]="s" [recipientZone]="zone()" [teacherZone]="s.teacher.timeZone || s.timeZone" [showTeacherTime]="!teacher()" /></details>
-    }
+    @if (pendingChange(); as change) {
+      <p class="time-label">{{ 'schedule.currentUntilAccepted' | t }}</p>
+      <app-session-time [interval]="s" [recipientZone]="zone()" [teacherZone]="s.teacher.timeZone || s.timeZone" [showTeacherTime]="!teacher()" />
+      <section class="proposed-change" data-testid="proposed-change">
+        <p class="time-label">{{ (teacher() ? 'schedule.proposedTeacher' : 'schedule.proposedStudent') | t }}</p>
+        <app-session-time [interval]="change" [recipientZone]="zone()" [teacherZone]="s.teacher.timeZone || s.timeZone" [showTeacherTime]="!teacher()" />
+        <p class="notice">{{ 'schedule.original' | t }}</p>
+      </section>
+    } @else if (proposalView(); as p) { <app-session-time [interval]="p" [recipientZone]="zone()" [teacherZone]="s.teacher.timeZone || s.timeZone" [showTeacherTime]="!teacher()" /> }
     @if (selectedProposal(); as p) {
       @if (p.status === 'pending' && proposalExpired()) { <p class="notice" data-testid="proposal-expired">{{ 'schedule.expiredOn' | t }}: {{ displayProposal(p) }}</p> }
       @else if (p.status === 'pending' && !lapsed()) { <p class="notice">{{ 'schedule.expires' | t }}: {{ displayProposal(p) }}</p> }

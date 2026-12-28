@@ -360,7 +360,8 @@
         <app-class-session-card [sessionId]="s.id" [listedSession]="s" [pageNotices]="true" (changed)="updated($event)" />
       }
     }
-    @if (!loading() && !visibleSessions().length) {
+    @if (listFailed()) { <app-load-error (retry)="reload()" /> }
+    @else if (!loading() && !visibleSessions().length) {
       <app-empty-state icon="calendar" data-testid="schedule-empty" [title]="'schedule.empty' | t">
         @if (!teacher()) {
           <p class="text-muted small mb-0 w-100" data-testid="student-empty-hint">{{ 'schedule.studentEmptyHint' | t }}</p>

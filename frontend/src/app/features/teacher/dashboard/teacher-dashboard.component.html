@@ -16,6 +16,8 @@
       <div class="spinner-border text-primary" aria-hidden="true"></div>
       <p class="text-muted mt-2 mb-0">{{ 'teacherDashboard.loading' | t }}</p>
     </div>
+  } @else if (loadFailed()) {
+    <app-load-error (retry)="loadCourses()" />
   } @else if (courses().length === 0) {
     <app-empty-state icon="book-open" [title]="'teacherDashboard.emptyTitle' | t" [hint]="'teacherDashboard.emptyHint' | t" />
   } @else {

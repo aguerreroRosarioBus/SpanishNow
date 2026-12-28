@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -18,7 +19,7 @@ import { toastFrom } from '../../../core/services/toast.service';
 @Component({
   selector: 'app-teacher-dashboard',
   standalone: true,
-  imports: [EmptyStateComponent, CommonModule, ReactiveFormsModule, RouterLink, CourseCardComponent, IconComponent, TranslatePipe, ImageSearchComponent],
+  imports: [EmptyStateComponent, LoadErrorComponent, CommonModule, ReactiveFormsModule, RouterLink, CourseCardComponent, IconComponent, TranslatePipe, ImageSearchComponent],
   templateUrl: './teacher-dashboard.component.html',
   styleUrl: './teacher-dashboard.component.scss'
 })
@@ -33,6 +34,7 @@ export class TeacherDashboardComponent implements OnInit {
   currentUser = this.authService.currentUser;
   courses = signal<Course[]>([]);
   isLoading = signal<boolean>(false);
+  loadFailed = signal(false);
   /** Se guarda la clave (y el error con su código), no el texto: así cambia con el idioma sin repetir peticiones. */
   private failure = signal<{ key: string; error?: unknown } | null>(null);
   errorMessage = computed(() => {
@@ -82,7 +84,7 @@ export class TeacherDashboardComponent implements OnInit {
   }
 
   loadCourses(): void {
-    this.isLoading.set(true);
+    this.isLoading.set(true); this.loadFailed.set(false);
     this.failure.set(null);
 
     this.courseService.getCourses().subscribe({
@@ -97,6 +99,7 @@ export class TeacherDashboardComponent implements OnInit {
       error: (error) => {
         console.error('Error loading courses:', error);
         this.failure.set({ key: 'teacherDashboard.loadError', error });
+        this.loadFailed.set(true);
         this.isLoading.set(false);
       }
     });

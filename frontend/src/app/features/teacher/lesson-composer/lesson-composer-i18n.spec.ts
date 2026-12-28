@@ -174,7 +174,8 @@ describe('compositor de lecciones: idioma', () => {
       expect(component.error()).toBe('Añade al menos un keyframe activo con texto.');
       switchTo('en');
       expect(component.error()).toBe('Add at least one active keyframe with text.');
-      expect(fixture.nativeElement.querySelector('.feedback.error').textContent).toContain('Add at least one active keyframe');
+      // Junto al botón «Publicar», en la barra fija: arriba quedaba fuera de la vista (F08).
+      expect(fixture.nativeElement.querySelector('.composer-footer .feedback.error').textContent).toContain('Add at least one active keyframe');
       expect(api.saveDraft).not.toHaveBeenCalled(); expect(api.publish).not.toHaveBeenCalled();
     });
 

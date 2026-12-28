@@ -22,6 +22,8 @@
         <div class="spinner-border text-primary" aria-hidden="true"></div>
         <p class="text-muted mt-2 mb-0">{{ 'student.loadingCatalog' | t }}</p>
       </div>
+    } @else if (catalogFailed()) {
+      <app-load-error (retry)="loadCatalog()" />
     } @else if (allCourses().length === 0) {
       <app-empty-state icon="book-open" [title]="'student.noCourses' | t" [hint]="'student.noCoursesHelp' | t" />
     } @else if (filteredCourses().length === 0) {
@@ -52,7 +54,7 @@
     <div class="page-header">
       <div class="page-header__main">
         <h1 class="page-title">{{ 'student.myCourses' | t }}</h1>
-        <p class="page-summary">{{ 'student.enrollmentCount' | t : { count: myCourses().length } }}</p>
+        @if (!myCoursesFailed()) { <p class="page-summary">{{ 'student.enrollmentCount' | t : { count: myCourses().length } }}</p> }
       </div>
     </div>
 
@@ -61,6 +63,8 @@
         <div class="spinner-border text-primary" aria-hidden="true"></div>
         <p class="text-muted mt-2 mb-0">{{ 'student.loadingMyCourses' | t }}</p>
       </div>
+    } @else if (myCoursesFailed()) {
+      <app-load-error (retry)="loadMyCourses()" />
     } @else if (myCourses().length === 0) {
       <app-empty-state icon="graduation-cap" [title]="'student.noEnrollments' | t" [hint]="'student.noEnrollmentsHelp' | t">
         <button type="button" class="btn btn-primary" (click)="switchView('catalog')">{{ 'student.explore' | t }}</button>

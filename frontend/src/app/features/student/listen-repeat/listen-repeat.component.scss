@@ -1,9 +1,6 @@
-// Las piezas comunes (.practice-top, .practice-nav, .practice-done…) vienen de app-practice-dialog.
+// Las piezas comunes (.practice-top, .practice-nav, .practice-done…) están en styles/_practice.scss.
 :host { display: block; }
 
-.lr--page { max-width: 720px; margin: 0 auto; padding: 16px; }
-.lr-page-head { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
-.lr-page-head__title { margin: 0; font: 600 1.25rem/1.3 var(--font-heading); }
 
 .lr-phrase {
   margin: 0 0 16px;

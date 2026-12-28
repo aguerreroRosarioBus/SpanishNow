@@ -1,8 +1,8 @@
-<div class="lr" [class.lr--page]="!embedded">
+<div class="lr" [class.practice-page]="!embedded">
   @if (!embedded) {
-    <div class="lr-page-head">
-      <button class="btn btn-ghost" (click)="goBack()"><app-icon name="chevron-left" [size]="16" />{{ 'activities.back' | t }}</button>
-      <h1 class="lr-page-head__title">{{ 'activities.repeatTitle' | t }}</h1>
+    <div class="practice-page__head">
+      <button type="button" class="btn btn-ghost" (click)="goBack()"><app-icon name="chevron-left" [size]="16" />{{ 'activities.back' | t }}</button>
+      <h1 class="practice-page__title">{{ 'activities.repeatTitle' | t }}</h1>
     </div>
   }
 
