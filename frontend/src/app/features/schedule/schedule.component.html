@@ -192,17 +192,6 @@
         /></label>
       </div>
       </details>
-      @if (!editing() && options()?.whiteboards?.length) {
-        <label
-          >{{ 'schedule.whiteboard' | t
-          }}<select class="form-select" name="whiteboard" [(ngModel)]="whiteboardId">
-            <option [ngValue]="0">{{ 'schedule.optional' | t }}</option>
-            @for (b of options()?.whiteboards; track b.id) {
-              <option [ngValue]="b.id">{{ b.title }}</option>
-            }
-          </select></label
-        >
-      }
       @if (timeError()) {
         <p class="text-danger" role="alert">{{ timeError() }}</p>
       }
@@ -240,6 +229,17 @@
             [showTeacherTime]="false"
           />
         </div>
+      }
+      @if (!editing() && options()?.whiteboards?.length) {
+        <label
+          >{{ 'schedule.whiteboard' | t
+          }}<select class="form-select" name="whiteboard" [(ngModel)]="whiteboardId">
+            <option [ngValue]="0">{{ 'schedule.optional' | t }}</option>
+            @for (b of options()?.whiteboards; track b.id) {
+              <option [ngValue]="b.id">{{ b.title }}</option>
+            }
+          </select></label
+        >
       }
       <label
         ><input type="checkbox" name="exception" [(ngModel)]="exception" />
