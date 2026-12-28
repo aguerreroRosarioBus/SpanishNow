@@ -111,6 +111,17 @@ describe('comprobar el paquete contra Hotmart', () => {
     expect((await as(w.buyer).get(`${base}/hotmart/api/products`)).status).toBe(403);
   });
 
+  test('si Hotmart informa el enlace sin la ruta del producto, usa la de los paquetes ya vinculados y no marca diferencias', async () => {
+    const w = await world(), short = { direct_offer_link_for_creator: `https://pay.hotmart.com?off=${w.version.hotmartOfferCode}` };
+    const list = async () => (await as(w.teacher).get(`${base}/hotmart/api/products/${w.version.hotmartProductId}/offers`)).body[0].url;
+    account(w, { offer: short });
+    expect(await list()).toBe(w.version.hotmartCheckoutUrl);
+    await sync.run(w.teacher.id);
+    expect(await Template.findByPk(w.template.id)).toMatchObject({ status: 'active', hotmartCheck: { issues: [] } });
+    await Template.update({ status: 'archived' }, { where: { id: w.template.id } });
+    expect(await list()).toBeNull();
+  });
+
   test('la revisión periódica pausa recién a la segunda diferencia seguida', async () => {
     const w = await world();
     account(w, { price: usd(1) });

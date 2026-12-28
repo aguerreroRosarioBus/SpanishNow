@@ -392,6 +392,8 @@ Opcional y por docente. Sin conectar, todo funciona como en 7.1–7.5 (vínculo 
 
 ---
 
+Hotmart puede informar el enlace de una oferta sin la ruta del producto (`https://pay.hotmart.com?off=…`, visto con la cuenta real el 28/12/2026). En ese caso se ofrece la ruta que ya usan los paquetes vinculados de esa docente con el mismo producto; si no hay una sola, la docente pega el enlace y confirma el precio como en el modo manual.
+
 ## 8. Outbox y jobs durables (CONTRACT-03/04, AGENDA-07/08)
 
 Implementado en `backend/src/services/outbox.js`:

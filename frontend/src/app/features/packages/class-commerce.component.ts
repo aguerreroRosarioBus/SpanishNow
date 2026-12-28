@@ -216,8 +216,11 @@ export class ClassCommerceComponent {
 
   offerMatches(offer: HotmartOffer) {
     const current = this.selected()?.current;
-    return Boolean(current && offer.url && offer.price?.amount === current.priceAmount && offer.price.currency === current.currency);
+    return Boolean(current && offer.price?.amount === current.priceAmount && offer.price.currency === current.currency);
   }
+
+  /** El enlace pegado es de pago y corresponde a la oferta elegida de la lista. */
+  pastedLinkOk() { return Boolean(this.checkoutPreview() && this.offer() === this.chosenOffer()?.code); }
 
   chooseTab(tab: Tab) {
     if (this.busy()) return;
@@ -294,7 +297,8 @@ export class ClassCommerceComponent {
   }
 
   setLink(value: string) {
-    if (value !== this.url()) this.offerCode.set('');
+    // Con la API conectada la oferta se eligió de la lista: pegar su enlace no la cambia.
+    if (value !== this.url() && !this.hotmartApi()?.connected) this.offerCode.set('');
     this.resetConfirmation();
     this.url.set(value);
   }
@@ -308,7 +312,9 @@ export class ClassCommerceComponent {
     if (!item?.current || !this.checkoutPreview()) return;
     // Con la API conectada el servidor compara el precio con Hotmart; sin ella lo confirma la persona.
     const offer = this.chosenOffer();
-    const checked = this.hotmartApi()?.connected ? Boolean(offer && this.offerMatches(offer)) : this.checkoutOpened() && this.priceConfirmed();
+    const confirmed = this.checkoutOpened() && this.priceConfirmed();
+    const checked = this.hotmartApi()?.connected
+      ? Boolean(offer && this.offerMatches(offer) && this.pastedLinkOk() && (offer.url || confirmed)) : confirmed;
     if (!checked) return;
     this.run(this.api.linkHotmart(item.id, {version:item.current.version,url:this.url().trim(),
       productId:this.productId().trim(),offerCode:this.offer()}), updated => {

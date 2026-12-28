@@ -162,7 +162,16 @@
                         } @else {
                           <p class="alert alert-warning" role="alert">{{ 'packages.hotmartApi.priceDiffers' | t: { price: i18n.formatMoney(selected()!.current!.priceAmount, selected()!.current!.currency) } }}</p>
                         }
-                        <button type="button" class="btn btn-primary" [disabled]="busy() || !offerMatches(offer)" (click)="savePackage()">{{ 'packages.hotmartApi.link' | t }}</button>
+                        @if (offer.url || !offerMatches(offer)) {
+                          <button type="button" class="btn btn-primary" [disabled]="busy() || !offerMatches(offer)" (click)="savePackage()">{{ 'packages.hotmartApi.link' | t }}</button>
+                        } @else {
+                          <label class="form-label" for="class-hotmart-pick-link">{{ 'packages.commerce.link' | t }}</label>
+                          <p>{{ 'packages.hotmartApi.linkMissing' | t }}</p>
+                          <input id="class-hotmart-pick-link" class="form-control" type="url" maxlength="500"
+                            [ngModel]="url()" (ngModelChange)="setLink($event)" placeholder="https://pay.hotmart.com/…" />
+                          @if (url() && !pastedLinkOk()) { <p class="text-danger" role="alert">{{ (checkout() ? 'packages.hotmartApi.linkOther' : 'packages.commerce.linkInvalid') | t }}</p> }
+                          <button type="button" class="btn btn-primary" [disabled]="!pastedLinkOk()" (click)="go('preview')">{{ 'packages.commerce.seePreview' | t }}</button>
+                        }
                       }
                     } @else if (productId() && !pickFailed()) { <p role="status">{{ 'packages.commerce.loading' | t }}</p> }
                   } @else if (!pickFailed()) { <p role="status">{{ 'packages.commerce.loading' | t }}</p> }
