@@ -73,6 +73,8 @@ test('P1: enlace iniciado por A y completado por B rechaza sin conectar ninguna 
   await enter(page, b.teacher);
   await page.goto((await started.json()).url);
   await expect(page.getByRole('alert').filter({ hasText: 'No tienes permiso para esta acción' }).first()).toBeVisible();
+  // La pantalla no queda vacía: B ve el estado de su propia cuenta.
+  await expect(page.getByTestId('zoom-status')).toBeVisible();
   await expect(page).not.toHaveURL(/token=/);
   expect(zoomConnectionState(a.teacher.id)).toMatchObject({ credentials: false, pending: false });
   expect(zoomConnectionState(b.teacher.id)).toMatchObject({ credentials: false });
