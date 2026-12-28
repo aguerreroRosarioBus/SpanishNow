@@ -16,12 +16,12 @@ for (const activity of ['flashcard', 'matching', 'listen-repeat']) {
     });
     await page.goto(`/student/${activity}/1`);
     if (activity === 'flashcard') {
-      await page.locator('.flashcard-container').click();
-      await expect(page.locator('.flashcard')).toHaveClass(/flipped/);
+      await page.locator('.fc-card').click();
+      await expect(page.locator('.fc-card')).toHaveClass(/is-flipped/);
       await page.locator('app-language-selector select').selectOption('en');
       await expect(page.getByRole('heading', {name: 'Vocabulary flashcards', exact: true})).toBeVisible();
-      await expect(page.locator('.flashcard')).toHaveClass(/flipped/);
-      await expect(page.locator('.flashcard')).toContainText('palabra original');
+      await expect(page.locator('.fc-card')).toHaveClass(/is-flipped/);
+      await expect(page.locator('.fc-card')).toContainText('palabra original');
     } else if (activity === 'matching') {
       await page.getByRole('button', {name: 'palabra original', exact: true}).click();
       await page.locator('app-language-selector select').selectOption('en');
@@ -30,11 +30,11 @@ for (const activity of ['flashcard', 'matching', 'listen-repeat']) {
       await page.getByRole('button', {name: 'original word', exact: true}).click();
       await expect(page.getByRole('button', {name: 'palabra original', exact: true})).toBeDisabled();
     } else {
-      await page.getByRole('button', {name: 'Calificar con 4 estrellas', exact: true}).click();
+      await page.getByRole('radio', {name: 'Calificar con 4 estrellas', exact: true}).click();
       await page.locator('app-language-selector select').selectOption('en');
       await expect(page.getByRole('heading', {name: 'Listen and repeat', exact: true})).toBeVisible();
-      await expect(page.getByRole('button', {name: 'Rate 4 stars', exact: true})).toHaveClass(/active/);
-      await expect(page.getByRole('heading', {name: 'Frase original', exact: true})).toBeVisible();
+      await expect(page.getByRole('radio', {name: 'Rate 4 stars', exact: true})).toBeChecked();
+      await expect(page.getByText('Frase original', {exact: true})).toBeVisible();
     }
     expect(loads).toBe(1);
   });

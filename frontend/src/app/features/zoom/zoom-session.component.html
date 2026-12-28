@@ -57,5 +57,5 @@
         @if (sync()?.manual) { <button class="btn btn-ghost" type="button" (click)="saveManual(true)" [disabled]="busy()">{{ 'zoom.removeManual' | t }}</button> }</div>
       </form>
     }
-  } @else if (busy()) { <p role="status">{{ 'zoom.loading' | t }}</p> }
+  } @else if (busy()) { <p role="status" class="loading-text">{{ 'zoom.loading' | t }}</p> }
 </section>

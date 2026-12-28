@@ -40,7 +40,8 @@ export class ScreenTutorialComponent {
     afterNextRender(() => {
       // Solo cambios de estructura, sin sondeo ni observar cada movimiento de la pizarra.
       const observer = new MutationObserver(() => this.detect());
-      observer.observe(this.document.body, { childList: true, subtree: true });
+      // `data-settling` cae cuando la pantalla termina de cargar y se hace visible: recién ahí hay algo que explicar.
+      observer.observe(this.document.body, { childList: true, subtree: true, attributeFilter: ['data-settling'] });
       this.destroy.onDestroy(() => observer.disconnect());
       this.detect();
     });

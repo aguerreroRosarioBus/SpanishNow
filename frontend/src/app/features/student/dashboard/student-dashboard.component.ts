@@ -65,6 +65,20 @@ export class StudentDashboardComponent implements OnInit {
     const p = this.progressByEnrollment()[e.id];
     return p && p.stories.length ? Math.round(p.stories.filter(s => s.narrativeCompleted).length / p.stories.length * 100) : null;
   }
+  completedStories(e: Enrollment): number { return this.progressByEnrollment()[e.id]?.stories.filter(s => s.narrativeCompleted).length ?? 0; }
+  /** Curso destacado: el que está a medio hacer; si no hay ninguno, el primero sin terminar o, por último, el primero. */
+  featured = computed(() => {
+    const courses = this.myCourses();
+    return courses.find(e => this.courseState(e) === 'refine.inProgress') ?? courses.find(e => this.courseState(e) === 'refine.notStarted') ?? courses[0] ?? null;
+  });
+  otherCourses = computed(() => this.myCourses().filter(e => e.id !== this.featured()?.id));
+  /** Historia por la que sigue el alumno; en un curso sin empezar, la primera. */
+  nextStoryId(e: Enrollment): number | null {
+    const stories = this.progressByEnrollment()[e.id]?.stories ?? [];
+    return this.resumeStory(e) ?? stories.find(s => !s.narrativeCompleted)?.storyId ?? null;
+  }
+  failedCovers = signal<Record<number, true>>({});
+  coverFailed(id: number): void { this.failedCovers.update(f => ({ ...f, [id]: true })); }
   resumeStory(e: Enrollment): number | null {
     const stories = this.progressByEnrollment()[e.id]?.stories ?? [];
     // Curso sin empezar: no hay historia a retomar, el reproductor abre en la bienvenida.

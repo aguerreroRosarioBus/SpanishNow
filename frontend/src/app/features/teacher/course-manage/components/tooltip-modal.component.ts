@@ -1,3 +1,4 @@
+import { ModalFocusDirective } from '../../../../shared/directives/modal-focus.directive';
 import { Component, input, output } from '@angular/core';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { TooltipEditorComponent } from '../../../../shared/components/tooltip-editor/tooltip-editor.component';
@@ -6,7 +7,7 @@ import { TooltipEditorComponent } from '../../../../shared/components/tooltip-ed
 @Component({
   selector: 'app-tooltip-modal',
   standalone: true,
-  imports: [TooltipEditorComponent, TranslatePipe],
+  imports: [ModalFocusDirective, TooltipEditorComponent, TranslatePipe],
   templateUrl: './tooltip-modal.component.html'
 })
 export class TooltipModalComponent {

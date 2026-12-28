@@ -208,6 +208,11 @@ export const routes: Routes = [
   },
 
   // W02: páginas legales públicas (?version= para versiones publicadas anteriores)
+  // Botón de arrepentimiento: público y sin cuenta; va antes que legal/:documentKey
+  {
+    path: 'legal/withdrawal',
+    loadComponent: () => import('./features/legal/withdrawal/withdrawal.component').then(m => m.WithdrawalComponent)
+  },
   {
     path: 'legal/:documentKey',
     loadComponent: () => import('./features/legal/legal-page/legal-page.component').then(m => m.LegalPageComponent)

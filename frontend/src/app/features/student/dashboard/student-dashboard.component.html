@@ -70,8 +70,65 @@
         <button type="button" class="btn btn-primary" (click)="switchView('catalog')">{{ 'student.explore' | t }}</button>
       </app-empty-state>
     } @else {
+      @if (featured(); as e) {
+        @let done = courseState(e) === 'refine.completed';
+        @let percent = progressPercent(e);
+        <article class="hero" [class.has-cover]="e.course?.imageUrl && !failedCovers()[e.id]">
+          @if (e.course?.imageUrl && !failedCovers()[e.id]) {
+            <img class="hero__cover" [src]="e.course?.imageUrl" alt="" (error)="coverFailed(e.id)" />
+          }
+          <div class="hero__body">
+            <div class="hero__tags">
+              <span class="badge-status" [class.badge-status--published]="done" [class.badge-status--draft]="!done">{{ courseState(e) | t }}</span>
+              @if (e.course?.level) { <span class="badge-level">{{ e.course?.level }}</span> }
+              @if (certificateObtained(e)) { <span class="hero__certificate"><app-icon name="check" [size]="16" />{{ 'student.certificateObtained' | t }}</span> }
+            </div>
+            <h2 class="hero__title">{{ e.course?.title ?? ('student.course' | t) }}</h2>
+            @if (teacherName(e); as teacher) { <p class="hero__teacher">{{ 'catalog.byTeacher' | t:{ name: teacher } }}</p> }
+            @if (percent !== null) {
+              <div class="hero__progress">
+                <div class="progress" role="progressbar" [attr.aria-valuenow]="percent" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="'student.progress' | t"><div class="progress-bar" [class.is-complete]="done" [style.width.%]="percent"></div></div>
+                <span>{{ 'refine.storiesDone' | t:{ done: completedStories(e), total: progressByEnrollment()[e.id]!.stories.length } }}</span>
+              </div>
+            }
+            <div class="hero__actions">
+              <a [routerLink]="['/student/course', e.courseId, 'play']" [queryParams]="{ story: resumeStory(e) }" class="btn btn-primary btn-lg">{{ courseAction(e) | t }}</a>
+              <div ngbDropdown container="body" placement="bottom-end">
+                <button type="button" ngbDropdownToggle class="btn-icon" [attr.aria-label]="'student.moreActions' | t">
+                  <app-icon name="more" [size]="18" />
+                </button>
+                <div ngbDropdownMenu role="menu">
+                  <button type="button" ngbDropdownItem role="menuitem" (click)="resetCourseProgress(e)">
+                    <app-icon name="rotate-ccw" [size]="15" />{{ 'student.reset.title' | t }}
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </article>
+        @if (progressByEnrollment()[e.id]?.stories?.length) {
+          <section class="stories" aria-labelledby="courseStories">
+            <h2 id="courseStories" class="section-title">{{ 'refine.courseStories' | t }}</h2>
+            <ol>
+              @for (s of progressByEnrollment()[e.id]!.stories; track s.storyId; let i = $index) {
+                @let isNext = s.storyId === nextStoryId(e);
+                <li [class.is-next]="isNext">
+                  <span class="stories__mark" [class.is-done]="s.narrativeCompleted" aria-hidden="true">@if (s.narrativeCompleted) { <app-icon name="check" [size]="18" /> } @else { {{ i + 1 }} }</span>
+                  @if (s.narrativeCompleted || isNext) {
+                    <a class="stories__title" [routerLink]="['/student/course', e.courseId, 'play']" [queryParams]="{ story: s.storyId }">{{ s.storyTitle }}</a>
+                  } @else { <span class="stories__title">{{ s.storyTitle }}</span> }
+                  <span class="stories__state">{{ (s.narrativeCompleted ? 'refine.storyDone' : isNext ? 'refine.storyNext' : 'refine.storyPending') | t }}</span>
+                </li>
+              }
+            </ol>
+          </section>
+        }
+      }
+      @if (otherCourses().length) {
+        <h2 class="section-title">{{ 'refine.otherCourses' | t }}</h2>
       <div class="card-grid">
-        @for (enrollment of myCourses(); track enrollment.id) {
+        @for (enrollment of otherCourses(); track enrollment.id) {
           <app-course-card [title]="enrollment.course?.title ?? ('student.course' | t)" [level]="enrollment.course?.level" [description]="null" [imageUrl]="enrollment.course?.imageUrl">
             <div card-meta class="library-meta">
               @if (teacherName(enrollment); as teacher) { <small>{{ 'catalog.byTeacher' | t:{ name: teacher } }}</small> }
@@ -80,7 +137,7 @@
               @let percent = progressPercent(enrollment);
               @if (percent !== null) { <div class="progress" role="progressbar" [attr.aria-valuenow]="percent" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="'student.progress' | t"><div class="progress-bar" [class.is-complete]="courseState(enrollment)==='refine.completed'" [style.width.%]="percent"></div></div> }
             </div>
-            <a [routerLink]="['/student/course', enrollment.courseId, 'play']" [queryParams]="{ story: resumeStory(enrollment) }" class="btn btn-primary flex-grow-1">{{ courseAction(enrollment) | t }}</a>
+            <a [routerLink]="['/student/course', enrollment.courseId, 'play']" [queryParams]="{ story: resumeStory(enrollment) }" class="btn btn-secondary flex-grow-1">{{ courseAction(enrollment) | t }}</a>
             <div ngbDropdown container="body" placement="bottom-end">
               <button type="button" ngbDropdownToggle class="btn-icon" [attr.aria-label]="'student.moreActions' | t">
                 <app-icon name="more" [size]="18" />
@@ -94,6 +151,7 @@
           </app-course-card>
         }
       </div>
+      }
     }
   }
 </div>

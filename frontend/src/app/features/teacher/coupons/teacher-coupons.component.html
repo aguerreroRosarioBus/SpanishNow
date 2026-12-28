@@ -134,7 +134,7 @@
     role="dialog"
     aria-modal="true"
     aria-labelledby="couponTitle"
-    (keydown.escape)="closeForm()"
+    appModalFocus (modalDismiss)="closeForm()"
   >
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
       <div class="modal-content">
@@ -292,12 +292,7 @@
                 <label for="couponExpires" class="form-label">{{
                   'teacherPromotions.expires' | t
                 }}</label>
-                <input
-                  id="couponExpires"
-                  type="date"
-                  class="form-control"
-                  formControlName="expiresAt"
-                />
+                <app-date-field inputId="couponExpires" formControlName="expiresAt" />
               </div>
             </div>
 

@@ -44,11 +44,12 @@ export class PackageCatalogComponent implements OnInit {
   readonly textFields = ['nameEn','nameEs'] as const;
   readonly providerFields=['hotmartProductId','hotmartOfferCode','hotmartCheckoutUrl'] as const;
   readonly descriptionFields=['descriptionEn','descriptionEs'] as const;
-  readonly numberFields = ['sessionsCount','minutesPerSession'] as const;
   readonly currencies=['USD','ARS','EUR','GBP','BRL','MXN','JPY'];
   currencyName(code:string){try{return new Intl.DisplayNames([this.i18n.intlLocale()],{type:'currency'}).of(code.toUpperCase())||code;}catch{return code;}}
   priceText=signal(''); validityInDays=signal(true);
   priceValid(){return parseMoneyInput(this.priceText(),this.form.get('currency')?.value||'USD')!==null;}
+  /** El aviso espera a que se haya escrito o salido del campo: un formulario recién abierto no muestra errores. */
+  priceTouched=signal(false); priceError(){return this.priceTouched()&&!this.priceValid();}
   setPrice(text:string){this.priceText.set(text);this.form.patchValue({priceAmount:parseMoneyInput(text,this.form.get('currency')?.value||'USD')});}
   setCurrency(value:string){this.form.patchValue({currency:value});this.setPrice(this.priceText());}
   validityValue(){const hours=this.form.get('validityHours')?.value;return hours?(this.validityInDays()?hours/24:hours):'';}
@@ -120,7 +121,7 @@ export class PackageCatalogComponent implements OnInit {
     } else {
       this.form.patchValue({ modality:'individual', groupSize:1, billing:'per_buyer', seatsCovered:1, currency:'USD', expectations: blank });
     }
-    this.priceText.set(base?.priceAmount?moneyInputValue(base.priceAmount,base.currency):'');
+    this.priceTouched.set(false);this.priceText.set(base?.priceAmount?moneyInputValue(base.priceAmount,base.currency):'');
     this.validityInDays.set(!base?.validityHours||base.validityHours%24===0);
   }
   /** Clave técnica única por docente: slug ASCII del nombre en español más un sufijo corto aleatorio. */
@@ -139,7 +140,7 @@ export class PackageCatalogComponent implements OnInit {
     const base = t.current ?? t.lastVersion;
     this.form.patchValue(base ? { ...base, expectations: base.expectations ?? blank }
       : { modality:'individual', groupSize:1, billing:'per_buyer', seatsCovered:1, currency:'USD', expectations: blank });
-    this.priceText.set(base?.priceAmount?moneyInputValue(base.priceAmount,base.currency):'');
+    this.priceTouched.set(false);this.priceText.set(base?.priceAmount?moneyInputValue(base.priceAmount,base.currency):'');
     this.validityInDays.set(!base?.validityHours||base.validityHours%24===0);
   }
   private create(retry=true) {

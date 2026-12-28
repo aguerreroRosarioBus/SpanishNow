@@ -157,17 +157,11 @@
           </div>
         }
       }
+      <app-day-time-picker class="picker" [value]="draft().localStart" [timeZone]="draft().timeZone" (valueChange)="patch({ localStart: $event })" />
+      <details class="other-time"><summary>{{ 'schedule.ui.otherTime' | t }}</summary>
       <div class="fields">
-        <label
-          >{{ 'schedule.localStart' | t
-          }}<input
-            type="datetime-local"
-            class="form-control"
-            name="localStart"
-            [ngModel]="draft().localStart"
-            (ngModelChange)="patch({ localStart: $event })"
-            required
-        /></label>
+        <div class="date-block"><label for="localStart">{{ 'schedule.localStart' | t }}</label
+          ><app-date-field inputId="localStart" time required name="localStart" [ngModel]="draft().localStart" (ngModelChange)="patch({ localStart: $event })" /></div>
         <app-time-zone-select
           class="programming-zone"
           inputId="programmingZone"
@@ -189,17 +183,7 @@
             required
         /></label>
       </div>
-      @if (!editing() && options()?.whiteboards?.length) {
-        <label
-          >{{ 'schedule.whiteboard' | t
-          }}<select class="form-select" name="whiteboard" [(ngModel)]="whiteboardId">
-            <option [ngValue]="0">{{ 'schedule.optional' | t }}</option>
-            @for (b of options()?.whiteboards; track b.id) {
-              <option [ngValue]="b.id">{{ b.title }}</option>
-            }
-          </select></label
-        >
-      }
+      </details>
       @if (timeError()) {
         <p class="text-danger" role="alert">{{ timeError() }}</p>
       }
@@ -208,7 +192,7 @@
           <legend class="h6">{{ 'schedule.offset' | t }}</legend>
           @for (o of choices().options; track o.offset; let index = $index) {
             <label
-              ><input type="radio" name="occurrence" (change)="choose(o.offset, index)" /> UTC{{
+              ><input class="form-check-input" type="radio" name="occurrence" (change)="choose(o.offset, index)" /> UTC{{
                 o.offset
               }}
               · {{ o.startsAt }}</label
@@ -238,8 +222,19 @@
           />
         </div>
       }
+      @if (!editing() && options()?.whiteboards?.length) {
+        <label
+          >{{ 'schedule.whiteboard' | t
+          }}<select class="form-select" name="whiteboard" [(ngModel)]="whiteboardId">
+            <option [ngValue]="0">{{ 'schedule.optional' | t }}</option>
+            @for (b of options()?.whiteboards; track b.id) {
+              <option [ngValue]="b.id">{{ b.title }}</option>
+            }
+          </select></label
+        >
+      }
       <label
-        ><input type="checkbox" name="exception" [(ngModel)]="exception" />
+        ><input class="form-check-input" type="checkbox" name="exception" [(ngModel)]="exception" />
         {{ 'schedule.exception' | t }}</label
       >
       @if (exception || (editing() && ['expired', 'declined'].includes(editing()!.status))) {
@@ -316,29 +311,13 @@
         </div>
       </div>
       <div class="date-fields">
-        <label for="dateFrom"
-          >{{ 'visual.from' | t
-          }}<input
-            id="dateFrom"
-            type="date"
-            class="form-control"
-            name="from"
-            [(ngModel)]="fromDate"
-            [max]="toDate"
-        /></label>
+        <div class="date-block"><label for="dateFrom">{{ 'visual.from' | t }}</label
+          ><app-date-field inputId="dateFrom" name="from" [(ngModel)]="fromDate" [max]="toDate" /></div>
         <span class="date-arrow" aria-hidden="true"
           ><app-icon name="arrow-right" [size]="18"
         /></span>
-        <label for="dateTo"
-          >{{ 'visual.to' | t
-          }}<input
-            id="dateTo"
-            type="date"
-            class="form-control"
-            name="to"
-            [(ngModel)]="toDate"
-            [min]="fromDate"
-        /></label>
+        <div class="date-block"><label for="dateTo">{{ 'visual.to' | t }}</label
+          ><app-date-field inputId="dateTo" name="to" [(ngModel)]="toDate" [min]="fromDate" /></div>
       </div>
       <div class="date-actions">
         <button type="submit" class="btn btn-primary">{{ 'schedule.apply' | t }}</button>
@@ -350,7 +329,7 @@
       </div>
     </form></details>
     @if (loading()) {
-      <p role="status">{{ 'schedule.loading' | t }}</p>
+      <p role="status" class="loading-text">{{ 'schedule.loading' | t }}</p>
     }
     @if (truncated()) {
       <p>{{ 'schedule.truncated' | t }}</p>

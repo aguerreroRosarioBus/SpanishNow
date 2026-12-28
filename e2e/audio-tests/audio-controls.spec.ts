@@ -35,37 +35,39 @@ test('seek con teclado, saltos y fin no completan la narrativa', async ({ page, 
 
 test('A/B con campos y repetición real; cambiar lento/normal reinicia y conserva progreso', async ({ page }) => {
   const { mutations, unknown } = await openAudioLesson(page, server.origin, { full: true });
-  await expect(page.getByRole('slider')).toBeEnabled();
-  await page.getByText('Repetir fragmento A–B', { exact: true }).click();
-  await page.getByRole('button', { name: 'Activar repetición', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('0 ≤ A < B');
-  await page.getByRole('spinbutton', { name: 'Inicio A (segundos)' }).fill('1');
-  await page.getByRole('spinbutton', { name: 'Fin B (segundos)' }).fill('2');
-  await page.getByRole('button', { name: 'Activar repetición', exact: true }).click();
-  await expect(page.getByText('Repetición A–B activa', { exact: true })).toBeVisible();
+  await expect(page.getByRole('slider', { name: 'Posición del audio en segundos' })).toBeEnabled();
+  const repeat = page.getByRole('button', { name: 'Repetir', exact: true });
+  const start = page.getByRole('slider', { name: 'Inicio del tramo' }), end = page.getByRole('slider', { name: 'Fin del tramo' });
+  await repeat.click();
+  await expect(repeat).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText(/^Repetición activa/)).toBeVisible();
+  // El inicio nunca alcanza al fin: queda al menos medio segundo de tramo.
+  await end.fill('2'); await start.fill('5');
+  expect(Number(await start.inputValue())).toBeCloseTo(1.5, 1);
+  await start.fill('1');
   await page.getByRole('button', { name: 'Reproducir audio', exact: true }).click();
   await expect.poll(async () => (await currentMedia(page)).time).toBeGreaterThan(1.7);
   await expect.poll(async () => (await currentMedia(page)).time).toBeLessThan(1.4);
   await page.getByRole('button', { name: 'Avanzar 10 segundos' }).click();
-  await expect(page.getByText('Repetición A–B activa', { exact: true })).toHaveCount(0);
-  await expect(page.locator('.repeat-notice')).toHaveText('Repetición desactivada: buscaste fuera del fragmento A–B.');
+  await expect(page.getByText(/^Repetición activa/)).toHaveCount(0);
+  await expect(page.locator('.repeat-notice')).toHaveText('Repetición desactivada: buscaste fuera del tramo.');
   expect((await currentMedia(page)).time).toBeGreaterThan(10);
-  await page.getByRole('button', { name: 'Activar repetición', exact: true }).click();
+  await repeat.click();
   await expect(page.locator('.repeat-notice')).toHaveText('');
-  await page.getByRole('button', { name: 'Salir de repetición', exact: true }).click();
+  await repeat.click();
   await page.getByRole('button', { name: 'Normal', exact: true }).click();
   await expect.poll(async () => (await currentMedia(page)).src).toContain('normal.wav');
   await expect.poll(async () => (await currentMedia(page)).paused).toBe(false);
   expect((await currentMedia(page)).time).toBeLessThan(1);
-  await expect(page.getByRole('slider')).toBeEnabled();
-  await expect(page.getByText('Repetición A–B activa', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('slider', { name: 'Posición del audio en segundos' })).toBeEnabled();
+  await expect(page.getByText(/^Repetición activa/)).toHaveCount(0);
   expect(mutations).toEqual([]); expect(unknown).toEqual([]);
   await expect(page.getByRole('button', { name: 'Completar lectura', exact: true })).toBeEnabled();
 });
 
 test('al navegar entre bloques y cerrar libera los medios anteriores', async ({ page }) => {
   const { mutations } = await openAudioLesson(page, server.origin);
-  await expect(page.getByRole('slider')).toBeEnabled();
+  await expect(page.getByRole('slider', { name: 'Posición del audio en segundos' })).toBeEnabled();
   await page.getByRole('button', { name: 'Reproducir audio', exact: true }).click();
   const announcement = page.locator('.steps__current[role="status"]');
   await expect(announcement).toHaveText('Paso 1 de 3 · Historia');
@@ -79,7 +81,10 @@ test('al navegar entre bloques y cerrar libera los medios anteriores', async ({ 
     return { paused: first.paused, src: first.getAttribute('src') };
   })).toEqual({ paused: true, src: null });
   await page.getByRole('button', { name: 'Reproducir audio', exact: true }).click();
-  await page.locator('app-player-sidebar').getByRole('link', { name: 'Mis cursos', exact: true }).click();
+  // En pantallas angostas el índice del curso está plegado.
+  const index = page.locator('app-player-sidebar').getByRole('link', { name: 'Mis cursos', exact: true });
+  if (!await index.isVisible()) await page.locator('.player__index-toggle').click();
+  await index.click();
   await expect.poll(async () => (await currentMedia(page)).src).toBe('');
   expect((await currentMedia(page)).paused).toBe(true);
   expect(mutations).toEqual(['/api/lesson-plans/progress/11/current-block']);
@@ -89,7 +94,7 @@ test('error de red recuperable y ausencia de grabación no producen progreso', a
   const { mutations } = await openAudioLesson(page, server.origin, { full: true, unavailable: true });
   await expect(page.getByText('Audio no disponible para este contenido.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Normal', exact: true }).click();
-  await expect(page.getByRole('slider')).toBeEnabled();
+  await expect(page.getByRole('slider', { name: 'Posición del audio en segundos' })).toBeEnabled();
   // Interrupción de carga real: la próxima fuente falla, luego se habilita su recuperación.
   await page.route(`${server.origin}/normal.wav`, route => route.abort());
   await page.evaluate(() => { const media = (window as any).__lessonMedia.at(-1) as HTMLAudioElement; media.load(); });
@@ -98,14 +103,14 @@ test('error de red recuperable y ausencia de grabación no producen progreso', a
   await page.unroute(`${server.origin}/normal.wav`);
   await page.getByRole('button', { name: 'Reintentar audio', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Pausar audio', exact: true })).toBeVisible();
-  await expect(page.getByRole('slider')).toBeEnabled();
+  await expect(page.getByRole('slider', { name: 'Posición del audio en segundos' })).toBeEnabled();
   expect(mutations).toEqual([]);
 });
 
 test('controles táctiles a 390px con foco visible y sin desborde', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openAudioLesson(page, server.origin, { full: true });
-  await expect(page.getByRole('slider')).toBeEnabled();
+  await expect(page.getByRole('slider', { name: 'Posición del audio en segundos' })).toBeEnabled();
   const play = page.getByRole('button', { name: 'Reproducir audio', exact: true });
   await play.focus();
   expect(await play.evaluate(el => getComputedStyle(el).outlineStyle)).not.toBe('none');
@@ -113,7 +118,7 @@ test('controles táctiles a 390px con foco visible y sin desborde', async ({ pag
   if (test.info().project.use.hasTouch) await play.tap(); else await play.click();
   await page.getByRole('button', { name: 'Avanzar 10 segundos' }).click();
   await expect.poll(async () => (await currentMedia(page)).time).toBeGreaterThan(9);
-  await page.getByText('Repetir fragmento A–B', { exact: true }).click();
+  await page.getByRole('button', { name: 'Repetir', exact: true }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: test.info().outputPath('audio-390.png'), fullPage: true });
 });
@@ -131,7 +136,7 @@ test('metadata demorada mantiene seek deshabilitado y reproduce al llegar el arc
     await play.focus(); await play.press('Space');
     await expect(page.locator('.audio-player .status')).toHaveText('Esperando audio…');
     release();
-    await expect(page.getByRole('slider')).toBeEnabled();
+    await expect(page.getByRole('slider', { name: 'Posición del audio en segundos' })).toBeEnabled();
     await expect(page.locator('.audio-player .status')).toHaveText('Reproduciendo');
     await expect.poll(async () => (await currentMedia(page)).time).toBeGreaterThan(0);
     expect(mutations).toEqual([]);
@@ -148,7 +153,7 @@ test('cambiar de bloque durante play pendiente no reactiva el audio anterior', a
     await page.getByRole('button', { name: 'Continuar', exact: true }).click();
     await expect.poll(async () => (await currentMedia(page)).src).toContain('other.wav');
     release();
-    await expect(page.getByRole('slider')).toBeEnabled();
+    await expect(page.getByRole('slider', { name: 'Posición del audio en segundos' })).toBeEnabled();
     await expect(page.getByRole('button', { name: 'Reproducir audio', exact: true })).toBeVisible();
     await expect(page.locator('.audio-error')).toHaveCount(0);
     expect(await page.evaluate(() => {

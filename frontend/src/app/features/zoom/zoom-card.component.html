@@ -17,7 +17,7 @@
       </div>
       @if (disconnecting()) { <fieldset><legend>{{ 'zoom.disconnect' | t }}</legend><p>{{ 'zoom.disconnectConfirm' | t }}</p><div class="zoom-actions"><button type="button" class="btn btn-secondary" (click)="disconnect()" [disabled]="busy()">{{ 'zoom.confirm' | t }}</button><button type="button" class="btn btn-ghost" (click)="disconnecting.set(false)" [disabled]="busy()">{{ 'zoom.back' | t }}</button></div></fieldset> }
     </div>
-  } @else if (busy()) { <p role="status">{{ 'zoom.loading' | t }}</p> }
+  } @else if (busy()) { <p role="status" class="loading-text">{{ 'zoom.loading' | t }}</p> }
   <h2>{{ 'zoom.sessions' | t }}</h2>
   @for (s of sessions(); track s.id) {
     <article class="zoom-panel">

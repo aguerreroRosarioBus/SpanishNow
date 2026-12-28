@@ -4,6 +4,8 @@
   </header>
   <app-tab-bar [items]="tabItems()" [active]="tab()" [label]="'packages.commerce.title' | t" (selected)="chooseTab($any($event))" />
 
+  <div class="commerce-panel" [appSettle]="tab()">
+  <app-skeleton class="settle-skeleton" [title]="false" />
   @switch (tab()) {
     @case ('setup') {
       @if (setup(); as connection) {
@@ -162,10 +164,19 @@
                         } @else {
                           <p class="alert alert-warning" role="alert">{{ 'packages.hotmartApi.priceDiffers' | t: { price: i18n.formatMoney(selected()!.current!.priceAmount, selected()!.current!.currency) } }}</p>
                         }
-                        <button type="button" class="btn btn-primary" [disabled]="busy() || !offerMatches(offer)" (click)="savePackage()">{{ 'packages.hotmartApi.link' | t }}</button>
+                        @if (offer.url || !offerMatches(offer)) {
+                          <button type="button" class="btn btn-primary" [disabled]="busy() || !offerMatches(offer)" (click)="savePackage()">{{ 'packages.hotmartApi.link' | t }}</button>
+                        } @else {
+                          <label class="form-label" for="class-hotmart-pick-link">{{ 'packages.commerce.link' | t }}</label>
+                          <p>{{ 'packages.hotmartApi.linkMissing' | t }}</p>
+                          <input id="class-hotmart-pick-link" class="form-control" type="url" maxlength="500"
+                            [ngModel]="url()" (ngModelChange)="setLink($event)" placeholder="https://pay.hotmart.com/…" />
+                          @if (url() && !pastedLinkOk()) { <p class="text-danger" role="alert">{{ (checkout() ? 'packages.hotmartApi.linkOther' : 'packages.commerce.linkInvalid') | t }}</p> }
+                          <button type="button" class="btn btn-primary" [disabled]="!pastedLinkOk()" (click)="go('preview')">{{ 'packages.commerce.seePreview' | t }}</button>
+                        }
                       }
-                    } @else if (productId() && !pickFailed()) { <p role="status">{{ 'packages.commerce.loading' | t }}</p> }
-                  } @else if (!pickFailed()) { <p role="status">{{ 'packages.commerce.loading' | t }}</p> }
+                    } @else if (productId() && !pickFailed()) { <p role="status" class="loading-text">{{ 'packages.commerce.loading' | t }}</p> }
+                  } @else if (!pickFailed()) { <p role="status" class="loading-text">{{ 'packages.commerce.loading' | t }}</p> }
                   @if (pickFailed()) { <button type="button" class="btn btn-secondary" (click)="loadProducts()">{{ 'packages.admin.reload' | t }}</button> }
                 } @else if (selected()) {
                   <label class="form-label" for="class-hotmart-link">{{ 'packages.commerce.link' | t }}</label>
@@ -220,7 +231,7 @@
           <app-hotmart-api-panel [state]="hotmartApi()" [failed]="hotmartApiFailed()" (changed)="setHotmartApi($event)" (reload)="loadHotmartApi()" (synced)="load()" />
         }
       } @else if (busy()) {
-        <p role="status">{{ 'packages.commerce.loading' | t }}</p>
+        <p role="status" class="loading-text">{{ 'packages.commerce.loading' | t }}</p>
       } @else {
         <div class="toolbar w-100"><button type="button" class="btn btn-secondary btn-sm toolbar-end" (click)="load()"><app-icon name="rotate-ccw" [size]="14" />{{ 'packages.admin.reload' | t }}</button></div>
       }
@@ -253,11 +264,12 @@
             <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="loadSales(next)">{{ 'packages.commerce.moreSales' | t }}</button>
           }
         } @else if (busy()) {
-          <p role="status">{{ 'packages.commerce.loading' | t }}</p>
+          <p role="status" class="loading-text">{{ 'packages.commerce.loading' | t }}</p>
         } @else {
           <div class="toolbar w-100"><button type="button" class="btn btn-secondary btn-sm toolbar-end" (click)="loadSales()"><app-icon name="rotate-ccw" [size]="14" />{{ 'packages.admin.reload' | t }}</button></div>
         }
       </section>
     }
   }
+  </div>
 </main>

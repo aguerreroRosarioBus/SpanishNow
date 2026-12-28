@@ -52,6 +52,7 @@ test('avance conserva borrador de nombre y no emite certificado al traducir', as
   await page.getByRole('combobox', { name: 'Idioma' }).selectOption('en');
   await expect(page.locator('input[name="certName"]')).toHaveValue('Nombre a conservar');
   await expect(page.getByRole('button', { name: 'Issue certificate' })).toBeVisible();
+  await page.locator('details.progress-disclosure > summary').click();
   await expect(page.getByText('María en la fiesta', { exact: true })).toBeVisible();
   await expect(page.getByText('2 attempts', { exact: false })).toBeVisible();
   expect(mutations).toEqual(['/api/me/preferences']);

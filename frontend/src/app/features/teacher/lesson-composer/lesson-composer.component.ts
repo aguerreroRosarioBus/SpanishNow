@@ -30,7 +30,7 @@ const PHASES: LessonPhase[] = ['before', 'during', 'after', 'later'];
   standalone: true,
   imports: [CommonModule, FormsModule, KeyframeExtrasComponent, KeyframeIllustrationComponent, WhiteboardComponent, ComposerSidePanelComponent, InlineQuestionFormComponent, InlineVocabularyFormComponent, IconComponent, TranslatePipe, TutorialTriggerDirective],
   templateUrl: './lesson-composer.component.html',
-  styleUrls: ['./lesson-composer.component.scss', './lesson-composer-tutorial.scss', './lesson-composer-flow.scss', './lesson-composer-refinement.scss']
+  styleUrls: ['./lesson-composer.component.scss', './lesson-composer-tutorial.scss']
 })
 export class LessonComposerComponent implements OnInit, OnDestroy {
   @Input({ required: true }) story!: Story;
@@ -42,6 +42,8 @@ export class LessonComposerComponent implements OnInit, OnDestroy {
   @ViewChild('dialog') dialog?: ElementRef<HTMLElement>;
   @ViewChild('closeButton') closeButton?: ElementRef<HTMLButtonElement>;
 
+  @ViewChild('help') help?: ElementRef<HTMLDetailsElement>;
+
   private api = inject(LessonPlanService);
   private auth = inject(AuthService);
   private questionsApi = inject(QuestionService);
@@ -49,6 +51,11 @@ export class LessonComposerComponent implements OnInit, OnDestroy {
   private host = inject<ElementRef<HTMLElement>>(ElementRef);
   private i18n = inject(I18nService);
   whiteboard = inject(WhiteboardService);
+  /** Ícono de cada tipo de bloque, para reconocerlos de un vistazo en la lista. */
+  readonly typeIcons: Record<LessonBlockType, string> = {
+    expression: 'tag', keyframe: 'book-open', question: 'help-circle', full_story: 'headphones',
+    flashcards: 'layers', matching: 'puzzle', listen_repeat: 'mic'
+  };
   plan = signal<LessonPlan | null>(null);
   blocks = signal<LessonBlock[]>([]);
   questions = signal<Question[]>([]);
@@ -162,6 +169,11 @@ export class LessonComposerComponent implements OnInit, OnDestroy {
   }
   trackBlock(_: number, block: LessonBlock): string { return block.blockKey; }
   isPhaseValid(): boolean { return this.blocks().every((block, i, all) => PHASES.indexOf(block.phase) >= (i ? PHASES.indexOf(all[i - 1].phase) : 0)); }
+
+  /** Con una sola clase de bloque se agrega directo; con varias, el botón solo abre el menú para elegir. */
+  addFromButton(phase: LessonPhase): void {
+    if (phase === 'before' || phase === 'later') this.addBlock('expression', phase);
+  }
 
   addBlock(type: LessonBlockType, phase: LessonPhase): void {
     const block: LessonBlock = { blockKey: crypto.randomUUID(), type, phase, active: type !== 'expression', required: false };
@@ -407,6 +419,12 @@ export class LessonComposerComponent implements OnInit, OnDestroy {
   exitExample(): void { this.blocks.set(this.blocksBeforeExample); this.blocksBeforeExample = []; this.exampleMode.set(false); this.sideTab.set('story'); }
   close(): void { this.closed.emit(); this.restoreFocus(); }
   private restoreFocus(): void { if (this.returnFocus?.isConnected) this.returnFocus.focus(); }
+  /** El menú de ayuda se cierra al elegir una opción o al tocar fuera de él. */
+  closeHelp(event: Event): void {
+    const details = this.help?.nativeElement;
+    if (details?.open && !(event.target as Element).closest('.composer-help > summary')) details.open = false;
+  }
+
   typeLabel(type: LessonBlockType): string { return this.i18n.t('teacherComposer.type.' + type); }
   currentStoryTitle(storyId: number | null | undefined): string { return this.stories().find(story => story.id === storyId)?.title || this.i18n.t('teacherComposer.selectStory'); }
   availableRevisitStories(): Story[] { return this.stories().filter(story => story.id !== this.story.id); }

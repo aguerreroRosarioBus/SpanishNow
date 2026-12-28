@@ -1,3 +1,4 @@
+import { ModalFocusDirective } from '../../../../shared/directives/modal-focus.directive';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { QuizQuestionDraft, UnitQuiz } from '../../../../core/models/content.model';
 import { Unit } from '../../../../core/models/course.model';
@@ -18,7 +19,7 @@ import { toastFrom } from '../../../../core/services/toast.service';
 @Component({
   selector: 'app-quiz-modal',
   standalone: true,
-  imports: [IconComponent, TranslatePipe],
+  imports: [ModalFocusDirective, IconComponent, TranslatePipe],
   templateUrl: './quiz-modal.component.html'
 })
 export class QuizModalComponent implements OnInit {
@@ -36,6 +37,9 @@ export class QuizModalComponent implements OnInit {
 
   readonly limits = QUIZ_LIMITS;
   quiz = signal<UnitQuiz>(emptyQuiz());
+  /** Lo que se cargó; cada edición crea un quiz nuevo, así que alcanza con comparar cuál es. */
+  private loaded = signal<UnitQuiz>(this.quiz());
+  hasChanges = computed(() => this.quiz() !== this.loaded());
   /** El quiz ya existe en el servidor (habilita «Eliminar quiz»). */
   exists = signal(false);
   isLoading = signal(true);
@@ -58,11 +62,12 @@ export class QuizModalComponent implements OnInit {
     this.api.getForTeacher(this.unit().id).subscribe({
       next: quiz => {
         this.quiz.set({ ...quiz, questions: quiz.questions.map(q => ({ ...q, explanation: q.explanation ?? '' })) });
+        this.loaded.set(this.quiz());
         this.exists.set(true);
         this.isLoading.set(false);
       },
       error: error => {
-        if (error?.status === 404) this.quiz.set(emptyQuiz());
+        if (error?.status === 404) { this.quiz.set(emptyQuiz()); this.loaded.set(this.quiz()); }
         else this.loadError.set('teacherManage.quiz.loadError');
         this.isLoading.set(false);
       }

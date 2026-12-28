@@ -32,9 +32,9 @@ h2 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
 .status-neutral { background: var(--color-bg-dark); color: var(--color-text-light); }
 
 p { margin: 0; }
-.muted { margin-top: 2px; font-size: 0.8125rem; color: var(--color-text-light); overflow-wrap: anywhere; }
+.muted { margin-top: 2px; font-size: .9375rem; color: var(--color-text-light); overflow-wrap: anywhere; }
 .balance { font-size: 1rem; }
-.balance-closed { font-size: 0.9375rem; color: var(--color-text-light); overflow-wrap: anywhere; }
+.balance-closed { font-size: 1rem; color: var(--color-text-light); overflow-wrap: anywhere; }
 .balance-num { font-size: 1.75rem; line-height: 1.1; font-weight: 700; }
 .expiry { margin-top: var(--spacing-sm); font-weight: 600; }
 .conditions { margin-top: var(--spacing-sm); }
@@ -60,7 +60,7 @@ p { margin: 0; }
   margin-top: var(--spacing-md);
   padding-top: var(--spacing-sm);
   border-top: 1px solid var(--color-divider);
-  font-size: 0.875rem;
+  font-size: .9375rem;
 
   summary { cursor: pointer; font-weight: 600; color: var(--color-text); padding: var(--spacing-xs) 0; }
   summary:hover { text-decoration: underline; text-underline-offset: 2px; }
@@ -75,9 +75,9 @@ p { margin: 0; }
 }
 
 .purchase-filters { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; margin: 16px 0 24px; }
-.purchase-filters label { display: grid; gap: 6px; flex: 1 1 220px; font-size: .875rem; }
+.purchase-filters label { display: grid; gap: 6px; flex: 1 1 220px; font-size: .9375rem; }
 .purchase-conditions { margin-top: 12px; border-top: 1px solid var(--color-divider); }
-.purchase-conditions summary { cursor: pointer; min-height: 44px; padding: 12px 0; font-size: .875rem; font-weight: 600; }
+.purchase-conditions summary { cursor: pointer; min-height: 44px; padding: 12px 0; font-size: .9375rem; font-weight: 600; }
 
 @media(min-width:1000px) {
  .purchase-card.is-teacher { display: grid; grid-template-columns: minmax(240px, 1.4fr) minmax(220px, 1fr) auto; gap: 0 24px; }

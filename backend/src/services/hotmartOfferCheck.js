@@ -12,10 +12,19 @@ const presentProduct = p => ({ id: String(p.id), name: p.name ?? null, active: p
 const presentOffer = o => ({ code: o.code, name: o.name ?? null, price: money(o.price), converts: Boolean(o.is_currency_conversion_enabled), url: pathOf(o.direct_offer_link_for_creator) ? `https://pay.hotmart.com${pathOf(o.direct_offer_link_for_creator)}` : null });
 
 const products = teacherId => connection.use(teacherId, async (api, token) => (await api.products(token)).map(presentProduct).filter(p => p.active && !p.subscription));
+/** Hotmart suele informar el enlace sin la ruta del producto (`https://pay.hotmart.com?off=…`): sirve la que ya usan sus paquetes. */
+async function knownUrl(teacherId, productId) {
+  const templates = await Template.findAll({ where: { teacherId, status: ['active', 'paused', 'draft'] }, attributes: ['currentVersionId'] });
+  const versions = await Version.findAll({ where: { id: templates.map(t => t.currentVersionId).filter(Boolean), hotmartProductId: String(productId) }, attributes: ['hotmartCheckoutUrl'] });
+  const paths = [...new Set(versions.map(v => pathOf(v.hotmartCheckoutUrl)).filter(Boolean))];
+  return paths.length === 1 ? `https://pay.hotmart.com${paths[0]}` : null; // ante la duda, la docente pega el enlace
+}
 const offers = (teacherId, productId) => connection.use(teacherId, async (api, token) => {
   const product = await api.product(token, productId);
   if (!product) throw fail(404, 'not_found');
-  return (await api.offers(token, product.ucode)).map(presentOffer);
+  const found = (await api.offers(token, product.ucode)).map(presentOffer);
+  const known = found.some(offer => !offer.url) ? await knownUrl(teacherId, productId) : null;
+  return found.map(offer => ({ ...offer, url: offer.url || known }));
 });
 
 /** `issues` impide vender (el cobro no correspondería al paquete); `warnings` solo se informa. */

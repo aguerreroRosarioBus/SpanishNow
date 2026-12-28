@@ -51,6 +51,7 @@ export const ES = {
   'preferences.saveZone': 'Guardar zona horaria',
   'preferences.savedZone': 'Zona horaria confirmada: {zone}',
   'preferences.noZone': 'Todavía no hay una zona horaria confirmada.',
+  'nav.loading': 'Cargando…',
   'preferences.loading': 'Cargando preferencias…',
   'preferences.security': 'Seguridad',
   'preferences.securityHelp': 'Cambia tu contraseña con regularidad para mantener tu cuenta segura.',

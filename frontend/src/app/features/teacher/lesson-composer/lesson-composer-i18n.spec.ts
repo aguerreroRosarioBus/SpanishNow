@@ -142,11 +142,11 @@ describe('compositor de lecciones: idioma', () => {
 
     it('panel lateral: pestañas, historia, chequeo TPRS y vista previa en ambos idiomas', () => {
       const panel = fixture.debugElement.query(By.directive(ComposerSidePanelComponent)).nativeElement as HTMLElement;
-      expect(panel.textContent).toContain('La historia hasta ahora'); expect(panel.textContent).toContain('Chequeo TPRS');
+      expect(panel.textContent).toContain('Historia'); expect(panel.textContent).toContain('Chequeo');
       component.sideTab.set('tprs'); fixture.detectChanges();
       expect(panel.textContent).toContain('Una lectura completa'); expect(panel.textContent).toContain('Orientativo');
       switchTo('en');
-      expect(panel.textContent).toContain('The story so far'); expect(panel.textContent).toContain('TPRS check');
+      expect(panel.textContent).toContain('Story'); expect(panel.textContent).toContain('TPRS check');
       expect(panel.textContent).toContain('One full reading'); expect(panel.textContent).toContain('Indicative only');
       expect(panel.textContent).toContain('2–3 target expressions that appear in the text');
       expect(panel.textContent).toContain('1 reading'); expect(panel.textContent).toContain('met');

@@ -1,5 +1,5 @@
 <div class="page-container legal-page">
-  @if (key(); as k) {
+  @if (state() !== 'ready' && key(); as k) {
     <p class="eyebrow">{{ ('legal.doc.' + k) | t }}</p>
   }
 
@@ -30,7 +30,15 @@
               <a [routerLink]="['/legal', d.documentKey]">{{ 'legal.seeCurrent' | t }}</a>
             </div>
           }
-          <div class="legal-doc__body">{{ d.body }}</div>
+          <div class="legal-doc__body">
+            @for (block of blocks(); track $index) {
+              @switch (block.kind) {
+                @case ('title') { <h2>{{ block.text }}</h2> }
+                @case ('list') { <ul>@for (item of block.items; track $index) { <li>{{ item }}</li> }</ul> }
+                @default { <p>{{ block.text }}</p> }
+              }
+            }
+          </div>
 
           <section class="legal-doc__business" aria-labelledby="legal-business">
             <h2 id="legal-business" class="h5">{{ 'legal.business' | t }}</h2>
@@ -58,5 +66,6 @@
         <a [routerLink]="['/legal', k]">{{ ('legal.doc.' + k) | t }}</a>
       }
     }
+    <a routerLink="/legal/withdrawal">{{ 'legal.withdrawal.link' | t }}</a>
   </nav>
 </div>

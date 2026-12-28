@@ -33,8 +33,10 @@ export class ZoomCardComponent {
       // Sacar el token de la barra e historial antes de usarlo; la API exige la sesión que inició OAuth.
       void router.navigate([], { relativeTo: route, queryParams: {}, replaceUrl: true });
       this.busy.set(true);
-      this.api.complete(token).pipe(takeUntilDestroyed(this.destroy), finalize(() => this.busy.set(false))).subscribe({
-        next: status => { this.status.set(status); this.refreshSessions(); }, error: error => this.failure.set(error)
+      this.api.complete(token).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+        next: status => { this.busy.set(false); this.status.set(status); this.refreshSessions(); },
+        // El enlace no sirvió, pero la cuenta sigue teniendo su estado: se muestra junto con el aviso.
+        error: error => { this.failure.set(error); this.load(); }
       });
     } else {
       this.refresh();
@@ -53,7 +55,11 @@ export class ZoomCardComponent {
   isConnected(s: ZoomStatus): boolean { return s.status === 'connected'; }
   refresh(): void {
     if (this.busy()) return;
-    this.busy.set(true); this.failure.set(null); this.denied.set(false);
+    this.failure.set(null);
+    this.load();
+  }
+  private load(): void {
+    this.busy.set(true); this.denied.set(false);
     // Primero el estado: si la cuenta no tiene acceso (403) no se pide la lista de clases, que fallaría igual.
     let status: ZoomStatus | null = null;
     this.api.status().pipe(

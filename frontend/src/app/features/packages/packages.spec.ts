@@ -131,7 +131,7 @@ describe('D-06: catálogo legible para quien aún no está habilitado',()=>{
   it('la vigencia se muestra en días cuando es múltiplo de 24 y en horas si no',()=>{
     const f=setup([item,{...item,id:2,current:{...item.current,validityHours:720}},{...item,id:3,current:{...item.current,validityHours:30}}]);
     const values=Array.from<HTMLElement>(f.nativeElement.querySelectorAll('.package-validity dd')).map(e=>e.textContent!.replace(/\s+/g,' ').trim());
-    expect(values).toEqual(['90 días transcurridos desde el pago','30 días transcurridos desde el pago','30 horas transcurridos desde el pago']);
+    expect(values).toEqual(['90 días desde el pago','30 días desde el pago','30 horas desde el pago']);
   });
   it('D2-07: la confirmación para archivar usa tuteo neutro', () => {
     setup([item]);

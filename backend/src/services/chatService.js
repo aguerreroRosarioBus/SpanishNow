@@ -14,6 +14,7 @@ const {
 } = require('../models');
 const { DEFAULT_POLICY_V1 } = require('../domain/classPolicy');
 const rateLimit = require('./rateLimit');
+const { withDeadlockRetry } = rateLimit;
 const outbox = require('./outbox');
 const { sendMail } = require('./mailService');
 const { chatUnread } = require('./emailTemplates');
@@ -413,18 +414,6 @@ async function append(conversation, participants, fields, { transaction, now = n
     if (recipient.userId !== fields.senderId) await scheduleUnreadEmail(recipient, seq, { transaction, now });
   }
   return message;
-}
-
-// New rate-limit rows inserted at once can deadlock in InnoDB; one side is rolled back and simply tries again.
-const isDeadlock = error => Boolean(error && error.parent && ['ER_LOCK_DEADLOCK', 'ER_LOCK_WAIT_TIMEOUT'].includes(error.parent.code));
-async function withDeadlockRetry(work, attempts = 3) {
-  for (let i = 1; ; i += 1) {
-    try {
-      return await work();
-    } catch (error) {
-      if (!isDeadlock(error) || i >= attempts) throw error;
-    }
-  }
 }
 
 /**

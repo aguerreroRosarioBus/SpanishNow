@@ -1,4 +1,4 @@
-<div class="modal fade show" style="display: block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="materialsTitle">
+<div class="modal fade show" style="display: block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="materialsTitle" appModalFocus [modalUnsaved]="!!file()" (modalDismiss)="close()">
   <div class="modal-dialog modal-lg modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
@@ -37,7 +37,7 @@
           </ul>
         }
 
-        <h6 class="eyebrow mb-3">{{ 'teacherManage.materials.uploadHeading' | t }}</h6>
+        <h6 class="mb-3">{{ 'teacherManage.materials.uploadHeading' | t }}</h6>
         <div class="mb-3">
           <label for="materialFile" class="form-label">{{ 'teacherManage.materials.file' | t }}</label>
           @for (k of [fileInputKey()]; track k) {

@@ -27,6 +27,11 @@ export class LegalService {
     return this.http.get<PublicLegalDocument>(`${this.apiUrl}/public/legal/${key}`, { params: { locale, ...(version ? { version } : {}) } });
   }
 
+  /** Pedido de arrepentimiento: no necesita sesión. */
+  requestWithdrawal(input: { email: string; detail: string; locale: Locale }): Observable<{ code: string; email: string }> {
+    return this.http.post<{ code: string; email: string }>(`${this.apiUrl}/public/withdrawals`, input);
+  }
+
   adminList(): Observable<AdminLegalDocument[]> {
     return this.http.get<AdminLegalDocument[]>(`${this.apiUrl}/admin/legal-documents`);
   }

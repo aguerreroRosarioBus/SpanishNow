@@ -1,3 +1,4 @@
+import { ModalFocusDirective } from '../../../shared/directives/modal-focus.directive';
 import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
@@ -19,7 +20,7 @@ import { toastFrom } from '../../../core/services/toast.service';
 @Component({
   selector: 'app-teacher-dashboard',
   standalone: true,
-  imports: [EmptyStateComponent, LoadErrorComponent, CommonModule, ReactiveFormsModule, RouterLink, CourseCardComponent, IconComponent, TranslatePipe, ImageSearchComponent],
+  imports: [ModalFocusDirective, EmptyStateComponent, LoadErrorComponent, CommonModule, ReactiveFormsModule, RouterLink, CourseCardComponent, IconComponent, TranslatePipe, ImageSearchComponent],
   templateUrl: './teacher-dashboard.component.html',
   styleUrl: './teacher-dashboard.component.scss'
 })

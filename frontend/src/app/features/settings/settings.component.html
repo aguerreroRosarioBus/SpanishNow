@@ -33,7 +33,7 @@
       </div>
     </div>
     @if (preferences.loading()) {
-      <p role="status">{{ 'preferences.loading' | t }}</p>
+      <p role="status" class="loading-text">{{ 'preferences.loading' | t }}</p>
     } @else {
       <div class="preference-block">
         <div class="preference-block__intro">

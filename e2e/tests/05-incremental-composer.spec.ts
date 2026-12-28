@@ -1,7 +1,7 @@
 import { expect, Locator, Page, test } from '@playwright/test';
 import { login } from '../helpers/auth';
 import { student, teacher } from '../helpers/accounts';
-import { closeTutorialIfOpen, COURSE_TITLE, composerDialog, publish } from '../helpers/composer';
+import { closeTutorialIfOpen, composerDialog, COURSE_TITLE, expandBlock, publish } from '../helpers/composer';
 
 /**
  * Composición incremental: historia nueva solo con título -> compositor -> fragmento a fragmento con preguntas inline y
@@ -33,6 +33,7 @@ test.describe.serial('Composición incremental de una lección', () => {
   }
 
   async function markTarget(dialog: Locator, frame: Locator, target: { phrase: string; translation: string }): Promise<void> {
+    await expandBlock(frame);
     await selectPhrase(frame, target.phrase);
     await expect(frame.locator('.mark-expression .helper')).toContainText(target.phrase);
     await frame.getByRole('button', { name: 'Marcar como expresión objetivo' }).click();
@@ -73,7 +74,7 @@ test.describe.serial('Composición incremental de una lección', () => {
     await expect(beforeBlocks(dialog)).toHaveCount(0);
 
     // 2. Keyframe 1 + pregunta Sí/No inline.
-    const frame1 = duringFrames(dialog).first();
+    const frame1 = await expandBlock(duringFrames(dialog).first());
     await frame1.locator('textarea[id^="kf-text-"]').fill(KF1);
     await frame1.getByRole('button', { name: '＋ Pregunta sobre esto' }).click();
     const q1Form = dialog.getByRole('form', { name: 'Nueva pregunta' });
@@ -86,6 +87,7 @@ test.describe.serial('Composición incremental de una lección', () => {
     await expect(dialog.locator('section[data-phase="during"] article.block-card select').first()).toHaveValue(/\d+/);
 
     // Keyframe 2 + pregunta de dos opciones inline.
+    await expandBlock(frame1); // al guardar la pregunta queda abierta ella
     await frame1.getByRole('button', { name: '＋ Seguir la historia' }).click();
     await expect(duringFrames(dialog)).toHaveCount(2);
     const frame2 = duringFrames(dialog).nth(1);
@@ -112,13 +114,13 @@ test.describe.serial('Composición incremental de una lección', () => {
     await expect(beforeBlocks(dialog).nth(1).locator('select').first().locator('option:checked')).toContainText(`${TARGET2.phrase} — ${TARGET2.translation}`);
 
     // 4. Panel lateral: historia hasta ahora y chequeo TPRS.
-    await dialog.getByRole('tab', { name: /La historia hasta ahora/ }).click();
+    await dialog.getByRole('tab', { name: 'Historia' }).click();
     const storyPanel = dialog.getByRole('tabpanel');
     await expect(storyPanel.locator('.story-text')).toContainText(KF1);
     await expect(storyPanel.locator('.story-text')).toContainText(KF2);
     expect((await storyPanel.locator('.story-text').innerText()).replace(/\s+/g, ' ')).toBe(`${KF1} ${KF2}`);
 
-    await dialog.getByRole('tab', { name: /Chequeo TPRS/ }).click();
+    await dialog.getByRole('tab', { name: /^Chequeo/ }).click();
     const item = (label: string) => dialog.getByRole('tabpanel').locator('li').filter({ hasText: label });
     await expect(item('expresiones objetivo')).toHaveClass(/ok/);
     await expect(item('expresiones objetivo')).toContainText('cumplido');
@@ -179,12 +181,11 @@ test.describe.serial('Composición incremental de una lección', () => {
     const options = page.locator('app-lesson-block .options button');
     await expect(options).toHaveText([/Sí/, /No/]);
     await options.filter({ hasText: /^\s*No\s*$/ }).click();
-    await page.getByRole('button', { name: 'Comprobar respuesta' }).click();
+    await page.getByRole('button', { name: 'Comprobar', exact: true }).click();
     const feedback = page.getByRole('status').filter({ hasText: 'Vuelve a intentarlo' });
     await expect(feedback).toBeVisible();
-    await feedback.getByRole('button', { name: 'Reintentar' }).click();
     await options.filter({ hasText: /^\s*Sí\s*$/ }).click();
-    await page.getByRole('button', { name: 'Comprobar respuesta' }).click();
+    await page.getByRole('button', { name: 'Comprobar', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: '¡Correcto!' })).toBeVisible();
     await next();
 

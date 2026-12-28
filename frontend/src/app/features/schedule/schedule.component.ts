@@ -1,3 +1,4 @@
+import { DateFieldComponent } from '../../shared/components/date-field/date-field.component';
 import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { Component, DestroyRef, DOCUMENT, computed, effect, inject, signal, untracked } from '@angular/core';
@@ -16,13 +17,14 @@ import { ClassSessionCardComponent } from './class-session-card.component';
 import { TimeZoneSelectComponent } from '../../shared/components/time-zone-select/time-zone-select.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { SessionTimeComponent } from './session-time.component';
+import { DayTimePickerComponent } from './day-time-picker.component';
 import { isLapsed } from './session-lapse';
 import { DialogModule } from 'primeng/dialog';
 import { RestoreFocusDirective } from '../../shared/directives/restore-focus.directive';
 import { toastFrom } from '../../core/services/toast.service';
 
 interface Draft { localStart: string; timeZone: string; offset: string; disambiguation: Disambiguation; minutes: number }
-@Component({ selector: 'app-schedule', standalone: true, imports: [EmptyStateComponent, LoadErrorComponent, FormsModule, RouterLink, TranslatePipe, ClassSessionCardComponent, SessionTimeComponent, TimeZoneSelectComponent, IconComponent, DialogModule, RestoreFocusDirective],
+@Component({ selector: 'app-schedule', standalone: true, imports: [DateFieldComponent, EmptyStateComponent, LoadErrorComponent, FormsModule, RouterLink, TranslatePipe, ClassSessionCardComponent, SessionTimeComponent, DayTimePickerComponent, TimeZoneSelectComponent, IconComponent, DialogModule, RestoreFocusDirective],
   templateUrl: './schedule.component.html',
   styleUrl: './schedule.component.scss'
 })

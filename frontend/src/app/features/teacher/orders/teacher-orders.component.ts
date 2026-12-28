@@ -1,3 +1,4 @@
+import { ModalFocusDirective } from '../../../shared/directives/modal-focus.directive';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { NgbDropdownModule } from '@ng-bootstrap/ng-bootstrap';
 import { UserPreferencesService } from '../../../core/services/user-preferences.service';
@@ -20,7 +21,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-teacher-orders',
   standalone: true,
-  imports: [EmptyStateComponent, NgbDropdownModule, TranslatePipe,  FormsModule, IconComponent],
+  imports: [ModalFocusDirective, EmptyStateComponent, NgbDropdownModule, TranslatePipe,  FormsModule, IconComponent],
   templateUrl: './teacher-orders.component.html',
   styleUrl: './teacher-orders.component.scss'
 })

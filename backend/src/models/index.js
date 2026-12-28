@@ -59,6 +59,7 @@ const CourseCheckoutSnapshot = require('./CourseCheckoutSnapshot');
 const ClassPackageProviderVerification = require('./ClassPackageProviderVerification');
 const AuditLog = require('./AuditLog');
 const ZoomWebhookReceipt = require('./ZoomWebhookReceipt');
+const WithdrawalRequest = require('./WithdrawalRequest');
 
 // Define associations
 User.hasMany(Course, { foreignKey: 'teacherId', as: 'courses' });
@@ -300,5 +301,6 @@ module.exports = {
   CourseCheckoutSnapshot,
   ClassPackageProviderVerification,
   AuditLog,
-  ZoomWebhookReceipt
+  ZoomWebhookReceipt,
+  WithdrawalRequest
 };

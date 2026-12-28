@@ -1,5 +1,6 @@
+import { ModalFocusDirective } from '../../../shared/directives/modal-focus.directive';
 import { NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem } from '@ng-bootstrap/ng-bootstrap';
-import { Component, DestroyRef, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, OnInit, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -51,7 +52,7 @@ const newClientMessageId = (): string =>
 @Component({
   selector: 'app-chat-conversation',
   standalone: true,
-  imports: [NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, FormsModule, RouterLink, IconComponent, ConfirmDialogComponent, TranslatePipe, ClassSessionCardComponent],
+  imports: [ModalFocusDirective, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, FormsModule, RouterLink, IconComponent, ConfirmDialogComponent, TranslatePipe, ClassSessionCardComponent],
   templateUrl: './chat-conversation.component.html',
   styleUrl: './chat-conversation.component.scss'
 })
@@ -59,6 +60,16 @@ export class ChatConversationComponent implements OnInit {
   constructor() {
     toastFrom(() => this.errorMessage());
     toastFrom(() => this.reportError());
+    // Las tarjetas de clase y las ofertas crecen cuando terminan de cargar: quien estaba al final sigue al final.
+    effect(onCleanup => {
+      const thread = this.thread()?.nativeElement;
+      if (!thread || typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(() => { if (this.atEnd) this.jumpToEnd(); });
+      observer.observe(thread);
+      const scroller = this.scroller()?.nativeElement;
+      if (scroller) observer.observe(scroller);
+      onCleanup(() => observer.disconnect());
+    });
   }
   private api = inject(ChatService);
   private badge = inject(ChatBadgeService);
@@ -71,6 +82,10 @@ export class ChatConversationComponent implements OnInit {
   readonly segments = linkSegments;
 
   private scroller = viewChild<ElementRef<HTMLElement>>('scroller');
+  private thread = viewChild<ElementRef<HTMLElement>>('thread');
+  /** Está leyendo lo último: los mensajes nuevos y lo que crece lo mantienen al final, salvo que suba a releer. */
+  private atEnd = true;
+  private lastTop = 0;
 
   conversationId = 0;
   conversation = signal<Conversation | null>(null);
@@ -185,6 +200,7 @@ export class ChatConversationComponent implements OnInit {
     const first = this.messages()[0];
     if (!first || this.isLoadingOlder()) return;
     this.isLoadingOlder.set(true);
+    this.atEnd = false;
     const el = this.scroller()?.nativeElement;
     const fromBottom = el ? el.scrollHeight - el.scrollTop : 0;
     this.watch(this.api.messages(this.conversationId, { beforeSeq: first.seq }), page => {
@@ -222,7 +238,7 @@ export class ChatConversationComponent implements OnInit {
     this.polls++;
     this.watch(this.api.messages(id, { afterSeq: this.pollCursor }, 100), page => {
       this.polling = false;
-      const nearBottom = this.isNearBottom();
+      const nearBottom = this.atEnd;
       this.merge(page.items);
       this.advanceCursor(page.items);
       this.idlePolls = page.items.length ? 0 : this.idlePolls + 1;
@@ -351,7 +367,21 @@ export class ChatConversationComponent implements OnInit {
     return !el || el.scrollHeight - el.scrollTop - el.clientHeight < 120;
   }
 
+  onScroll(): void {
+    const top = this.scroller()?.nativeElement.scrollTop ?? 0;
+    // Solo subir suelta el final: si crece el contenido, la distancia aumenta sin que nadie se haya movido.
+    if (this.isNearBottom()) this.atEnd = true;
+    else if (top < this.lastTop) this.atEnd = false;
+    this.lastTop = top;
+  }
+
   private scrollToBottom(): void {
-    setTimeout(() => { const el = this.scroller()?.nativeElement; if (el) el.scrollTop = el.scrollHeight; });
+    this.atEnd = true;
+    setTimeout(() => this.jumpToEnd());
+  }
+
+  private jumpToEnd(): void {
+    const el = this.scroller()?.nativeElement;
+    if (el) el.scrollTop = el.scrollHeight;
   }
 }

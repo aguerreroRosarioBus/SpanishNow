@@ -47,7 +47,7 @@ let nextId = 0;
     .legal-consent { border: 1px solid var(--color-border); border-radius: var(--radius-md, 8px); padding: .75rem 1rem; margin: 0; }
     .legal-consent--invalid { border-color: var(--bs-danger, #dc3545); }
     .legal-consent__docs { margin: .5rem 0 .25rem 1.5rem; padding-left: 1rem; }
-    .legal-consent__note { font-size: .875rem; color: var(--color-text-secondary, #6c757d); margin: .25rem 0 0; }
+    .legal-consent__note { font-size: .9375rem; color: var(--color-text-secondary, #6c757d); margin: .25rem 0 0; }
   `]
 })
 export class LegalConsentComponent {

@@ -24,6 +24,7 @@ export interface TabBarItem { id: string; label: string; }
     nav { display: flex; flex-wrap: nowrap; gap: var(--spacing-xs); overflow-x: auto; overscroll-behavior-x: contain; scroll-behavior: smooth; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
     nav::-webkit-scrollbar { display: none; }
     .tab-bar__tab { flex: 0 0 auto; white-space: nowrap; }
+    .tab-bar__tab[aria-pressed='true'] { background: var(--color-ink); border-color: var(--color-ink); color: #fff; }
   `]
 })
 export class TabBarComponent {

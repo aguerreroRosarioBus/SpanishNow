@@ -1,6 +1,6 @@
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { Component, computed, effect, inject, input, output, untracked } from '@angular/core';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs/operators';
 import { AuthService } from '../../../core/services/auth.service';
@@ -41,7 +41,7 @@ export class SidebarNavComponent {
   private commentBadge = inject(CommentBadgeService);
   unansweredComments = this.commentBadge.unanswered;
   private chatBadge = inject(ChatBadgeService);
-  private features = inject(FeaturesService);
+  readonly features = inject(FeaturesService);
   private badgeLoaded = false;
   currentUser = this.authService.currentUser;
   private url = toSignal(
@@ -100,6 +100,23 @@ export class SidebarNavComponent {
     if (!this.features.enabled('chat') || !groups.length) return groups;
     const chat: NavItem = { label: 'chat.nav', icon: 'messages-square', link: '/messages', badge: 'chat' };
     return [{ ...groups[0], items: [...groups[0].items, chat] }, ...groups.slice(1)];
+  }
+
+  /** Destino mientras se abre una pantalla: el menú marca lo que se tocó sin esperar a que cargue. */
+  private target = toSignal(this.router.events.pipe(
+    filter(e => e instanceof NavigationStart || e instanceof NavigationEnd || e instanceof NavigationCancel || e instanceof NavigationError),
+    map(e => e instanceof NavigationStart ? e.url : null)
+  ), { initialValue: this.router.navigated ? null : location.pathname + location.search });
+
+  isActive(item: NavItem, current: boolean): boolean {
+    const target = this.target();
+    if (target === null) return current || this.isUnder(item);
+    const [path, search = ''] = target.split('#')[0].split('?');
+    if (item.exactQuery) {
+      const query = new URLSearchParams(search), wanted = Object.entries(item.query ?? {});
+      if (path === item.link && query.size === wanted.length && wanted.every(([key, value]) => query.get(key) === value)) return true;
+    } else if (path === item.link || path.startsWith(item.link + '/')) return true;
+    return !!item.alsoActiveUnder && path.startsWith(item.alsoActiveUnder);
   }
 
   isUnder(item: NavItem): boolean {

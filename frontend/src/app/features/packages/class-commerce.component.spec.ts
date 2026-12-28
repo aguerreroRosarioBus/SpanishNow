@@ -221,6 +221,33 @@ describe('Cobros de paquetes para docentes', () => {
     expect(api.linkHotmart).toHaveBeenCalledWith(8,{version:3,url:'https://pay.hotmart.com/X?off=H4',productId:'123',offerCode:'H4'});
   });
 
+  it('sin el enlace completo de Hotmart pide pegarlo y confirmar el precio antes de vincular', () => {
+    const {api,component,fixture,root} = render({setup:approved,items:[draft],hotmart:online});
+    api.hotmartOffers.mockReturnValue(of([{code:'H4',name:null,price:{amount:8000,currency:'USD'},converts:true,url:null}]) as never);
+    component.linkPackage(8);
+    component.pickProduct('123');
+    component.pickOffer('H4');
+    fixture.detectChanges();
+    expect(root.textContent).toContain('El precio de Hotmart coincide');
+    expect(root.textContent).not.toContain('Vincular este paquete');
+    const next = () => button(root,'Revisar el paquete y el precio');
+    expect(next().disabled).toBe(true);
+    component.setLink('https://pay.hotmart.com/X?off=OTRA');
+    fixture.detectChanges();
+    expect(next().disabled).toBe(true);
+    expect(root.textContent).toContain('es de otro precio');
+    component.setLink('https://pay.hotmart.com/X?off=H4');
+    fixture.detectChanges();
+    expect(component.offerCode()).toBe('H4');
+    next().click();
+    component.savePackage();
+    expect(api.linkHotmart).not.toHaveBeenCalled();
+    component.checkoutOpened.set(true);
+    component.priceConfirmed.set(true);
+    component.savePackage();
+    expect(api.linkHotmart).toHaveBeenCalledWith(8,{version:3,url:'https://pay.hotmart.com/X?off=H4',productId:'123',offerCode:'H4'});
+  });
+
   it('avisa que Hotmart rechazó los códigos y vuelve al modo manual', () => {
     const {component,fixture,root} = render({setup:connected,items:[draft],hotmart:{...online,connected:false,status:'rejected'}});
     expect(root.textContent).toContain('ya no acepta estos códigos');

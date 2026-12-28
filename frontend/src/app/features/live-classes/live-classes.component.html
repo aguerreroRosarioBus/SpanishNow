@@ -31,7 +31,7 @@
       @if (teacher || f !== 'draft') { <button type="button" class="btn btn-ghost btn-sm" [class.active]="filter() === f" [attr.aria-pressed]="filter() === f" (click)="filter.set(f)">{{ f === 'all' ? ('liveBoard.list.filterAll' | t) : statusLabel(f) }}</button> }
     }
   </div></div>
-  @if (loading()) { <p role="status" class="text-muted">{{ 'liveBoard.list.loading' | t }}</p> }
+  @if (loading()) { <p role="status" class="text-muted loading-text">{{ 'liveBoard.list.loading' | t }}</p> }
   @else if (loadFailed()) { <app-load-error (retry)="load()" /> }
   @else if (!filtered().length) {
     <app-empty-state icon="rectangle" [title]="(teacher ? 'liveBoard.list.emptyTeacherTitle' : 'liveBoard.list.emptyStudentTitle') | t" [hint]="(teacher ? 'liveBoard.list.emptyTeacherText' : 'liveBoard.list.emptyStudentText') | t" />

@@ -23,7 +23,7 @@
     <p class="form-text">{{ 'teacherComposer.imageSearch.help' | t }}</p>
     @if (provider() === 'pixabay') { <p class="form-text">{{ 'teacherComposer.imageSearch.pixabayPrefix' | t }} <a href="https://pixabay.com/" target="_blank" rel="noopener noreferrer">Pixabay</a>{{ 'teacherComposer.imageSearch.pixabaySuffix' | t }}</p> }
     @if (error()) { <p class="text-danger small" role="alert">{{ error() }}</p> }
-    @if (loading()) { <p class="small" role="status">{{ 'teacherComposer.imageSearch.loading' | t }}</p> }
+    @if (loading()) { <p class="small loading-text" role="status">{{ 'teacherComposer.imageSearch.loading' | t }}</p> }
     @if (importing()) { <p class="small" role="status">{{ 'teacherComposer.imageSearch.importing' | t }}</p> }
     @if (searched() && !loading() && !results().length) {
       <p class="small" role="status">{{ 'teacherComposer.imageSearch.empty' | t }}</p>

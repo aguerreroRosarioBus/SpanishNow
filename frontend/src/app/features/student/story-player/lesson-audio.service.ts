@@ -99,7 +99,8 @@ export class LessonAudioService implements OnDestroy {
     // Se invoca dentro del gesto del usuario (sin setTimeout) para respetar autoplay móvil.
     try {
       media.play().then(() => {
-        if (this.element === media && attempt === this.playAttempt) this.state.set('playing');
+        // Si quedaba un instante, el final puede llegar antes que esta confirmación.
+        if (this.element === media && attempt === this.playAttempt && this.isPlaying()) this.state.set('playing');
       }).catch(error => {
         if (this.element !== media || attempt !== this.playAttempt) return;
         this.fail(error?.name === 'NotAllowedError' || error?.name === 'AbortError' ? 'audio.blocked' : 'audio.playError');

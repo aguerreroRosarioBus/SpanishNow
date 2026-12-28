@@ -19,9 +19,11 @@ test('administración conserva filtros, nombre y confirmación sin ejecutar una 
   });
   await page.goto('/admin/users');
   await expect(page.getByRole('heading', {name: 'Usuarios', exact: true})).toBeVisible();
+  await page.locator('details.test-tools > summary').click();
   await page.locator('#testName').fill('Borrador original');
   await page.locator('#fSearch').fill('Nombre');
   await expect.poll(() => calls.loads).toBe(2);
+  await page.getByRole('button', {name: 'Administrar usuario: Nombre original'}).click();
   await page.getByRole('button', {name: 'Suspender', exact: true}).click();
   await expect(page.locator('app-confirm-dialog .modal-body')).toContainText('no podrá iniciar sesión');
   const before = calls.loads;
@@ -30,8 +32,8 @@ test('administración conserva filtros, nombre y confirmación sin ejecutar una 
   await expect(page.locator('app-confirm-dialog').getByRole('button', {name: 'Cancel', exact: true})).toBeVisible();
   await expect(page.locator('#testName')).toHaveValue('Borrador original');
   await expect(page.locator('#fSearch')).toHaveValue('Nombre');
-  await expect(page.getByText('Manage users and permissions', {exact: true})).toBeVisible();
+  await expect(page.getByRole('heading', {name: 'Users', exact: true})).toBeVisible();
   expect(calls.loads).toBe(before); expect(calls.mutations).toBe(0);
   await page.locator('app-confirm-dialog').getByRole('button', {name: 'Cancel', exact: true}).click();
-  await expect(page.getByText('Nombre original', {exact: true})).toBeVisible();
+  await expect(page.getByRole('button', {name: 'Nombre original', exact: true})).toBeVisible();
 });

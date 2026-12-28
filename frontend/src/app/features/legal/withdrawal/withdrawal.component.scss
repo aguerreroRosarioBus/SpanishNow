@@ -1,0 +1,16 @@
+.withdrawal { max-width: 520px; }
+
+.withdrawal__help { margin: .5rem 0 1.5rem; color: var(--color-text-light); }
+
+.withdrawal__code {
+  display: flex;
+  flex-direction: column;
+  gap: .25rem;
+  margin: 1.25rem 0;
+  padding: 1rem 1.25rem;
+  background: var(--color-bg-light);
+  border-radius: var(--radius-lg);
+
+  span { color: var(--color-text-light); font-size: .9375rem; }
+  strong { font: 600 1.625rem/1.2 var(--font-heading); letter-spacing: .04em; }
+}

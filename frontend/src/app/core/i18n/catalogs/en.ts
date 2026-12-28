@@ -50,6 +50,7 @@ export const EN = {
   'preferences.saveZone': 'Save time zone',
   'preferences.savedZone': 'Confirmed time zone: {zone}',
   'preferences.noZone': 'No time zone confirmed yet.',
+  'nav.loading': 'Loading…',
   'preferences.loading': 'Loading preferences…',
   'preferences.security': 'Security',
   'preferences.securityHelp': 'Change your password regularly to keep your account secure.',

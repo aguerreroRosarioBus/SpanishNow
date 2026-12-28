@@ -2,7 +2,7 @@ import { TranslationCatalog } from '../../core/i18n/i18n.types';
 // Claves calendar.* (W07). Los códigos de sincronización coinciden con lastError de external_sync_refs.
 const pairs: Record<string, [string, string]> = {
   nav: ['Calendar and Zoom', 'Calendar y Zoom'],
-  title: ['Integrations', 'Integraciones'],
+  title: ['Calendar and Zoom', 'Calendar y Zoom'],
   card: ['Google Calendar', 'Google Calendar'],
   intro: ['Confirmed classes appear in the calendar you choose. SpanishNow stays in charge of the schedule.', 'Las clases confirmadas aparecen en el calendario que elijas. SpanishNow sigue gobernando el horario.'],
   permissions: ['SpanishNow creates its own calendar, “SpanishNow classes”, in your Google account and keeps your class events only there. It does not touch the rest of your calendar except to read when you are busy (not titles or guests). Drive and Classroom are not affected.', 'SpanishNow crea en tu cuenta de Google su propio calendario, «SpanishNow clases», y guarda ahí solo los eventos de tus clases. No toca el resto de tu calendario, salvo para leer cuándo estás ocupado (sin títulos ni invitados). Drive y Classroom no se tocan.'],

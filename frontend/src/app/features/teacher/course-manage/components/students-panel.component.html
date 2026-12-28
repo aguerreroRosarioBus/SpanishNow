@@ -38,7 +38,7 @@
                   <div class="progress-cell">
                     <div class="progress" role="progressbar" [attr.aria-valuenow]="progressPercent(s)" aria-valuemin="0" aria-valuemax="100"
                          [attr.aria-label]="'teacherDashboard.students.progressOf' | t:{ name: s.user.name }">
-                      <div class="progress-bar" [style.width.%]="progressPercent(s)"></div>
+                      <div class="progress-bar" [class.is-complete]="progressPercent(s) >= 100" [style.width.%]="progressPercent(s)"></div>
                     </div>
                     <small>{{ s.progress.completedStories }}/{{ s.progress.totalStories }}</small>
                   </div>

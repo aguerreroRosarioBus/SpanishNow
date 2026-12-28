@@ -53,7 +53,7 @@
 .data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: .9375rem;
 
   th, td {
     padding: 10px 12px;
@@ -66,10 +66,8 @@
     position: sticky;
     top: 0;
     background: var(--color-section-tint);
-    font-size: 0.75rem;
+    font-size: .875rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
     color: var(--color-text-light);
   }
 

@@ -15,6 +15,8 @@ export const TUTORIAL_DRIVER = new InjectionToken('TUTORIAL_DRIVER', {
 export function visibleTarget(root: Element, selector: string): HTMLElement | undefined {
   return [...root.querySelectorAll<HTMLElement>(selector)].find(element =>
     element.isConnected && element.getClientRects().length > 0 &&
+    // Lo que está dentro de un plegable cerrado ocupa lugar, pero no se ve.
+    (element.checkVisibility?.() ?? true) &&
     getComputedStyle(element).visibility !== 'hidden' && !element.closest('[hidden], [inert]'));
 }
 
@@ -164,7 +166,9 @@ export class TutorialService {
     this.driver = undefined;
     this.active.set(false);
     this.loading.set(false);
-    const trigger = this.returnFocus;
+    // Si se abrió desde un menú plegable ya cerrado, el foco vuelve a quien abre ese menú.
+    const folded = this.returnFocus?.closest('details:not([open])')?.querySelector<HTMLElement>('summary');
+    const trigger = folded ?? this.returnFocus;
     this.returnFocus = undefined;
     if (trigger) {
       this.cancelFocus();

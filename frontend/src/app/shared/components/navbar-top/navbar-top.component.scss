@@ -26,7 +26,7 @@
 }
 
 .brand-word {
-  font: 600 0.9375rem var(--font-heading);
+  font: 600 1.125rem var(--font-heading);
   letter-spacing: -0.01em;
 }
 
@@ -34,9 +34,9 @@
   margin-left: 6px;
   padding: 2px 8px;
   border-radius: var(--radius-full);
-  background: var(--color-bg-dark);
-  color: var(--color-text-light);
-  font-size: 0.75rem;
+  background: var(--color-highlight);
+  color: var(--color-ink);
+  font-size: .9375rem;
   font-weight: 700;
 }
 
@@ -56,12 +56,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 34px;
+  height: 34px;
   border-radius: var(--radius-full);
-  background: var(--color-primary);
+  background: var(--color-ink);
   color: #fff;
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 700;
 }
 

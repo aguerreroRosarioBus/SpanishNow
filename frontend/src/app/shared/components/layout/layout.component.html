@@ -22,8 +22,10 @@
     }
 
     <main class="main-content" id="contenido" tabindex="-1" [class.is-board]="isLiveRoom()">
-      <div class="content-wrapper" [class.is-wide]="isWorkspace()" [class.is-board]="isLiveRoom()" [class.is-bare]="isAuthPage()">
-        <router-outlet></router-outlet>
+      <div class="content-wrapper" [class.is-wide]="isWorkspace()" [class.is-board]="isLiveRoom()" [class.is-bare]="isAuthPage()"
+           [appSettle]="activation()" [settleHold]="!activation() && showSidebar()">
+        <app-skeleton class="settle-skeleton" />
+        <router-outlet (activate)="activated()"></router-outlet>
       </div>
 
       @if (showFooter()) {
@@ -33,14 +35,15 @@
               <img src="logo-mark.svg" alt="" width="24" height="23">
               <span>SpanishNow</span>
             </a>
+            <small class="footer-copy">© {{ year }} SpanishNow</small>
             <nav class="footer-links" [attr.aria-label]="'nav.siteLinks' | t">
               <a routerLink="/about">{{ 'nav.about' | t }}</a>
               <a routerLink="/contact">{{ 'nav.contact' | t }}</a>
               <a routerLink="/legal/terms">{{ 'legal.doc.terms' | t }}</a>
               <a routerLink="/legal/privacy">{{ 'legal.doc.privacy' | t }}</a>
               <a routerLink="/legal/refunds">{{ 'legal.doc.refunds' | t }}</a>
+              <a class="footer-withdrawal" routerLink="/legal/withdrawal">{{ 'legal.withdrawal.link' | t }}</a>
             </nav>
-            <small class="footer-copy">© {{ year }} SpanishNow</small>
           </div>
         </footer>
       }

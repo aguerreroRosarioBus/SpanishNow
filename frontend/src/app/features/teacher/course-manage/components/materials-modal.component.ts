@@ -1,3 +1,4 @@
+import { ModalFocusDirective } from '../../../../shared/directives/modal-focus.directive';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Material, Unit } from '../../../../core/models/course.model';
@@ -19,7 +20,7 @@ interface Destination { value: string; label: string; group: string; }
 @Component({
   selector: 'app-materials-modal',
   standalone: true,
-  imports: [FormsModule, IconComponent, TranslatePipe],
+  imports: [ModalFocusDirective, FormsModule, IconComponent, TranslatePipe],
   templateUrl: './materials-modal.component.html'
 })
 export class MaterialsModalComponent implements OnInit {

@@ -2,7 +2,7 @@ import { expect, Page, test } from '@playwright/test';
 import { login } from '../helpers/auth';
 import { student } from '../helpers/accounts';
 import { correctAnswersByQuestion } from '../helpers/api';
-import { closeTutorialIfOpen, COURSE_TITLE, moveBlock, openComposer, phaseSelectValues, publish, STORY_MARIA, tutorialDialog } from '../helpers/composer';
+import { closeTutorialIfOpen, COURSE_TITLE, expandBlock, moveBlock, openComposer, phaseSelectValues, publish, STORY_MARIA, tutorialDialog } from '../helpers/composer';
 
 /**
  * Criterio de aceptación TPRS: editar -> publicar -> consumir -> equivocarse -> reintentar -> salir -> volver -> completar
@@ -10,6 +10,8 @@ import { closeTutorialIfOpen, COURSE_TITLE, moveBlock, openComposer, phaseSelect
  */
 test.describe.serial('Flujo TPRS completo', () => {
   const TOOLTIP_TEXT = 'Tooltip creado por E2E';
+  /** El curso en marcha encabeza el inicio; los demás van en tarjetas. */
+  const courseEntry = (page: Page) => page.locator('.hero, app-course-card').filter({ hasText: COURSE_TITLE }).first();
   let tooltipWord = '';
   let publishedRevision = 0;
   let correct: Record<string, string> = {};
@@ -26,6 +28,7 @@ test.describe.serial('Flujo TPRS completo', () => {
     // Tutorial: se abre la primera vez, se cierra y se reabre desde el enlace.
     await expect(tutorialDialog(page)).toBeVisible();
     await closeTutorialIfOpen(page);
+    await dialog.locator('.composer-help > summary').click();
     await dialog.getByRole('link', { name: '¿Cómo funciona esta plantilla?' }).click();
     await expect(tutorialDialog(page)).toBeVisible();
     await closeTutorialIfOpen(page);
@@ -41,7 +44,8 @@ test.describe.serial('Flujo TPRS completo', () => {
 
     // Tooltip en el primer keyframe: se selecciona la primera palabra del texto guardado.
     const keyframe = dialog.locator('section[data-phase="during"] article.block-card').filter({ has: page.locator('textarea') }).first();
-    await keyframe.locator('summary').click();
+    await expandBlock(keyframe);
+    await keyframe.locator('.kf-tooltips > summary').click();
     const picker = keyframe.locator('textarea.kf-select');
     const frameText = await picker.inputValue();
     tooltipWord = /^\S+/.exec(frameText.trim())![0];
@@ -73,7 +77,7 @@ test.describe.serial('Flujo TPRS completo', () => {
   test('2. Alumno: expresiones, keyframes, tooltip con teclado, error, reintento, salir/volver, completar y reencuentro', async ({ page, request }) => {
     correct = await correctAnswersByQuestion(request, 1);
     await login(page, student, /student\/dashboard/);
-    await page.locator('app-course-card', { hasText: COURSE_TITLE }).getByRole('link', { name: 'Continuar' }).click();
+    await courseEntry(page).getByRole('link', { name: /^(Comenzar curso|Continuar)$/ }).click();
     await expect(page).toHaveURL(/student\/course\/\d+\/play/);
 
     // Courses now begin with a video welcome; use the lesson deep link so reload keeps the TPRS story under test.
@@ -95,7 +99,7 @@ test.describe.serial('Flujo TPRS completo', () => {
     let tooltipChecked = false, wrongTried = false, reloaded = false;
 
     for (let i = 0; i < total; i++) {
-      const isQuestion = await page.getByRole('button', { name: 'Comprobar respuesta' }).isVisible();
+      const isQuestion = await page.getByRole('heading', { name: 'Pregunta de comprensión' }).isVisible();
       const isKeyframe = await page.getByRole('heading', { name: 'Fragmento de la historia' }).isVisible();
       const isFullStory = await page.getByRole('heading', { name: 'Historia completa' }).isVisible();
 
@@ -121,20 +125,20 @@ test.describe.serial('Flujo TPRS completo', () => {
         expect(answer, `respuesta correcta conocida para «${text}»`).toBeTruthy();
         const options = page.locator('app-lesson-block .options button');
         if (!wrongTried) {
-          // Equivocarse: contexto + Reintentar.
+          // Equivocarse: aviso con el fragmento donde está la respuesta.
           const optionTexts = (await options.allInnerTexts()).map(t => t.trim());
           const wrong = optionTexts.find(t => t !== answer)!;
           await options.filter({ hasText: new RegExp(`^\\s*${wrong}\\s*$`) }).click();
-          await page.getByRole('button', { name: 'Comprobar respuesta' }).click();
+          await page.getByRole('button', { name: 'Comprobar', exact: true }).click();
           const feedback = page.getByRole('status').filter({ hasText: 'Vuelve a intentarlo' });
           await expect(feedback).toBeVisible();
           await expect(feedback.locator('blockquote')).not.toBeEmpty();
-          await feedback.getByRole('button', { name: 'Reintentar' }).click();
-          await expect(feedback).toBeHidden();
           wrongTried = true;
         }
+        // Se reintenta eligiendo otra opción: el aviso anterior desaparece.
         await options.filter({ hasText: new RegExp(`^\\s*${answer}\\s*$`) }).click();
-        await page.getByRole('button', { name: 'Comprobar respuesta' }).click();
+        await expect(page.getByRole('status').filter({ hasText: 'Vuelve a intentarlo' })).toHaveCount(0);
+        await page.getByRole('button', { name: 'Comprobar', exact: true }).click();
         await expect(page.getByRole('status').filter({ hasText: '¡Correcto!' })).toBeVisible();
       } else if (!isKeyframe) {
         expressions.push((await stepText(page).innerText()).trim());
@@ -163,12 +167,13 @@ test.describe.serial('Flujo TPRS completo', () => {
     await expect(page.getByRole('heading', { name: 'Historia completa' })).toBeVisible();
     await expect(next).not.toHaveAttribute('aria-disabled', 'true');
     await expect(sidebarItem(page, STORY_MARIA).getByLabel('Completada')).toBeVisible();
-    const nextArrow = page.getByRole('button', { name: 'Siguiente historia' });
-    await expect(nextArrow).toBeEnabled();
+    // Queda una práctica opcional: saltarla lleva a la historia siguiente.
+    const nextStory = page.getByRole('button', { name: 'Saltar práctica' });
+    await expect(nextStory).toBeEnabled();
 
     // Reencuentro: «Me llamo» reaparece como repaso en la historia siguiente.
     const lessonResponse = page.waitForResponse(r => /\/lesson-plans\/story\/\d+$/.test(r.url()) && r.request().method() === 'GET');
-    await nextArrow.click();
+    await nextStory.click();
     const lesson = await (await lessonResponse).json();
     await expect(page.getByRole('heading', { level: 1, name: 'El Primer Día de Clase' })).toBeVisible();
     const revisit = lesson.blocks.find((b: any) => b.type === 'expression' && b.vocabularyRole === 'revisit' && b.active && b.phase !== 'later');
@@ -215,7 +220,7 @@ test.describe.serial('Flujo TPRS completo', () => {
     await expect(course).toContainText(/Historias completadas\s*1\/\d+/);
 
     await page.goto('/student/dashboard');
-    await page.locator('app-course-card', { hasText: COURSE_TITLE }).getByRole('button', { name: 'Más acciones del curso' }).click();
+    await courseEntry(page).getByRole('button', { name: 'Más acciones del curso' }).click();
     await page.getByRole('menuitem', { name: 'Reiniciar progreso' }).click();
     await page.getByRole('button', { name: 'Reiniciar', exact: true }).click();
     await expect(page.getByText('Progreso del curso reiniciado exitosamente')).toBeVisible();

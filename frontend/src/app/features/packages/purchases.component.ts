@@ -19,10 +19,10 @@ import { formatPackageValidity } from './package-validity';
 import { isClosedPurchase, purchaseStatusKey, purchaseTone, refundKind } from './purchase-state';
 import { toastFrom } from '../../core/services/toast.service';
 @Component({selector:'app-class-purchases',standalone:true,imports:[IconComponent, EmptyStateComponent, LoadErrorComponent, FormsModule,RouterLink,TranslatePipe,RefundRequestComponent,PackageOrientationComponent],styleUrl:'./purchases.component.scss',template:`
-<div class="page-container"><h1>{{ 'packages.purchase.title' | t }}</h1>
+<div class="page-container"><h1>{{ (teacher ? 'packages.purchase.navTeacher' : 'packages.purchase.navStudent') | t }}</h1>
 @if(teacher){<app-package-orientation section="purchases" />}
 @if(error()&&items().length){<div class="toolbar"><button type="button" class="btn btn-secondary btn-sm toolbar-end" [disabled]="busy()" (click)="read()"><app-icon name="rotate-ccw" [size]="14" />{{'packages.purchase.retry'|t}}</button></div>}
-@if(busy()){<p role="status">{{ 'packages.loading' | t }}</p>}
+@if(busy()){<p role="status" class="loading-text">{{ 'packages.loading' | t }}</p>}
 @if(!id && items().length){<div class="purchase-filters" role="search">
 <label for="purchaseSearch">{{(teacher?'refine.searchPurchases':'refine.searchPackages')|t}}<input id="purchaseSearch" type="search" class="form-control" [ngModel]="search()" (ngModelChange)="search.set($event)"></label>
 <label for="purchaseStatus">{{'student.status'|t}}<select id="purchaseStatus" class="form-select" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)"><option value="all">{{'refine.all'|t}}</option><option value="available">{{'refine.available'|t}}</option>@for(s of purchaseStatuses;track s){<option [value]="s">{{('packages.purchase.status.'+s)|t}}</option>}</select></label>
@@ -121,8 +121,8 @@ export class PurchasesComponent implements OnInit{
   others(p:ClassPurchase){return this.extras.filter(b=>p.balance[b]>0).map(b=>this.i18n.t('packages.balance.'+b)+' '+p.balance[b]).join(' · ');}
   /** Instante del vencimiento: fecha compacta y, aparte, hora exacta con zona IANA y desplazamiento (TZ-07). */
   expiry(p:ClassPurchase){try{return presentInstant(p.expiresAt,this.fmt.timeZone(),this.i18n.locale());}catch{return null;}}
-  /** La vigencia son horas reales transcurridas (TZ-16); los días son solo una ayuda cuando son múltiplo exacto de 24 h. */
-  conditions(p:ClassPurchase){const hours=p.snapshot.validityHours;const base={sessions:p.snapshot.sessionsCount,minutes:p.minutesPerSession,seats:p.seatsCovered,hours};return hours%24===0&&hours>0?this.i18n.t('packages.purchase.conditionsDays',{...base,days:hours/24}):this.i18n.t('packages.purchase.conditions',base);}
+  /** El vencimiento exacto (instante y zona) se muestra aparte; acá el plazo va en días cuando es múltiplo exacto de 24 h (TZ-16). */
+  conditions(p:ClassPurchase){return this.i18n.t('packages.purchase.conditions',{count:p.snapshot.sessionsCount,minutes:p.minutesPerSession,seats:p.seatsCovered,period:formatPackageValidity(this.i18n,p.snapshot.validityHours)});}
   renewSuggested(p:ClassPurchase){return p.balance.available<=1||this.untilExpiry(p)<=168;}
   /** Una acción principal por tarjeta: agendar mientras haya saldo; si no, renovar (docente) o hablar con la docente (alumna). */
   primary(p:ClassPurchase):'schedule'|'other'{return p.status==='active'&&p.balance.available>0?'schedule':'other';}

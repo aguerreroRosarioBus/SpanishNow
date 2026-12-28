@@ -22,7 +22,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     :host { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--spacing-sm) var(--spacing-md); margin-bottom: var(--spacing-md); }
     .section-header__main { min-width: 0; flex: 1 1 16rem; }
     .section-header__title { margin: 0; font-size: 1.125rem; }
-    .section-header__desc { margin: var(--spacing-xs) 0 0; font-size: .875rem; color: var(--color-text-light); }
+    .section-header__desc { margin: var(--spacing-xs) 0 0; font-size: .9375rem; color: var(--color-text-light); }
     .section-header__actions:empty { display: none; }
     .section-header__actions { display: flex; flex-wrap: wrap; gap: var(--spacing-sm); }
   `]

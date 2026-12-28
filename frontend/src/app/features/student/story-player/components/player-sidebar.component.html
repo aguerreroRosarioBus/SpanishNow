@@ -9,7 +9,7 @@
       </div>
       <div class="progress" role="progressbar" [attr.aria-label]="'player.progress' | t"
            [attr.aria-valuenow]="progressPercent()" aria-valuemin="0" aria-valuemax="100">
-        <div class="progress-bar" [style.width.%]="progressPercent()"></div>
+        <div class="progress-bar" [class.is-complete]="progressPercent() === 100" [style.width.%]="progressPercent()"></div>
       </div>
     </div>
   </div>

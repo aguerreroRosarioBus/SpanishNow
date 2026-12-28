@@ -20,7 +20,7 @@ import { TimeInterval, presentSessionTime } from '../../core/time/class-time';
       }
     </div>
   }`,
-  styles: [`:host{display:block}.when p{margin:0;overflow-wrap:anywhere}.when-main{font:600 1.125rem/1.3 var(--font-heading);color:var(--color-text)}.when-zone{font-size:.8125rem;color:var(--color-text-light)}.when-teacher{margin-top:var(--spacing-sm)!important;font-size:.875rem}.when-label{display:block;font-size:.75rem;font-weight:700;color:var(--color-text-light)}.when-teacher .when-zone{display:block}`]
+  styles: [`:host{display:block}.when p{margin:0;overflow-wrap:anywhere}.when-main{font:600 1.125rem/1.3 var(--font-heading);color:var(--color-text)}.when-zone{font-size:.9375rem;color:var(--color-text-light)}.when-teacher{margin-top:var(--spacing-sm)!important;font-size:.9375rem}.when-label{display:block;font-size:.875rem;font-weight:700;color:var(--color-text-light)}.when-teacher .when-zone{display:block}`]
 })
 export class SessionTimeComponent {
   interval = input.required<TimeInterval>();

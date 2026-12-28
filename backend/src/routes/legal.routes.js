@@ -3,6 +3,8 @@ const { Op } = require('sequelize');
 const { authMiddleware, requirePermission } = require('../middlewares/auth.middleware');
 const LegalDocument = require('../models/LegalDocument');
 const legal = require('../services/legalDocuments');
+const withdrawals = require('../services/withdrawals');
+const { sendRateLimited } = require('../services/rateLimit');
 const router = express.Router();
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
 
@@ -25,6 +27,13 @@ router.get('/public/legal/:documentKey', wrap(async (req, res) => {
   } else doc = await legal.current(req.params.documentKey);
   if (!doc) throw legal.fail(404, 'not_found');
   res.set('Cache-Control', 'no-store').json(legal.present(doc, locale));
+}));
+// Botón de arrepentimiento: público a propósito, no puede exigir una cuenta.
+router.post('/public/withdrawals', wrap(async (req, res) => {
+  try {
+    const { email, detail, locale } = req.body || {};
+    res.status(201).json(await withdrawals.create({ email, detail, locale }, req.ip));
+  } catch (error) { if (!sendRateLimited(res, error)) throw error; }
 }));
 router.get('/admin/legal-documents', authMiddleware, requirePermission('legal.manage'), wrap(async (req, res) => {
   const docs = await LegalDocument.findAll({ order: [['id', 'DESC']], limit: 200 });

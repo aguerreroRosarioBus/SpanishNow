@@ -30,7 +30,7 @@ import { LessonNavigationStore } from '../lesson-navigation.store';
   styles: [`
     :host { display: block; }
     .locked-card { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 40px 28px; text-align: center; background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius-lg); }
-    .locked-card__icon { display: inline-flex; padding: 14px; color: var(--color-primary-hover); background: var(--color-primary-soft); border-radius: var(--radius-full); }
+    .locked-card__icon { display: inline-flex; padding: 14px; color: var(--color-ink); background: var(--color-highlight); border-radius: var(--radius-full); }
     .locked-card__title { margin: 0; font: 600 1.5rem/1.25 var(--font-heading); overflow-wrap: anywhere; }
     .locked-card__when { margin: 0; font: 600 1.125rem/1.3 var(--font-heading); color: var(--color-primary-hover); }
     .locked-card__hint { margin: 0; max-width: 460px; color: var(--color-text-light); }

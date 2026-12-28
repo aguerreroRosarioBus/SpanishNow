@@ -33,12 +33,12 @@
 </div>
 
 <!-- Modal para crear curso -->
-<div *ngIf="showCreateModal()" class="modal d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+<div *ngIf="showCreateModal()" class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="createCourseTitle" appModalFocus (modalDismiss)="closeCreateModal()" style="background-color: rgba(0,0,0,0.5);">
   <div class="modal-dialog modal-dialog-centered modal-lg">
     <div class="modal-content">
       <!-- Header -->
       <div class="modal-header">
-        <h5 class="modal-title">{{ 'teacherDashboard.createTitle' | t }}</h5>
+        <h5 class="modal-title" id="createCourseTitle">{{ 'teacherDashboard.createTitle' | t }}</h5>
         <button type="button" class="btn-close" (click)="closeCreateModal()" [attr.aria-label]="'teacherDashboard.close' | t"></button>
       </div>
 
@@ -139,12 +139,12 @@
 </div>
 
 <!-- Modal para editar curso -->
-<div *ngIf="showEditModal()" class="modal d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+<div *ngIf="showEditModal()" class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="editCourseTitle" appModalFocus (modalDismiss)="closeEditModal()" style="background-color: rgba(0,0,0,0.5);">
   <div class="modal-dialog modal-dialog-centered modal-lg">
     <div class="modal-content">
       <!-- Header -->
       <div class="modal-header">
-        <h5 class="modal-title">{{ 'teacherDashboard.editTitle' | t }}</h5>
+        <h5 class="modal-title" id="editCourseTitle">{{ 'teacherDashboard.editTitle' | t }}</h5>
         <button type="button" class="btn-close" (click)="closeEditModal()" [attr.aria-label]="'teacherDashboard.close' | t"></button>
       </div>
 

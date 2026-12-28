@@ -67,18 +67,21 @@
   gap: 8px;
   font-family: var(--font-heading);
   font-weight: 600;
-  font-size: 0.875rem;
+  font-size: .9375rem;
   color: var(--color-text);
   text-decoration: none;
 }
 
 .footer-links {
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  flex-basis: 100%;
+  gap: 8px 16px;
 
   a {
     color: var(--color-text-light);
-    font-size: 0.8125rem;
+    font-size: .9375rem;
     font-weight: 600;
     text-decoration: none;
 
@@ -87,6 +90,14 @@
       text-decoration: underline;
     }
   }
+}
+
+/* La norma pide que se vea a simple vista: con borde, no como un enlace más. */
+.footer-links .footer-withdrawal {
+  padding: 4px 12px;
+  border: 1px solid var(--color-text-light);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
 }
 
 .footer-copy {
@@ -155,7 +166,7 @@
   padding: 6px 16px;
   background: var(--color-text);
   color: #fff;
-  font-size: 0.875rem;
+  font-size: .9375rem;
   text-align: center;
 }
 

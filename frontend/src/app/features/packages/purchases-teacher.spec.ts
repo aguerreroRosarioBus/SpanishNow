@@ -55,9 +55,9 @@ describe('Saldo de clases: jerarquía de la tarjeta (#71)',()=>{
   });
   it('la vigencia conserva las horas reales y agrega los días solo como ayuda',()=>{
     const text=render(snap,{purchase:{expiresAt:expiry,balance}});
-    expect(text).toContain('4 clases × 50 min · plazas: 1 · vigencia: 2160 horas transcurridas desde el pago (equivale a 90 días de 24 h)');
+    expect(text).toContain('4 clases × 50 min · plazas: 1 · vigencia: 90 días desde el pago');
     const odd=render({...snap,validityHours:100},{purchase:{expiresAt:expiry,balance}});
-    expect(odd).toContain('vigencia: 100 horas transcurridas desde el pago');expect(odd).not.toContain('equivale');
+    expect(odd).toContain('vigencia: 100 horas desde el pago');expect(odd).not.toContain('días');
   });
   it('una sola acción principal por tarjeta y «Actualizar estado» ya no está suelto',()=>{
     render(snap,{purchase:{expiresAt:expiry,balance}});
@@ -80,8 +80,8 @@ describe('Saldo de clases: jerarquía de la tarjeta (#71)',()=>{
     expect(last.textContent).toContain('Reintentar');
   });
   it('las claves nuevas existen en es y en',()=>{
-    const keys=Object.keys(PACKAGE_MESSAGES.es).filter(k=>/^packages\.purchase\.(expires|expiredOn|expiryExact|availableOf|conditions|conditionsDays|retry|scheduleStudent|scheduleTeacher|actionFor)$/.test(k));
-    expect(keys.length).toBe(10);
+    const keys=Object.keys(PACKAGE_MESSAGES.es).filter(k=>/^packages\.purchase\.(expires|expiredOn|expiryExact|availableOf|conditions|retry|scheduleStudent|scheduleTeacher|actionFor)$/.test(k));
+    expect(keys.length).toBe(9);
     for(const k of keys)expect(PACKAGE_MESSAGES.en[k]).toBeDefined();
   });
 });

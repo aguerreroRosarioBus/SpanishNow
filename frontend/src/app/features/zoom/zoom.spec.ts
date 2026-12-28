@@ -66,8 +66,14 @@ describe('W08 UI propia', () => {
   });
   it('confirma el pendiente con sesión y conserva el rechazo de otra cuenta', () => {
     const complete = vi.fn(() => throwError(() => ({ error: { code: 'forbidden' } })));
-    const f = setupCard({ complete }, { zoom: 'confirm', token: 'pendiente' });
-    expect(complete).toHaveBeenCalledWith('pendiente'); expect(f.componentInstance.status()).toBeNull();
+    const own = { ...account, status: 'disconnected', accountEmail: null, capabilities: null };
+    const f = setupCard({ complete, status: () => of(own) }, { zoom: 'confirm', token: 'pendiente' });
+    expect(complete).toHaveBeenCalledWith('pendiente');
+    // No adopta la cuenta ajena: muestra el estado propio (sin conectar) y mantiene el aviso.
+    f.detectChanges();
+    expect(f.componentInstance.status()).toEqual(own);
+    expect(f.nativeElement.querySelector('[data-testid=zoom-status]')).toBeTruthy();
+    expect(f.componentInstance.busy()).toBe(false);
     expect(toastText()).toBe('Error seguro');
   });
   it('cancelación OAuth muestra código traducible sin completar ningún grant', () => {

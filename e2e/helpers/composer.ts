@@ -45,8 +45,16 @@ export async function moveBlock(dialog: Locator, phase: string, index: number, d
   await expect(dialog.getByRole('alert')).toHaveCount(0);
 }
 
+/** Solo un bloque está abierto a la vez: abre el pedido si estaba plegado. */
+export async function expandBlock(card: Locator): Promise<Locator> {
+  const toggle = card.locator('.block-toggle');
+  if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  return card;
+}
+
 export async function publish(dialog: Locator): Promise<number> {
-  await dialog.getByRole('button', { name: 'Publicar revisión' }).click();
+  await dialog.getByRole('button', { name: 'Publicar', exact: true }).click();
   const notice = dialog.getByRole('status').filter({ hasText: /Revisión \d+ publicada/ });
   await expect(notice).toBeVisible();
   return Number(/Revisión (\d+) publicada/.exec(await notice.innerText())![1]);

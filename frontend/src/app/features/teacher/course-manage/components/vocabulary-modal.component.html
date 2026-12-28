@@ -36,13 +36,13 @@
               <label class="form-label">{{ 'teacherManage.vocab.example' | t }}</label>
               <input type="text" class="form-control" formControlName="example" placeholder="La casa es grande">
             </div>
-            <div class="col-md-6">
+            <div class="col-12">
               <label class="form-label">{{ 'teacherManage.vocab.audio' | t }}</label>
               <app-audio-input #audio name="vocabAudio" layout="stacked" uploadHint="teacherManage.vocab.audioHint"
                 recordedFileName="vocab-audio.webm"
                 startedMessage="teacherManage.audio.startedGeneric" stoppedMessage="teacherManage.audio.stoppedGeneric" />
             </div>
-            <div class="col-md-6">
+            <div class="col-12">
               <label class="form-label">{{ 'teacherManage.vocab.image' | t }}</label>
               <input type="file" class="form-control" [accept]="imageAccept" (change)="onImageSelected($event)">
               <app-image-search [initialQuery]="form.controls.word.value || ''" [disabled]="isSubmitting()" (imageSelected)="selectImage($event)" />
@@ -76,15 +76,16 @@
             <div class="d-flex justify-content-between align-items-start">
               <div class="flex-grow-1">
                 <strong>{{ vocab.word }}</strong> · {{ vocab.translation }}
-                <span *ngIf="vocab.partOfSpeech" class="badge bg-secondary ms-2">{{ vocab.partOfSpeech }}</span>
+                <span *ngIf="vocab.partOfSpeech" class="badge-level ms-2">{{ 'teacherManage.vocab.' + vocab.partOfSpeech | t }}</span>
                 <br>
                 <small class="text-muted" *ngIf="vocab.example">{{ 'teacherManage.vocab.examplePrefix' | t:{ text: vocab.example } }}</small>
                 <br>
                 <small class="text-success d-inline-flex align-items-center gap-1" *ngIf="vocab.audioUrl"><app-icon name="volume" [size]="14" />{{ 'teacherManage.vocab.hasAudio' | t }}</small>
-                <small class="text-info ms-2 d-inline-flex align-items-center gap-1" *ngIf="vocab.imageUrl"><app-icon name="image" [size]="14" />{{ 'teacherManage.vocab.hasImage' | t }}</small>
+                <small class="text-muted ms-2 d-inline-flex align-items-center gap-1" *ngIf="vocab.imageUrl"><app-icon name="image" [size]="14" />{{ 'teacherManage.vocab.hasImage' | t }}</small>
               </div>
               <button
-                class="btn btn-sm btn-outline-danger"
+                type="button"
+                class="btn btn-sm btn-ghost text-danger"
                 (click)="remove(vocab.id)"
               >
                 {{ 'teacherManage.common.delete' | t }}

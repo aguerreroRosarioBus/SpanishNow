@@ -52,10 +52,18 @@ const fallbackZones = [
   'Australia/Sydney',
   'Pacific/Auckland',
 ];
+/** Nombres actuales que el navegador todavía lista con el anterior: solo ayudan a encontrar la zona. */
+const alsoKnownAs: Record<string, string> = {
+  'Asia/Calcutta': 'Asia/Kolkata',
+  'Asia/Katmandu': 'Asia/Kathmandu',
+  'Asia/Rangoon': 'Asia/Yangon',
+  'Asia/Saigon': 'Asia/Ho_Chi_Minh',
+  'Europe/Kiev': 'Europe/Kyiv',
+};
 export function matchingZones(zones: string[], query: string): string[] {
   const words = normalize(query).trim().split(/\s+/);
   return zones
-    .filter((zone) => words.every((word) => normalize(`${zone} ${zoneLabel(zone)}`).includes(word)))
+    .filter((zone) => words.every((word) => normalize(`${zone} ${zoneLabel(zone)} ${alsoKnownAs[zone] ?? ''}`).includes(word)))
     .slice(0, 40);
 }
 
@@ -125,7 +133,7 @@ export function matchingZones(zones: string[], query: string): string[] {
     .form-label {
       display: block;
       line-height: 18px;
-      font-size: 0.8125rem;
+      font-size: .9375rem;
       font-weight: 600;
       margin: 0 0 6px;
     }
@@ -145,28 +153,28 @@ export function matchingZones(zones: string[], query: string): string[] {
       padding-left: 40px;
       height: var(--control-height, 48px);
       min-height: var(--control-height, 48px);
-      font-size: 0.875rem;
+      font-size: .9375rem;
     }
     .zone-help {
       margin: 6px 0 0;
-      font-size: 0.75rem;
+      font-size: .875rem;
       color: var(--color-text-light);
     }
     .zone-result {
       display: flex;
       gap: 24px;
       justify-content: space-between;
-      font-size: 0.875rem;
+      font-size: .9375rem;
     }
     .zone-option { width: 100%; min-width: 0; }
     .zone-result span {
       color: var(--color-text-light);
-      font-size: 0.8125rem;
+      font-size: .9375rem;
     }
     .zone-iana {
       display: block;
       color: var(--color-text-light);
-      font-size: 0.75rem;
+      font-size: .875rem;
     }
   `,
 })

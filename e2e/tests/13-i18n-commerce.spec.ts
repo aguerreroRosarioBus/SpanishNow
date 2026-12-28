@@ -21,10 +21,11 @@ for (const area of ['sales', 'orders']) {
       await page.locator('app-language-selector select').selectOption('en');
       await expect(page.getByRole('heading', {name: 'Sales', exact: true})).toBeVisible();
       await expect(page.locator('.kpi__value').first()).toContainText('90.15');
-      await expect(page.locator('.chart__tick').filter({hasText: 'Jan 26'})).toBeVisible();
+      await expect(page.locator('.chart__month').filter({hasText: 'Jan 2026'})).toBeVisible();
       await expect(page.getByRole('button', {name: '12 months', exact: true})).toHaveAttribute('aria-pressed','true');
     } else {
       await page.locator('#orderQuery').fill('Borrador filtro');
+      await page.getByRole('button', {name: 'Detalles — José original'}).click();
       await page.getByRole('button', {name: 'Marcar como reembolsada la orden de José original'}).click();
       await page.locator('#revokeAccess').uncheck();
       await page.locator('app-language-selector select').selectOption('en');

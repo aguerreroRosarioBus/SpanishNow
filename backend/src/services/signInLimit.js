@@ -21,17 +21,20 @@ const forgotPassword = (email, ip) => [
   { bucketKey: `signin:forgot-ip:${digest(ip)}`, windowMs: 60 * MINUTE, limit: number('PASSWORD_EMAILS_PER_IP_HOUR', 50), scope: 'password_email' }
 ];
 
-/** Cuenta el intento en cada límite o lanza RateLimitError. El que se rechaza no suma. */
+/**
+ * Cuenta el intento en cada límite o lanza RateLimitError. El que se rechaza no suma.
+ * Dos personas que entran en el mismo instante pueden trabarse entre sí en la base: se deshace y se vuelve a intentar.
+ */
 async function take(limits, now = new Date()) {
-  await sequelize.transaction(async transaction => { for (const limit of limits) await rateLimit.hit({ ...limit, now }, { transaction }); });
+  await rateLimit.withDeadlockRetry(() => sequelize.transaction(async transaction => { for (const limit of limits) await rateLimit.hit({ ...limit, now }, { transaction }); }), 6);
   return now;
 }
 
 /** La contraseña era correcta: empieza de cero para esa persona y no gasta el tope de la conexión compartida. */
 async function giveBack(limits, takenAt) {
   for (const { bucketKey, windowMs, restart } of limits) {
-    await sequelize.query(`UPDATE rate_limit_buckets SET hits = ${restart ? '0' : 'GREATEST(hits - 1, 0)'} WHERE bucketKey = ? AND windowStart = ?`,
-      { replacements: [bucketKey, rateLimit.utc(rateLimit.windowStartOf(takenAt, windowMs))], type: QueryTypes.UPDATE });
+    await rateLimit.withDeadlockRetry(() => sequelize.query(`UPDATE rate_limit_buckets SET hits = ${restart ? '0' : 'GREATEST(hits - 1, 0)'} WHERE bucketKey = ? AND windowStart = ?`,
+      { replacements: [bucketKey, rateLimit.utc(rateLimit.windowStartOf(takenAt, windowMs))], type: QueryTypes.UPDATE }), 6);
   }
 }
 

@@ -7,7 +7,7 @@
       <p class="page-summary">{{ 'packages.ui.sendHint' | t }}</p>
     </div>
   </header>
-  @if (busy() && !loaded()) { <p role="status">{{ 'packages.loading' | t }}</p> }
+  @if (busy() && !loaded()) { <p role="status" class="loading-text">{{ 'packages.loading' | t }}</p> }
   @if (loaded()) {
     <section class="recipient-strip" aria-labelledby="recipientTitle">
       <span class="recipient-avatar"><app-icon name="user" [size]="20" /></span>
@@ -54,7 +54,7 @@
           }
           <section class="preview-section"><h3>{{ 'packages.ui.agreedConditions' | t }}</h3>
             @if (p.policy?.rules?.refundWindowHours; as hours) {
-              <p>{{ (p.policy?.rules?.refundMode==='full_unused_then_review' ? 'packages.refund.policy' : 'packages.refund.legacy') | t:{hours} }}</p>
+              <p>{{ (p.policy?.rules?.refundMode==='full_unused_then_review' ? 'packages.refund.policy' : 'packages.refund.legacy') | t:{period:validityLabel(hours)} }}</p>
             }
             <p>{{ 'packages.ui.policyOnOffer' | t }}</p>
             @if(cohortId) { <p>{{ 'packages.group.paymentScope' | t:{seats:p.current.seatsCovered} }}</p> }

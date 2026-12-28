@@ -53,4 +53,18 @@ function sendRateLimited(res, error) {
   return true;
 }
 
-module.exports = { hit, prune, windowStartOf, utc, RateLimitError, sendRateLimited };
+// New rate-limit rows inserted at once can deadlock in InnoDB; one side is rolled back whole and simply tries again.
+const isDeadlock = error => Boolean(error && error.parent && ['ER_LOCK_DEADLOCK', 'ER_LOCK_WAIT_TIMEOUT'].includes(error.parent.code));
+async function withDeadlockRetry(work, attempts = 3) {
+  for (let i = 1; ; i += 1) {
+    try {
+      return await work();
+    } catch (error) {
+      if (!isDeadlock(error) || i >= attempts) throw error;
+      // Not all at the same moment again
+      await new Promise(resolve => setTimeout(resolve, Math.random() * 20 * i));
+    }
+  }
+}
+
+module.exports = { hit, prune, windowStartOf, utc, RateLimitError, sendRateLimited, withDeadlockRetry };

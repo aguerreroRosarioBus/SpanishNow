@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { closeTutorialIfOpen, openComposer } from '../helpers/composer';
+import { closeTutorialIfOpen, expandBlock, openComposer } from '../helpers/composer';
 
 /** Audio de keyframe con la subida a Cloudinary interceptada: no sale ninguna petición real. */
 test('subir y quitar el audio de un keyframe (backend interceptado)', async ({ page }) => {
@@ -20,6 +20,7 @@ test('subir y quitar el audio de un keyframe (backend interceptado)', async ({ p
   const dialog = await openComposer(page);
   await closeTutorialIfOpen(page);
   const keyframe = dialog.locator('section[data-phase="during"] article.block-card').filter({ has: page.locator('textarea') }).first();
+  await expandBlock(keyframe);
   await expect(keyframe.locator('audio')).toHaveCount(0);
 
   await keyframe.locator('input[type="file"][accept="audio/*"]').setInputFiles({ name: 'test.mp3', mimeType: 'audio/mpeg', buffer: Buffer.from('ID3-fake-audio') });

@@ -8,9 +8,9 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding: 24px 28px 20px;
+  padding: 28px 32px 24px;
   background: var(--color-bg);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-card-border);
   border-radius: var(--radius-lg);
 }
 
@@ -22,13 +22,13 @@
 
 .lesson-head__meta {
   color: var(--color-text-light);
-  font-size: 0.8125rem;
+  font-size: .9375rem;
   font-weight: 600;
 }
 
 .lesson-head__title {
   margin: 0;
-  font: 600 1.5rem/1.25 var(--font-heading);
+  font: 600 1.75rem/1.2 var(--font-heading);
   letter-spacing: -0.015em;
 }
 
@@ -43,7 +43,7 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 8px;
-  font-size: 0.8125rem;
+  font-size: .9375rem;
 }
 
 .steps__current {
@@ -66,11 +66,11 @@
 
 .seg {
   flex: 1;
-  height: 6px;
+  height: 8px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-full);
-  background: var(--color-border);
+  background: var(--color-track);
   cursor: pointer;
 
   &.is-done {
@@ -79,7 +79,7 @@
 
   &.is-current {
     background: var(--color-primary);
-    box-shadow: 0 0 0 2px #fdeee4;
+    box-shadow: 0 0 0 2px var(--color-highlight);
   }
 }
 
@@ -92,7 +92,7 @@
 .lesson-hint {
   margin: 0 0 8px;
   text-align: right;
-  font-size: 0.875rem;
+  font-size: .9375rem;
   color: var(--color-text-light);
 }
 
