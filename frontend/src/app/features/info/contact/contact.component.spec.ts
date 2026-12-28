@@ -8,13 +8,13 @@ describe('C-02: /contact no promete un formulario que no existe', () => {
   afterEach(() => { TestBed.resetTestingModule(); localStorage.clear(); });
 
   for (const locale of ['es', 'en'] as const) {
-    it(`muestra los correos y oculta «enviar un mensaje» (${locale})`, () => {
+    it(`muestra el correo y oculta «enviar un mensaje» (${locale})`, () => {
       TestBed.inject(I18nService).setLocale(locale);
       const fixture = TestBed.createComponent(ContactComponent);
       fixture.detectChanges();
       const el: HTMLElement = fixture.nativeElement;
       expect(el.querySelector('a[href="mailto:contacto@spanishnow.ar"]')).not.toBeNull();
-      expect(el.querySelector('a[href="mailto:soporte@spanishnow.ar"]')).not.toBeNull();
+      expect(el.querySelectorAll('a[href^="mailto:"]').length).toBe(1);
       expect(el.textContent).not.toMatch(/Envíanos un mensaje|Send us a message|próximamente|available soon/);
     });
   }

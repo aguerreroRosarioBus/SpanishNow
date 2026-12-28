@@ -199,7 +199,6 @@ export const ES = {
   'info.method': 'El método TPRS se basa en la adquisición natural del lenguaje a través de la comprensión auditiva y lectora. En lugar de memorizar reglas gramaticales, los estudiantes adquieren el idioma de forma natural, similar a cómo aprendieron su lengua materna.',
   'info.methodBenefit': 'Este enfoque hace que el aprendizaje sea más efectivo, menos estresante y mucho más divertido.',
   'info.contactSummary': '¿Tienes preguntas? Estamos aquí para ayudarte',
-  'info.support': 'Soporte',
   'errors.unexpected': 'Ocurrió un error. Por favor intenta de nuevo.',
   'errors.unauthenticated': 'Inicia sesión para continuar.',
   'errors.invalid_credentials': 'Email o contraseña incorrectos.',

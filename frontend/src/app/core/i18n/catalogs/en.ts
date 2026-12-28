@@ -198,7 +198,6 @@ export const EN = {
   'info.method': 'TPRS builds language acquisition through listening and reading comprehension. Instead of memorizing grammar rules, students acquire the language naturally, in a way similar to learning their first language.',
   'info.methodBenefit': 'This approach makes learning more effective, less stressful and more fun.',
   'info.contactSummary': 'Have questions? We’re here to help',
-  'info.support': 'Support',
   'errors.unexpected': 'Something went wrong. Please try again.',
   'errors.unauthenticated': 'Sign in to continue.',
   'errors.invalid_credentials': 'Incorrect email or password.',
