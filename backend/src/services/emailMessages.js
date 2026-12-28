@@ -70,7 +70,12 @@ const EN = {
   'email.sold.subject': 'New sale: {package}',
   'email.sold.title': 'You sold a class package',
   'email.sold.body': '{buyer} paid for "{package}". The classes are now in their balance and you can propose times.',
-  'email.sold.button': 'See my sales'
+  'email.sold.button': 'See my sales',
+  'email.withdrawal.subject': 'We received your cancellation request: {code}',
+  'email.withdrawal.title': 'We received your request',
+  'email.withdrawal.body': 'You asked to cancel a purchase on SpanishNow. Your code is {code}. Keep it to follow your request.',
+  'email.withdrawal.next': 'We will review your purchase and reply to this email address. The refund is not confirmed yet.',
+  'email.withdrawal.footer': 'If you did not make this request, write to {contact}.'
 };
 const ES = {
   'email.greeting': 'Hola {name},',
@@ -141,7 +146,12 @@ const ES = {
   'email.sold.subject': 'Nueva venta: {package}',
   'email.sold.title': 'Vendiste un paquete de clases',
   'email.sold.body': '{buyer} pagó «{package}». Las clases ya están en su saldo y puedes proponerle horarios.',
-  'email.sold.button': 'Ver mis ventas'
+  'email.sold.button': 'Ver mis ventas',
+  'email.withdrawal.subject': 'Recibimos tu pedido de arrepentimiento: {code}',
+  'email.withdrawal.title': 'Recibimos tu pedido',
+  'email.withdrawal.body': 'Pediste cancelar una compra en SpanishNow. Tu código es {code}. Guárdalo para seguir tu pedido.',
+  'email.withdrawal.next': 'Vamos a revisar tu compra y te responderemos a este correo. La devolución todavía no está confirmada.',
+  'email.withdrawal.footer': 'Si no hiciste este pedido, escribe a {contact}.'
 };
 
 const emailLocale = locale => locale === 'es' ? 'es' : 'en';

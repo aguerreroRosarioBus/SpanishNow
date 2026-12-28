@@ -197,4 +197,28 @@ function packageSold({ teacherName, buyerName, packageName, locale }) {
   });
 }
 
-module.exports = { classSession, packageSold, purchaseConfirmation, invitation, passwordReset, newQuestion, teacherReplied, chatUnread, formatMoney, passwordUrl, courseUrl };
+/** Comprobante de un pedido de arrepentimiento. No repite el texto escrito: cualquiera pudo poner este correo. */
+function withdrawalReceipt({ code, contact, locale }) {
+  const lang = emailLocale(locale);
+  const t = (key, params) => emailText(lang, key, params);
+  return build(t('email.withdrawal.subject', { code }), {
+    lang,
+    title: t('email.withdrawal.title'),
+    paragraphs: [t('email.withdrawal.body', { code }), t('email.withdrawal.next')],
+    footer: t('email.withdrawal.footer', { contact })
+  });
+}
+
+/** Aviso interno del pedido, siempre en español y con la hora de Argentina. */
+function withdrawalNotice({ code, email, detail, createdAt }) {
+  const when = new Intl.DateTimeFormat('es-AR', { dateStyle: 'long', timeStyle: 'short', timeZone: 'America/Argentina/Buenos_Aires' }).format(createdAt);
+  return build(`Pedido de arrepentimiento ${code}`, {
+    lang: 'es',
+    title: 'Alguien quiere cancelar una compra',
+    paragraphs: [`Código: ${code}`, `Correo: ${email}`, `Fecha: ${when} (hora de Argentina)`,
+      'La persona ya recibió su código. Busca su compra con ese correo y respóndele dentro de las 24 horas: al responder este mensaje, le llega a esa dirección.'],
+    quote: detail || undefined
+  });
+}
+
+module.exports = { withdrawalReceipt, withdrawalNotice, classSession, packageSold, purchaseConfirmation, invitation, passwordReset, newQuestion, teacherReplied, chatUnread, formatMoney, passwordUrl, courseUrl };

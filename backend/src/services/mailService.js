@@ -41,9 +41,9 @@ async function logEmail(message) {
   await fs.promises.writeFile(file, JSON.stringify(message, null, 2));
 }
 
-/** Sends { to, subject, text, html }. Rejects when the transport fails: callers decide whether that matters. */
-async function sendMail({ to, subject, text, html }) {
-  const message = { from: sender(), to, subject, text, html };
+/** Sends { to, subject, text, html } and an optional `replyTo`. Rejects when the transport fails: callers decide whether that matters. */
+async function sendMail({ to, subject, text, html, replyTo }) {
+  const message = { from: sender(), to, subject, text, html, ...(replyTo ? { replyTo } : {}) };
   const name = transportName();
   if (name === 'log') return logEmail({ ...message, sentAt: new Date().toISOString() });
   if (name !== 'smtp') throw new Error(`Unknown MAIL_TRANSPORT "${name}" (use log or smtp)`);

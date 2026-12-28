@@ -74,7 +74,10 @@
 
 .footer-links {
   display: flex;
-  gap: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  flex-basis: 100%;
+  gap: 8px 16px;
 
   a {
     color: var(--color-text-light);
@@ -87,6 +90,14 @@
       text-decoration: underline;
     }
   }
+}
+
+/* La norma pide que se vea a simple vista: con borde, no como un enlace más. */
+.footer-links .footer-withdrawal {
+  padding: 4px 12px;
+  border: 1px solid var(--color-text-light);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
 }
 
 .footer-copy {
