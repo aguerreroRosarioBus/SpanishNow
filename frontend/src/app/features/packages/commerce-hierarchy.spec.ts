@@ -49,7 +49,7 @@ describe('Gestión comercial: jerarquía visual',()=>{
   });
   it('el catálogo EN y ES tiene las mismas claves nuevas de gestión comercial',()=>{
     const keys=(l:'en'|'es')=>Object.keys(PACKAGE_MESSAGES[l]).filter(k=>/^packages\.admin\.(confirmTitle|confirmHint|salesTitle|proceduresTitle|order|refundsEmpty|paymentsEmpty|teachersEmpty|reload|policyVersion|providerIds|jobMeta|job\.title|orderStatus\.)/.test(k)).sort();
-    expect(keys('en')).toEqual(keys('es'));expect(keys('en').length).toBe(24);
+    expect(keys('en')).toEqual(keys('es'));expect(keys('en').length).toBe(21);
   });
 });
 

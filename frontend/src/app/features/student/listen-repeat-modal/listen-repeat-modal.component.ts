@@ -10,6 +10,7 @@ import { ToastService } from '../../../core/services/toast.service';
   selector: 'app-listen-repeat-modal',
   standalone: true,
   imports: [TranslatePipe, CommonModule, ListenRepeatComponent, PracticeDialogComponent],
+  styleUrl: '../../../../styles/_practice.scss',
   template: `
     <app-practice-dialog [show]="show" [title]="'activities.repeatModal' | t" [goal]="'activities.repeatGoal' | t" (close)="onClose()">
       @if (storyId) {

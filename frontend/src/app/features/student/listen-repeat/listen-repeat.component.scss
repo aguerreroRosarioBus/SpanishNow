@@ -1,6 +1,6 @@
-// Las piezas comunes (.practice-top, .practice-nav, .practice-done…) están en styles/_practice.scss.
-:host { display: block; }
+@use '../../../../styles/practice'; // piezas comunes de las prácticas
 
+:host { display: block; }
 
 .lr-phrase {
   margin: 0 0 16px;

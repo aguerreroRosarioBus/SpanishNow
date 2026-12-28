@@ -1,6 +1,6 @@
-// Las piezas comunes (.practice-top, .practice-done…) están en styles/_practice.scss.
-:host { display: block; }
+@use '../../../../styles/practice'; // piezas comunes de las prácticas
 
+:host { display: block; }
 
 .mt-meta {
   display: flex;
