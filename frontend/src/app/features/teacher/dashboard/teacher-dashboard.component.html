@@ -2,7 +2,7 @@
   <div class="page-header">
     <div class="page-header__main">
       <h1 class="page-title">{{ 'teacherDashboard.title' | t }}</h1>
-      <p class="page-summary">{{ 'teacherDashboard.courseCount' | t:{ count: courses().length } }}</p>
+      @if (!loadFailed()) { <p class="page-summary">{{ 'teacherDashboard.courseCount' | t:{ count: courses().length } }}</p> }
     </div>
     <div class="page-actions">
       <button type="button" class="btn btn-primary" (click)="openCreateModal()">

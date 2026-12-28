@@ -2,6 +2,11 @@
   max-width: 960px;
 }
 
+app-hotmart-api-panel {
+  display: block;
+  margin-top: var(--spacing-md);
+}
+
 .commerce-actions,
 .commerce-copy {
   display: flex;
@@ -13,11 +18,11 @@
 .commerce-guide {
   display: grid;
   justify-items: start;
-  gap: var(--spacing-sm);
+  gap: 12px;
   overflow-wrap: anywhere;
 
   h2 { margin: 0; font-size: clamp(1.25rem, 4vw, 1.65rem); }
-  p, ul, .form-label { margin: 0; }
+  p, ul, ol, .form-label { margin: 0; }
   form, .commerce-copy, app-hotmart-guide-image { width: 100%; }
   form .commerce-actions { margin-top: var(--spacing-sm); }
   details p { margin-top: var(--spacing-xs); }

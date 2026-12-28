@@ -351,9 +351,10 @@ describe('calendar.sync (CAL-02, CAL-04, CAL-05)', () => {
 
   test('timeout tras crear el evento: el reintento adopta el mismo evento (sin duplicar)', async () => {
     const { c } = await withConnection();
+    await drain(); // tareas vencidas de otras pruebas: aquí se cuenta una sola pasada
     const s = await confirmed(c);
     fake.loseResponseNext('insertEvent', new IntegrationError(503, 'provider_unavailable', {}, { retryable: true }));
-    await outbox.runOnce({ limit: 5 });
+    await outbox.runOnce({ limit: 50 });
     expect(fake.eventCount(fake.DEDICATED_ID)).toBe(1);
     expect(await refOf(s.id)).toMatchObject({ status: 'pending', externalId: null, attempts: 1 });
     await drain(new Date(Date.now() + 3600e3));
@@ -372,11 +373,12 @@ describe('calendar.sync (CAL-02, CAL-04, CAL-05)', () => {
 
   test('agotados los reintentos queda accionable en needs_attention y el reintento del docente lo resuelve', async () => {
     const { c } = await withConnection();
+    await drain(); // tareas vencidas de otras pruebas: aquí se cuenta una sola pasada
     const s = await confirmed(c);
     const job = (await syncJobs(s.id))[0];
     await job.update({ maxAttempts: 1 });
     fake.failNext('insertEvent', new IntegrationError(503, 'provider_unavailable', {}, { retryable: true }));
-    await outbox.runOnce({ limit: 20 }); // la confirmación encola además los correos de la clase
+    await outbox.runOnce({ limit: 50 });
     expect(await refOf(s.id)).toMatchObject({ status: 'needs_attention', lastError: 'sync_failed' });
     expect((await M.OutboxJob.findByPk(job.id)).status).toBe('failed');
     const retried = await as(c.teacher).post(`/api/class-sessions/${s.id}/sync/retry`);

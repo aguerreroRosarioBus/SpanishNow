@@ -83,7 +83,7 @@
     }
   </section>
   }
-  @if (error()) {
+  @if (error() && !listFailed()) {
     <div class="d-flex justify-content-end">
       <button class="btn btn-ghost btn-sm" (click)="reload()">{{ 'schedule.retry' | t }}</button>
     </div>
