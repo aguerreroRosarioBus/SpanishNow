@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../shared/components/load-error/load-error.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -21,7 +22,7 @@ export function invitationCode(value: string): string {
   try { return new URL(trimmed).pathname.match(/^\/live\/join\/([\w-]{16})\/?$/)?.[1] || ''; } catch { return ''; }
 }
 @Component({
-  selector: 'app-live-classes', standalone: true, imports: [EmptyStateComponent, FormsModule, RouterLink, IconComponent, TranslatePipe],
+  selector: 'app-live-classes', standalone: true, imports: [EmptyStateComponent, LoadErrorComponent, FormsModule, RouterLink, IconComponent, TranslatePipe],
   templateUrl: './live-classes.component.html', styleUrl: './live-classes.component.scss'
 })
 export class LiveClassesComponent implements OnInit {
@@ -42,6 +43,7 @@ export class LiveClassesComponent implements OnInit {
   loading = signal(true);
   busy = signal(false);
   private errorNotice = signal<LiveNotice | null>(null);
+  readonly loadFailed = signal(false);
   private infoNotice = signal<LiveNotice | null>(null);
   readonly error = computed(() => noticeText(this.i18n, this.errorNotice()));
   readonly info = computed(() => noticeText(this.i18n, this.infoNotice()));
@@ -81,9 +83,9 @@ export class LiveClassesComponent implements OnInit {
     }
   }
   async load(): Promise<void> {
-    this.loading.set(true);
+    this.loading.set(true); this.loadFailed.set(false);
     try { this.classes.set(await firstValueFrom(this.api.list())); }
-    catch (e) { this.errorNotice.set(noticeError(e, 'liveBoard.error.loadClasses')); }
+    catch (e) { this.errorNotice.set(noticeError(e, 'liveBoard.error.loadClasses')); this.loadFailed.set(true); }
     finally { this.loading.set(false); }
   }
   async create(): Promise<void> {

@@ -87,7 +87,8 @@ test('completa los campos en blanco del catálogo inicial conservando lo escrito
     expect((await currentOf(row.templateId)).id).toBe(row.versionId);
     expect(await versionsOf(row.templateId)).toBe(1);
   }
-  expect(await migrator.umzug.up()).toEqual([]);
+  // Volver a correr las migraciones aplica solo las posteriores a esta.
+  expect((await migrator.umzug.up()).map(m => m.name)).not.toContain(NAME);
   // Reaplicar el cuerpo de la migración tampoco duplica versiones.
   await require(`../migrations/${NAME}`).up(db.getQueryInterface(), require('sequelize').Sequelize);
   for (const row of [allBlank, some, sqlNull]) expect(await versionsOf(row.templateId)).toBe(2);

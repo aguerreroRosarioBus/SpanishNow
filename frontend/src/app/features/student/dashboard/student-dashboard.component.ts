@@ -1,3 +1,4 @@
+import { LoadErrorComponent } from '../../../shared/components/load-error/load-error.component';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { UserPreferencesService } from '../../../core/services/user-preferences.service';
 import { I18nService } from '../../../core/i18n/i18n.service';
@@ -20,7 +21,7 @@ import { toastFrom } from '../../../core/services/toast.service';
 @Component({
   selector: 'app-student-dashboard',
   standalone: true,
-  imports: [EmptyStateComponent,  TranslatePipe, CommonModule, RouterLink, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, CourseCardComponent, IconComponent, ConfirmDialogComponent],
+  imports: [EmptyStateComponent, LoadErrorComponent,  TranslatePipe, CommonModule, RouterLink, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, CourseCardComponent, IconComponent, ConfirmDialogComponent],
   templateUrl: './student-dashboard.component.html',
   styleUrl: './student-dashboard.component.scss'
 })
@@ -74,6 +75,8 @@ export class StudentDashboardComponent implements OnInit {
   // Estados de carga
   isLoadingCatalog = signal<boolean>(false);
   isLoadingMyCourses = signal<boolean>(false);
+  catalogFailed = signal(false);
+  myCoursesFailed = signal(false);
   private failure = signal<unknown>(null);
   errorMessage = computed(() => this.failure() ? this.i18n.errorMessage(this.failure(), 'student.catalogError') : '');
 
@@ -132,7 +135,7 @@ export class StudentDashboardComponent implements OnInit {
   }
 
   loadCatalog(): void {
-    this.isLoadingCatalog.set(true);
+    this.isLoadingCatalog.set(true); this.catalogFailed.set(false);
     this.failure.set(null);
 
     this.courseService.getCourses().subscribe({
@@ -142,6 +145,7 @@ export class StudentDashboardComponent implements OnInit {
       },
       error: (error) => {
         console.error('Error loading catalog:', error);
+        this.catalogFailed.set(true);
         this.failure.set(error);
         this.isLoadingCatalog.set(false);
       }
@@ -149,7 +153,7 @@ export class StudentDashboardComponent implements OnInit {
   }
 
   loadMyCourses(): void {
-    this.isLoadingMyCourses.set(true);
+    this.isLoadingMyCourses.set(true); this.myCoursesFailed.set(false);
 
     this.enrollmentService.getMyCourses().subscribe({
       next: (enrollments) => {
@@ -162,6 +166,7 @@ export class StudentDashboardComponent implements OnInit {
       },
       error: (error) => {
         console.error('Error loading my courses:', error);
+        this.myCoursesFailed.set(true);
         this.isLoadingMyCourses.set(false);
       }
     });

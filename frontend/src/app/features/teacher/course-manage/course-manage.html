@@ -19,8 +19,8 @@
         <div class="page-header__title">
           <h1 class="page-title">{{ course.title }}</h1>
           <span class="badge-level">{{ course.level }}</span>
-          <span class="badge-status badge-status--dot" [class.badge-status--published]="publishedCount() > 0" [class.badge-status--draft]="publishedCount() === 0">
-            {{ (publishedCount() > 0 ? 'teacherManage.page.published' : 'teacherManage.page.draft') | t }}
+          <span class="badge-status badge-status--dot" [class.badge-status--published]="course.isPublished" [class.badge-status--draft]="!course.isPublished" data-testid="course-status">
+            {{ (course.isPublished ? 'teacherManage.page.published' : 'teacherManage.page.draft') | t }}
           </span>
         </div>
         <p class="page-summary">
@@ -46,6 +46,12 @@
         }
       </div>
     </div>
+
+    @if (!course.isPublished) {
+      <p class="notice" data-testid="course-not-on-sale">{{ (publishedCount() > 0 ? 'teacherManage.page.notOnSaleReady' : 'teacherManage.page.notOnSaleEmpty') | t }}</p>
+    } @else if (publishedCount() === 0) {
+      <p class="alert alert-warning" data-testid="course-on-sale-empty">{{ 'teacherManage.page.onSaleEmpty' | t }}</p>
+    }
 
     <nav class="filter-chips mb-3" [attr.aria-label]="'teacherManage.page.sections' | t">
       <button type="button" class="filter-chip" [class.is-active]="tab() === 'content'" [attr.aria-pressed]="tab() === 'content'" (click)="tab.set('content')">{{ 'teacherManage.page.tabContent' | t }}</button>

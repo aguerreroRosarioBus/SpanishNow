@@ -8,8 +8,8 @@ let nextId = 0;
 /**
  * Ventana común de las prácticas (tarjetas, emparejar, escuchar y repetir): cabecera blanca con título y objetivo,
  * cierre con la X, Escape o el fondo, y el cuerpo nunca más alto que la pantalla.
- * También define las clases `.practice-*` que comparten las tres actividades (barra superior, progreso, panel de
- * resultado, navegación), por eso no encapsula estilos: todas llevan el prefijo.
+ * Las piezas `.practice-*` que comparten las tres actividades están en `styles/_practice.scss`, porque también se usan
+ * como página completa, sin esta ventana.
  */
 @Component({
   selector: 'app-practice-dialog',
@@ -56,28 +56,7 @@ let nextId = 0;
     .practice-dialog__head .btn-icon { margin: -4px -4px 0 0; }
     .practice-dialog__body { min-height: 0; overflow-y: auto; padding: 20px 24px 24px; }
 
-    /* Piezas comunes de las tres actividades */
-    .practice-top { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-    .practice-top__count { flex: none; font-size: .8125rem; font-weight: 700; color: var(--color-text-light); font-variant-numeric: tabular-nums; }
-    .practice-progress { flex: 1; height: 6px; border-radius: var(--radius-full); background: var(--color-bg-dark); overflow: hidden; }
-    .practice-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--color-primary); transition: width var(--transition-slow); }
-    .practice-top__actions { flex: none; display: flex; gap: 4px; }
-    .practice-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
-    .practice-nav > .is-hidden { visibility: hidden; }
-    .practice-done {
-      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
-      margin-top: 16px; padding: 12px 16px; border-radius: var(--radius-lg);
-      background: var(--color-success-soft); color: var(--color-success-text);
-    }
-    .practice-done strong { display: block; font-size: .9375rem; }
-    .practice-done p { margin: 2px 0 0; font-size: .8125rem; }
-    .practice-hint { margin: 0 0 12px; font-size: .8125rem; color: var(--color-text-light); }
-    .practice-state { padding: 40px 0; text-align: center; color: var(--color-text-light); }
-
     @media (max-width: 575.98px) {
-      /* En la barra superior quedan solo los íconos; el texto sigue para lectores de pantalla. */
-      .practice-top__actions .btn { width: 32px; padding: 0; }
-      .practice-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
       .practice-backdrop { padding: 8px; align-items: flex-end; }
       .practice-dialog { max-height: calc(100dvh - 16px); }
       .practice-dialog__head { padding: 16px 12px 12px 16px; }

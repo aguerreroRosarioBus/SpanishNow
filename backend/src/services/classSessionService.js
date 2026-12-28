@@ -193,6 +193,7 @@ async function notify(session, seats, eventCode, proposalVersion, transaction) {
       dedupeKey: `session:${session.id}:v${proposalVersion}:${eventCode}:${seat.userId}`
     }, { transaction });
   }
+  await require('./classSessionEmails').schedule(session, seats, eventCode, proposalVersion, transaction);
 }
 function normalizeRequest(body) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) invalid(['body']);

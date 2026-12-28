@@ -409,6 +409,7 @@ outbox.start({ intervalMs }) / outbox.stop();            // bucle del proceso (s
 - Dos workers vivos no ejecutan el mismo job: un handler largo mantiene su lease y no retiene los demás jobs del lote. Un reinicio no pierde trabajos. `runAt` y `lockedUntil` tienen precisión de milisegundos. Los handlers deben ser idempotentes (por `dedupeKey` / versión del agregado), porque un job puede ejecutarse dos veces si el proceso muere después del efecto y antes de marcar `done`.
 - Recordatorios: un job por (sesión, versión, destinatario, tipo), `dedupeKey = reminder:<sessionId>:v<version>:<userId>:<minutes>`, `runAt = startsAt - minutes`; solo se encolan los que sigan siendo futuros. Reprogramar o cancelar llama a `cancel(beforeVersion)` y el handler además descarta si `aggregateVersion` ≠ versión vigente (AGENDA-08).
 - Tópicos reservados: `email.*`, `reminder.session`, `offer.expire`, `proposal.expire`, `cohort.deadline`, `purchase.expire`, `calendar.sync`, `zoom.sync`, `hotmart.sync`, `review.*`. Cada paquete registra los suyos.
+- Correos de clases (W29): `email.session` avisa propuestas, confirmaciones, cambios, cancelaciones, vencimientos y recordatorios. El handler relee la clase al enviar y descarta lo que ya no corresponde. `email.package_sold` avisa la venta a la docente. Esos cambios ya no disparan además el correo de mensajes sin leer.
 - `setTimeout` solo como disparador del bucle, nunca como garantía (CONTRACT-04).
 
 ---
@@ -663,6 +664,7 @@ Registradas en [COORDINACION.md](COORDINACION.md#decisiones). P01 comercial fue 
 
 | Versión | Fecha | Cambio |
 | --- | --- | --- |
+| 1.10 | 28/12/2026 | W29 (Claude): correos de clases y de venta (§8) y límite de intentos en el ingreso y en la recuperación de contraseña (`429 rate_limited`; valores en `backend/.env.example`). Sin migraciones. |
 | 1.9 | 28/12/2026 | W28 (Claude): pagos en la moneda del comprador (§7.3) y conexión de consulta con la API de Hotmart (§7.8, #130). Migración aditiva `20261228000000` (columnas opcionales en `teacher_hotmart_connections` y `class_package_templates.hotmartCheck`). Sin cambios de saldo. |
 | 1.8 | 23/10/2026 | W07 (Claude): Google Calendar. Tabla aditiva `external_calendar_channels` (migración `20261110000000`), códigos de `lastError` de `external_sync_refs` para Calendar, tópico `calendar.reconcile`, §9.8 precisa respuestas y la ruta `GET /api/class-sessions/:id/calendar.ics`; `detail.sync[].lastError`. Sin cambios de saldo ni de otras tablas. |
 | 1.7 | 22/10/2026 | W05 cierre: P01 versionada360h, solicitud/seguimiento, revisión/recuperación visual y grupos. Sin migraciones ni API de saldo nueva; ventas reales bloqueadas hasta verificación efectiva. | Revisión cruzada: permiso aditivo `class_credits.adjust_any`; tras un reembolso total las liberaciones/restauraciones no devuelven saldo a disponible (cada `release` sigue con `refund`; `adjust` a disponible → 409); reembolso administrativo directo solo sin compra; un intento fallido no fija la transacción del pago.

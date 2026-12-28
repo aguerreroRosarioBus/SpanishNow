@@ -66,6 +66,15 @@ describe('gestión de cursos docentes: idioma', () => {
     }
   });
 
+  it('«Publicado» sigue al interruptor del curso, no a que haya lecciones publicadas (F11)', () => {
+    const status = () => (f.nativeElement.querySelector('[data-testid="course-status"]') as HTMLElement).textContent!.trim();
+    expect(status()).toBe('Borrador');
+    expect(f.nativeElement.querySelector('[data-testid="course-not-on-sale"]')!.textContent).toContain('Los alumnos todavía no ven este curso');
+    store.course.set({...course, isPublished: true} as unknown as Course); f.detectChanges();
+    expect(status()).toBe('Publicado');
+    expect(f.nativeElement.querySelector('[data-testid="course-not-on-sale"]')).toBeNull();
+  });
+
   it('pantalla: plurales, pestañas y resumen cambian de idioma; el contenido docente no se traduce', () => {
     expect(text(f)).toContain('1 unidad'); expect(text(f)).toContain('2 estudiantes inscritos'); expect(text(f)).toContain('Editar curso');
     expect(text(f)).toContain('Nueva unidad'); expect(text(f)).toContain('Alumnos'); expect(text(f)).toContain('Publicado');

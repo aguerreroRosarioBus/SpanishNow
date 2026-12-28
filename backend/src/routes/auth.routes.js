@@ -9,6 +9,8 @@ const { createToken, consumeToken, MIN_PASSWORD_LENGTH } = require('../services/
 const { sendMail } = require('../services/mailService');
 const { passwordReset } = require('../services/emailTemplates');
 const { signToken, serializeAuthUser } = require('../services/authUser');
+const attempts = require('../services/signInLimit');
+const { sendRateLimited } = require('../services/rateLimit');
 const { enrollInTrialCourse } = require('../services/trialEnrollment');
 
 // Register
@@ -69,6 +71,8 @@ router.post('/login',
       }
 
       const { email, password } = req.body;
+      const limits = attempts.signIn(email, req.ip);
+      const takenAt = await attempts.take(limits);
 
       const user = await User.findOne({ where: { email } });
       if (!user) {
@@ -79,6 +83,7 @@ router.post('/login',
       if (!isMatch) {
         return res.status(401).json({ error: 'Invalid credentials', code: 'invalid_credentials', params: {} });
       }
+      await attempts.giveBack(limits, takenAt);
 
       // Only after the password matched, so the answer does not reveal which emails have an account.
       if (user.suspendedAt) {
@@ -87,6 +92,7 @@ router.post('/login',
 
       res.json({ user: serializeAuthUser(user), token: signToken(user) });
     } catch (error) {
+      if (sendRateLimited(res, error)) return;
       res.status(500).json({ error: error.message });
     }
   }
@@ -119,11 +125,15 @@ router.post('/change-password',
         return res.status(404).json({ error: 'User not found', code: 'not_found', params: {} });
       }
 
+      const limits = attempts.changePassword(user.id);
+      const takenAt = await attempts.take(limits);
+
       // Verify current password
       const isMatch = await user.comparePassword(currentPassword);
       if (!isMatch) {
         return res.status(401).json({ error: 'Current password is incorrect', code: 'current_password_invalid', params: {} });
       }
+      await attempts.giveBack(limits, takenAt);
 
       // Check if new password is different from current
       const isSameAsOld = await user.comparePassword(newPassword);
@@ -137,6 +147,7 @@ router.post('/change-password',
 
       res.json({ message: 'Password changed successfully' });
     } catch (error) {
+      if (sendRateLimited(res, error)) return;
       res.status(500).json({ error: error.message });
     }
   }
@@ -152,6 +163,12 @@ router.post('/forgot-password',
       return res.status(400).json({ error: errors.array()[0].msg, code: 'validation_failed', params: { fields: errors.array().map(e => e.path) } });
     }
     const email = String(req.body.email).trim().toLowerCase();
+    // Se cuenta exista o no la cuenta, así el límite tampoco revela qué correos están registrados.
+    try { await attempts.take(attempts.forgotPassword(email, req.ip)); }
+    catch (error) {
+      if (sendRateLimited(res, error)) return;
+      return res.status(500).json({ error: error.message });
+    }
     res.json({ message: 'If that email has an account, we sent a link to reset the password' });
     try {
       const user = await User.findOne({ where: { email } });

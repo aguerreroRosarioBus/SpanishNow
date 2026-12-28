@@ -103,3 +103,7 @@ legend { float: none; width: auto; margin: 0; padding: 0 var(--spacing-xs); font
   .card-actions .btn { flex: 1 1 auto; }
   .card-actions-end { margin-left: 0; }
 }
+
+.time-label { margin: 0 0 4px; font-size: .8125rem; font-weight: 700; color: var(--color-text-light); }
+.proposed-change { margin-top: 14px; padding: 12px 14px; border-left: 3px solid var(--color-amber); border-radius: var(--radius-md); background: var(--color-bg-light); }
+.proposed-change .notice { margin: 8px 0 0; }

@@ -11,8 +11,6 @@
 
     <div *ngIf="loading()" class="loading" role="status">{{ 'teacherComposer.composer.loading' | t }}</div>
     <ng-container *ngIf="!loading()">
-      <div *ngIf="error()" class="feedback error" role="alert">{{ error() }}</div>
-      <div *ngIf="notice()" class="feedback success" role="status">{{ notice() }}</div>
       <div class="visually-hidden" aria-live="polite" aria-atomic="true">{{ reorderAnnouncement() }}</div>
       <div *ngIf="exampleMode()" class="feedback info">{{ 'teacherComposer.composer.exampleBanner' | t }} <button type="button" class="text-button" (click)="exitExample()">{{ 'teacherComposer.composer.exitExample' | t }}</button></div>
 
@@ -57,7 +55,8 @@
         </main>
         <app-composer-side-panel [blocks]="blocks()" [questions]="questions()" [vocabulary]="vocabulary()" [storyId]="story.id" [audioNormalUrl]="plan()?.audioNormalUrl" [(tab)]="sideTab" [activeBlockKey]="activeBlockKey()" (navigate)="navigateToBlock($event)" />
       </div>
-      <footer class="composer-footer"><span class="validation-hint" *ngIf="dirty()">{{ 'teacherComposer.composer.unsaved' | t }}</span><span class="validation-hint" *ngIf="!isPhaseValid()">{{ 'teacherComposer.composer.phaseOrderHint' | t }}</span><div class="footer-actions"><button type="button" class="secondary-button" data-tour="composer-preview" (click)="sideTab.set(sideTab() === 'preview' ? 'story' : 'preview')">{{ (sideTab() === 'preview' ? 'teacherComposer.composer.closePreview' : 'refine.preview') | t }}</button><button type="button" class="secondary-button" [disabled]="saving() || exampleMode()" (click)="save()">{{ (saving() ? 'teacherComposer.composer.saving' : 'refine.saveDraft') | t }}</button><button type="button" class="primary-button" [disabled]="publishing() || exampleMode()" (click)="publish()">{{ (publishing() ? 'teacherComposer.composer.publishing' : 'refine.publish') | t }}</button></div></footer>
+      <!-- El resultado va junto a los botones, en la barra fija: arriba quedaba fuera de la vista al publicar. -->
+      <footer class="composer-footer"><div *ngIf="error()" class="feedback error footer-feedback" role="alert">{{ error() }}</div><div *ngIf="notice()" class="feedback success footer-feedback" role="status">{{ notice() }}</div><span class="validation-hint" *ngIf="dirty()">{{ 'teacherComposer.composer.unsaved' | t }}</span><span class="validation-hint" *ngIf="!isPhaseValid()">{{ 'teacherComposer.composer.phaseOrderHint' | t }}</span><div class="footer-actions"><button type="button" class="secondary-button" data-tour="composer-preview" (click)="sideTab.set(sideTab() === 'preview' ? 'story' : 'preview')">{{ (sideTab() === 'preview' ? 'teacherComposer.composer.closePreview' : 'refine.preview') | t }}</button><button type="button" class="secondary-button" [disabled]="saving() || exampleMode()" (click)="save()">{{ (saving() ? 'teacherComposer.composer.saving' : 'refine.saveDraft') | t }}</button><button type="button" class="primary-button" [disabled]="publishing() || exampleMode()" (click)="publish()">{{ (publishing() ? 'teacherComposer.composer.publishing' : 'refine.publish') | t }}</button></div></footer>
     </ng-container>
   </section>
 </div>

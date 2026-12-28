@@ -3,7 +3,7 @@ import { TUTORIAL_MESSAGES } from '../../core/tutorials/tutorial.messages';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { of, Subject } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { PackageCatalogComponent } from './package-catalog.component';
 import { PackagesService } from './packages.service';
@@ -150,5 +150,30 @@ describe('D-06: catálogo legible para quien aún no está habilitado',()=>{
     TestBed.resetTestingModule();
     const g=setup([item],of({classesEnabledAt:'2026-10-01T00:00:00Z',salesPausedAt:null,acceptsInquiries:true,sessionBufferMinutes:10,minLeadTimeHours:24}) as never);
     expect(g.nativeElement.querySelector('[data-testid="create-hint"]')).toBeNull();
+  });
+});
+
+describe('Catálogo: próximo paso visible y fallas de carga',()=>{
+  const setup=(list:()=>unknown)=>{
+    const status=vi.fn(()=>of({...item,status:'active'}));
+    TestBed.configureTestingModule({imports:[PackageCatalogComponent],providers:[provideRouter([]),{provide:I18N_CATALOGS,multi:true,useValue:TUTORIAL_MESSAGES},{provide:I18N_CATALOGS,multi:true,useValue:PACKAGE_MESSAGES},{provide:PackagesService,useValue:{list,status,settings:()=>of({classesEnabledAt:'2026-10-22T00:00:00Z',salesPausedAt:null,acceptsInquiries:true,sessionBufferMinutes:10,minLeadTimeHours:24}),error:()=>'x',hotmartIssues:()=>''}}]});
+    TestBed.inject(I18nService).setLocale('es');
+    const f=TestBed.createComponent(PackageCatalogComponent);f.detectChanges();return {f,status,el:f.nativeElement as HTMLElement};
+  };
+  const linkedItem={...item,current:{...item.current,hotmartProductId:'P1',hotmartOfferCode:'O1',hotmartCheckoutUrl:'https://pay.hotmart.com/P1'}} as CompleteTemplate;
+  const loose={...item,current:{...item.current,hotmartProductId:null,hotmartOfferCode:null,hotmartCheckoutUrl:null}} as unknown as CompleteTemplate;
+  it('un borrador sin vínculo dice qué falta y muestra «Vincular con Hotmart» sin abrir menús (F25)',()=>{
+    const {el}=setup(()=>of([loose]));
+    expect(el.querySelector('[data-testid="draft-next-step"]')!.textContent).toContain('vincúlalo');
+    expect(el.querySelector('[data-testid="link-hotmart"]')).not.toBeNull();expect(el.querySelector('[data-testid="activate-package"]')).toBeNull();
+  });
+  it('un borrador ya vinculado se activa con un botón visible',()=>{
+    const {el,status}=setup(()=>of([linkedItem]));
+    (el.querySelector('[data-testid="activate-package"]') as HTMLButtonElement).click();
+    expect(status).toHaveBeenCalledWith(linkedItem.id,'active',linkedItem.current.version);
+  });
+  it('una falla del servidor no se muestra como catálogo vacío (F34)',()=>{
+    const {el}=setup(()=>throwError(()=>({status:500})));
+    expect(el.querySelector('[data-testid="load-error"]')).not.toBeNull();expect(el.querySelector('[data-testid="catalog-empty"]')).toBeNull();
   });
 });

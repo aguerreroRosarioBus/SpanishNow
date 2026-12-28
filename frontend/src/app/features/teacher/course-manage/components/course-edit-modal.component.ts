@@ -143,6 +143,11 @@ export class CourseEditModalComponent implements OnDestroy {
     return this.store.course()?.slug ?? null;
   }
 
+  /** Ya guardado como publicado: antes de eso la página de venta responde «curso no encontrado». */
+  savedPublished(): boolean {
+    return !!this.store.course()?.isPublished;
+  }
+
   /** Video de bienvenida ya guardado (URL de embed que normalizó el servidor). */
   savedIntroVideo(): string | null {
     return this.store.course()?.introVideoUrl ?? null;

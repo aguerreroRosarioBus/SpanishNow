@@ -149,6 +149,15 @@ describe('W06: interfaz conectada por contratos de agenda', () => {
     fixture.destroy();
   });
 
+  it('si la agenda no se pudo cargar lo dice y ofrece reintentar, en lugar de «no hay clases» (F34)', () => {
+    api.list.mockReturnValueOnce(throwError(() => ({ status: 500, error: {} })));
+    const fixture = TestBed.createComponent(ScheduleComponent); fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-testid="schedule-empty"]')).toBeNull();
+    (el.querySelector('[data-testid="load-error"] button') as HTMLButtonElement).click(); fixture.detectChanges();
+    expect(el.querySelector('[data-testid="load-error"]')).toBeNull();
+    expect(el.querySelector('[data-testid="schedule-empty"]')).not.toBeNull(); fixture.destroy();
+  });
   const confirmed = (sync: { provider: string; status: string; syncedVersion: number }[]) => ({ ...session(), status: 'confirmed', sync, proposal: null });
   it('el aviso de integraciones pendientes se oculta si todo está ready y aparece si no', () => {
     for (const [sync, shown] of [[[{ provider: 'zoom', status: 'ready', syncedVersion: 1 }, { provider: 'google_calendar', status: 'ready', syncedVersion: 1 }], false],
@@ -319,6 +328,24 @@ describe('W06: interfaz conectada por contratos de agenda', () => {
         expect(document.body.querySelector('[data-testid="decline-hint"]')?.textContent).toContain('la clase sigue en su horario actual');
         open(fixture, 'cancel');
         expect(document.body.querySelector('[data-testid="cancel-hint"]')?.textContent).toContain('cancela la clase confirmada'); fixture.destroy();
+      });
+      it('un cambio sin aceptar conserva el horario confirmado como principal y muestra el nuevo aparte (F29)', () => {
+        const base = confirmed(ready);
+        const proposal = { ...session().proposal!, kind: 'reschedule', status: 'pending', version: base.version, startsAt: '2027-01-13T18:00:00.000Z', endsAt: '2027-01-13T18:50:00.000Z' };
+        const fixture = render({ ...base, proposal, proposals: [proposal] });
+        const el = fixture.nativeElement as HTMLElement;
+        expect(el.querySelector('[data-testid="session-status"]')!.textContent).toContain('Cambio de horario sin aceptar');
+        const times = Array.from(el.querySelectorAll('.when-main time')).map(t => t.getAttribute('datetime'));
+        expect(times).toEqual([base.startsAt, proposal.startsAt]);
+        expect(el.querySelector('[data-testid="proposed-change"]')!.textContent).toContain('Horario nuevo que te proponen'); fixture.destroy();
+      });
+      it('si el cambio propuesto venció, vuelve a verse solo el horario confirmado', () => {
+        const base = confirmed(ready);
+        const proposal = { ...session().proposal!, kind: 'reschedule', status: 'pending', version: base.version, startsAt: '2027-01-13T18:00:00.000Z', endsAt: '2027-01-13T18:50:00.000Z', expiresAt: '2026-10-22T12:00:00Z' };
+        const fixture = render({ ...base, proposal, proposals: [proposal] });
+        const el = fixture.nativeElement as HTMLElement;
+        expect(el.querySelector('[data-testid="session-status"]')!.textContent).toContain('Confirmada');
+        expect(Array.from(el.querySelectorAll('.when-main time')).map(t => t.getAttribute('datetime'))).toEqual([base.startsAt]); fixture.destroy();
       });
       it('propuesta inicial de clase en grupo: ambas acciones, con el texto que explica la diferencia', () => {
         const group = { ...session(), kind: 'group', status: 'forming' };

@@ -1,8 +1,8 @@
-<div class="fc" [class.fc--page]="!embedded">
+<div class="fc" [class.practice-page]="!embedded">
   @if (!embedded) {
-    <div class="fc-page-head">
-      <button class="btn btn-ghost" (click)="goBack()"><app-icon name="chevron-left" [size]="16" />{{ 'activities.back' | t }}</button>
-      <h1 class="fc-page-head__title">{{ 'activities.flashcardTitle' | t }}</h1>
+    <div class="practice-page__head">
+      <button type="button" class="btn btn-ghost" (click)="goBack()"><app-icon name="chevron-left" [size]="16" />{{ 'activities.back' | t }}</button>
+      <h1 class="practice-page__title">{{ 'activities.flashcardTitle' | t }}</h1>
     </div>
   }
 
