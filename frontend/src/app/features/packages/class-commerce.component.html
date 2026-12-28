@@ -140,7 +140,34 @@
                     }
                   }
                 </select>
-                @if (selected()) {
+                @if (selected()?.current && hotmartApi()?.connected) {
+                  @if (hotmartProducts(); as options) {
+                    @if (!options.length) { <p class="alert alert-warning" role="status">{{ 'packages.hotmartApi.noProducts' | t }}</p> }
+                    <label class="form-label" for="class-hotmart-pick-product">{{ 'packages.hotmartApi.product' | t }}</label>
+                    <select id="class-hotmart-pick-product" class="form-select" [ngModel]="productId()" (ngModelChange)="pickProduct($event)">
+                      <option value="">{{ 'packages.hotmartApi.chooseProduct' | t }}</option>
+                      @for (product of options; track product.id) { <option [value]="product.id">{{ product.name || product.id }}</option> }
+                    </select>
+                    @if (hotmartOffers(); as offers) {
+                      <label class="form-label" for="class-hotmart-pick-offer">{{ 'packages.hotmartApi.offer' | t }}</label>
+                      <select id="class-hotmart-pick-offer" class="form-select" [ngModel]="offerCode()" (ngModelChange)="pickOffer($event)">
+                        <option value="">{{ 'packages.hotmartApi.chooseOffer' | t }}</option>
+                        @for (offer of offers; track offer.code) {
+                          <option [value]="offer.code">{{ offer.price ? i18n.formatMoney(offer.price.amount, offer.price.currency) : offer.code }}{{ offer.name ? ' · ' + offer.name : '' }}{{ offerMatches(offer) ? ' · ' + ('packages.hotmartApi.matches' | t) : '' }}</option>
+                        }
+                      </select>
+                      @if (chosenOffer(); as offer) {
+                        @if (offerMatches(offer)) {
+                          <p class="alert alert-success" role="status">{{ 'packages.hotmartApi.priceOk' | t }}</p>
+                        } @else {
+                          <p class="alert alert-warning" role="alert">{{ 'packages.hotmartApi.priceDiffers' | t: { price: i18n.formatMoney(selected()!.current!.priceAmount, selected()!.current!.currency) } }}</p>
+                        }
+                        <button type="button" class="btn btn-primary" [disabled]="busy() || !offerMatches(offer)" (click)="savePackage()">{{ 'packages.hotmartApi.link' | t }}</button>
+                      }
+                    } @else if (productId() && !pickFailed()) { <p role="status">{{ 'packages.commerce.loading' | t }}</p> }
+                  } @else if (!pickFailed()) { <p role="status">{{ 'packages.commerce.loading' | t }}</p> }
+                  @if (pickFailed()) { <button type="button" class="btn btn-secondary" (click)="loadProducts()">{{ 'packages.admin.reload' | t }}</button> }
+                } @else if (selected()) {
                   <label class="form-label" for="class-hotmart-link">{{ 'packages.commerce.link' | t }}</label>
                   <p>{{ 'packages.commerce.linkHelp' | t }}</p>
                   <input id="class-hotmart-link" class="form-control" type="url" maxlength="500"
@@ -189,6 +216,9 @@
             }
           }
         </section>
+        @if (step() === 'home') {
+          <app-hotmart-api-panel [state]="hotmartApi()" [failed]="hotmartApiFailed()" (changed)="setHotmartApi($event)" (reload)="loadHotmartApi()" (synced)="load()" />
+        }
       } @else if (busy()) {
         <p role="status">{{ 'packages.commerce.loading' | t }}</p>
       } @else {

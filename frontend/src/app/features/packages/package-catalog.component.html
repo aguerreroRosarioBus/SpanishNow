@@ -80,6 +80,8 @@
               <div><dt>{{ 'packages.ui.seats' | t }}</dt><dd>{{ current.seatsCovered }}</dd></div>
               <div class="package-validity"><dt>{{ 'packages.ui.validity' | t }}</dt><dd>{{ validityLabel(current.validityHours) }} <span>{{ 'packages.ui.fromPayment' | t }}</span></dd></div>
             </dl>
+            @if (item.hotmartCheck?.issues?.length) { <p class="alert alert-warning" role="status" data-testid="hotmart-issue">{{ api.hotmartIssues(item.hotmartCheck!.issues) }}</p> }
+            @else if (item.hotmartCheck?.warnings?.includes('guarantee_shorter')) { <p class="notice">{{ 'packages.hotmartIssue.guarantee_shorter' | t }}</p> }
             <footer class="package-card__footer">
               <small>{{ 'packages.version' | t:{version:current.version} }}</small>
               <div class="package-actions">

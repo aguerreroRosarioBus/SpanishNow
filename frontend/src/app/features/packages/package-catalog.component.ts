@@ -35,7 +35,7 @@ export class PackageCatalogComponent implements OnInit {
   readonly linkRequested = output<number>();
   private router = inject(Router);
   private readonly pilotTheme = inject(PilotTheme);
-  private api = inject(PackagesService);
+  readonly api = inject(PackagesService);
   readonly i18n = inject(I18nService);
   private fb = inject(FormBuilder);
   readonly fields = EXPECTATION_FIELDS;

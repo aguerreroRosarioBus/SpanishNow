@@ -7,7 +7,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { I18N_CATALOGS, I18nService } from '../../core/i18n/i18n.service';
 import { ClassCommerceComponent } from './class-commerce.component';
 import { PACKAGE_MESSAGES } from './packages.i18n';
-import { ClassHotmartSetup, PackageTemplate } from './packages.model';
+import { ClassHotmartSetup, HotmartApiState, PackageTemplate } from './packages.model';
 import { PackagesService } from './packages.service';
 
 const empty: ClassHotmartSetup = {
@@ -18,11 +18,21 @@ const connected = { ...pending, verifiedAt: '2026-11-25T18:00:00Z', pending: fal
 const draft = {id:8,status:'draft',current:{version:3,nameEs:'Cuatro clases',nameEn:'Four classes',priceAmount:8000,currency:'USD'}} as PackageTemplate;
 const mapped = {...draft,current:{...draft.current!,hotmartProductId:'123',hotmartOfferCode:'H4',hotmartCheckoutUrl:'https://pay.hotmart.com/X'}} as PackageTemplate;
 
-function render(opts:{setup?:ClassHotmartSetup;items?:PackageTemplate[];query?:Record<string,string>}={}) {
+const disconnected: HotmartApiState = {connected:false,status:'disconnected',account:null,checkedAt:null};
+const online: HotmartApiState = {connected:true,status:'connected',account:'Cuenta de prueba',checkedAt:'2026-12-28T12:00:00Z'};
+
+function render(opts:{setup?:ClassHotmartSetup;items?:PackageTemplate[];query?:Record<string,string>;hotmart?:HotmartApiState}={}) {
   TestBed.resetTestingModule();
   const api = {
     hotmartSetup:vi.fn(() => of(opts.setup ?? empty)),
     saveHotmartKey:vi.fn((_key:string) => of(pending)),
+    hotmartApi:vi.fn(() => of(opts.hotmart ?? disconnected)),
+    connectHotmartApi:vi.fn((_keys:unknown) => of(online)),
+    disconnectHotmartApi:vi.fn(() => of(disconnected)),
+    syncHotmart:vi.fn(() => of({reviewed:1,recovered:0,needsReview:1})),
+    hotmartProducts:vi.fn(() => of([{id:'123',name:'Clases',guaranteeDays:15}])),
+    hotmartOffers:vi.fn((_id:string) => of([{code:'H1',name:null,price:{amount:1500,currency:'USD'},converts:true,url:'https://pay.hotmart.com/X'},{code:'H4',name:null,price:{amount:8000,currency:'USD'},converts:true,url:'https://pay.hotmart.com/X'}])),
+    hotmartIssues:vi.fn(() => 'Problema'),
     list:vi.fn(() => of(opts.items ?? [draft])),
     linkHotmart:vi.fn((_id:number, _body:unknown) => of(mapped)),
     classSales:vi.fn(() => of({items:[],next:null})),
@@ -164,5 +174,59 @@ describe('Cobros de paquetes para docentes', () => {
     expect(component.tab()).toBe('setup');
     expect(component.step()).toBe('package');
     expect(component.selectedId()).toBe(8);
+  });
+
+  const button = (root:HTMLElement, text:string) => [...root.querySelectorAll('button')].find(b => b.textContent?.includes(text)) as HTMLButtonElement;
+
+  it('conecta Hotmart con los tres códigos y no los deja escritos en la pantalla', async () => {
+    const {api,component,fixture,root} = render();
+    const panel = root.querySelector('app-hotmart-api-panel') as HTMLElement;
+    button(panel,'Conectar').click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const save = () => button(panel,'Comprobar y guardar');
+    expect(save().disabled).toBe(true);
+    for (const id of ['clientId','clientSecret','basic']) {
+      const field = panel.querySelector('#hotmart-api-'+id) as HTMLInputElement;
+      expect(field.type).toBe('password');
+      field.value = 'ficticio-'+id;
+      field.dispatchEvent(new Event('input'));
+    }
+    fixture.detectChanges();
+    save().click();
+    fixture.detectChanges();
+    expect(api.connectHotmartApi).toHaveBeenCalledWith({clientId:'ficticio-clientId',clientSecret:'ficticio-clientSecret',basic:'ficticio-basic'});
+    expect(component.hotmartApi()?.connected).toBe(true);
+    expect(panel.querySelector('input')).toBeNull();
+    expect(panel.textContent).toContain('Cuenta de prueba');
+    button(panel,'Buscar pagos ahora').click();
+    expect(TestBed.inject(ToastService).getToasts().map(t => t.message).join()).toContain('Para revisar por un administrador: 1');
+  });
+
+  it('elige producto y precio de la cuenta, y solo deja vincular si coinciden', () => {
+    const {api,component,fixture,root} = render({setup:approved,items:[draft],hotmart:online});
+    component.linkPackage(8);
+    fixture.detectChanges();
+    expect(root.querySelector('#class-hotmart-link')).toBeNull();
+    component.pickProduct('123');
+    component.pickOffer('H1');
+    fixture.detectChanges();
+    expect(root.textContent).toContain('no es igual al del paquete');
+    expect(button(root,'Vincular este paquete').disabled).toBe(true);
+    component.savePackage();
+    expect(api.linkHotmart).not.toHaveBeenCalled();
+    component.pickOffer('H4');
+    fixture.detectChanges();
+    button(root,'Vincular este paquete').click();
+    expect(api.linkHotmart).toHaveBeenCalledWith(8,{version:3,url:'https://pay.hotmart.com/X?off=H4',productId:'123',offerCode:'H4'});
+  });
+
+  it('avisa que Hotmart rechazó los códigos y vuelve al modo manual', () => {
+    const {component,fixture,root} = render({setup:connected,items:[draft],hotmart:{...online,connected:false,status:'rejected'}});
+    expect(root.textContent).toContain('ya no acepta estos códigos');
+    component.go('package');
+    component.selectPackage(8);
+    fixture.detectChanges();
+    expect(root.querySelector('#class-hotmart-link')).toBeTruthy();
   });
 });
