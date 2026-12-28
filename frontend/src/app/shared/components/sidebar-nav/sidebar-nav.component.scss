@@ -28,6 +28,9 @@
   gap: 2px;
 }
 
+// Primera visita: hasta saber qué secciones hay no se dibuja un menú que después crece.
+.sidebar-menu.is-pending { visibility: hidden; }
+
 .collapsed .sidebar-menu {
   align-items: center;
 }
@@ -65,7 +68,6 @@
   text-align: left;
   text-decoration: none;
   cursor: pointer;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
 
   app-icon {
     flex: none;

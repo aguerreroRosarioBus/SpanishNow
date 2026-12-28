@@ -24,7 +24,7 @@
     }
 
     @if (loading()) {
-      <p class="text-muted mb-0" role="status">{{ 'lessonComments.loading' | t }}</p>
+      <p class="text-muted mb-0 loading-text" role="status">{{ 'lessonComments.loading' | t }}</p>
     } @else if (comments().length === 0 && !error()) {
       <p class="comments__empty">{{ 'lessonComments.empty' | t }}</p>
     }

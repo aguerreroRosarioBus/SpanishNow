@@ -82,7 +82,14 @@ $input-btn-focus-color: rgba(232, 99, 43, 0.25);
 @import '../node_modules/bootstrap/scss/containers';
 @import '../node_modules/bootstrap/scss/grid';
 @import '../node_modules/bootstrap/scss/tables';
-@import '../node_modules/bootstrap/scss/forms';
+// Formularios sin deslizador ni etiquetas flotantes, que no se usan
+@import '../node_modules/bootstrap/scss/forms/labels';
+@import '../node_modules/bootstrap/scss/forms/form-text';
+@import '../node_modules/bootstrap/scss/forms/form-control';
+@import '../node_modules/bootstrap/scss/forms/form-select';
+@import '../node_modules/bootstrap/scss/forms/form-check';
+@import '../node_modules/bootstrap/scss/forms/input-group';
+@import '../node_modules/bootstrap/scss/forms/validation';
 @import '../node_modules/bootstrap/scss/buttons';
 @import '../node_modules/bootstrap/scss/transitions';
 @import '../node_modules/bootstrap/scss/dropdown';
@@ -111,8 +118,8 @@ $input-btn-focus-color: rgba(232, 99, 43, 0.25);
 
 :root {
   /* Alto común de botones, inputs y selects: los que comparten fila quedan parejos. */
-  --control-height: 50px;
-  --field-height: 50px;
+  --control-height: 52px;
+  --field-height: 52px;
 
   /* Tono oscuro: títulos, menú activo y todo lo elegido. El naranja queda para la acción. */
   --color-ink: #33211a;
@@ -359,8 +366,8 @@ a {
   white-space: nowrap;
   box-shadow: none;
   text-transform: none;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast),
-    color var(--transition-fast);
+  // Cambio inmediato: con desvanecido, al pasar de elegido a no elegido el texto quedaba ilegible a mitad de camino.
+  transition: none;
 }
 
 .btn:hover,
@@ -739,14 +746,6 @@ a {
 .form-select:not(.form-select-sm):not(.form-select-lg):not([multiple]):not([size]) {
   height: var(--field-height);
   min-height: var(--field-height);
-}
-
-/* Lista propia: flecha de la familia de íconos, sin la del navegador */
-.form-select:not([multiple]):not([size]) {
-  padding-right: 2.75rem;
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2333211a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='m6 9 6 6 6-6'/%3e%3c/svg%3e");
-  background-position: right 0.875rem center;
-  background-size: 20px;
 }
 
 .form-control-sm, .form-select-sm {
@@ -1302,3 +1301,118 @@ details[open] > summary::before { transform: rotate(90deg); }
   color: #fff;
 }
 .progress-bar.is-complete { background: var(--color-success-text); }
+
+/* Carga: la región espera a tener todo y aparece completa (appSettle). Mientras tanto queda lo anterior; la silueta, si tarda. */
+[data-settling] { position: relative; }
+.settle-skeleton { display: none; }
+[data-settling] > *:not(.settle-skeleton):not(.settle-keep) { visibility: hidden; }
+.settle-keep, [data-settling] > .settle-skeleton {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  box-sizing: border-box;
+  padding: inherit;
+}
+[data-settling]:has(> .settle-keep) > .settle-skeleton { display: none; }
+[data-settling] > .settle-skeleton { animation: load-appear .2s ease-out .45s both; }
+[data-settling][data-shape] > .settle-skeleton { animation-delay: 0s; }
+/* Avisos de carga de cada bloque: en una carga rápida no llegan a parpadear. */
+.spinner-border:not(.spinner-border-sm), .spinner-border:not(.spinner-border-sm) + p, .loading-text { animation: load-appear .2s ease-out .3s both; }
+.spinner-border:not(.spinner-border-sm) { animation: .75s linear infinite spinner-border, load-appear .2s ease-out .3s both; }
+@keyframes load-appear { from { opacity: 0; } to { opacity: 1; } }
+
+/* ============================================
+   CAMPOS DE SUTIL
+   Canto inferior marcado, casilla de ícono a la izquierda según lo que se escribe
+   y casilla ámbar a la derecha cuando el campo abre algo (lista o calendario).
+   ============================================ */
+.form-control, .form-select {
+  --field-edge: 0 2px 0 #dcc9b7;
+  border-radius: 12px;
+  box-shadow: var(--field-edge);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.form-control:hover:not(:disabled):not(:focus), .form-select:hover:not(:disabled):not(:focus) { --field-edge: 0 2px 0 var(--color-ink); }
+.form-control:focus, .form-select:focus { background-color: #fff; box-shadow: var(--focus-halo); }
+.form-control:disabled, .form-select:disabled { --field-edge: 0 0 0 transparent; }
+
+.form-control[type='email'], .form-control[type='password'], .form-control[type='search'] {
+  padding-left: 60px;
+  background-image: var(--field-icon), linear-gradient(#fbf0e4, #fbf0e4);
+  background-position: 13px center, left center;
+  background-size: 20px 20px, 46px 100%;
+  background-repeat: no-repeat;
+}
+.form-control[type='email'] { --field-icon: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2333211a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3crect x='2.5' y='4.5' width='19' height='15' rx='3'/%3e%3cpath d='m3.5 7.5 8.5 6 8.5-6'/%3e%3c/svg%3e"); }
+.form-control[type='password'] { --field-icon: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2333211a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3crect x='4' y='11' width='16' height='10' rx='3'/%3e%3cpath d='M8 11V7a4 4 0 0 1 8 0v4'/%3e%3c/svg%3e"); }
+.form-control[type='search'] { --field-icon: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2333211a' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3e%3ccircle cx='11' cy='11' r='7'/%3e%3cpath d='m20 20-3.8-3.8'/%3e%3c/svg%3e"); }
+
+.form-select:not([multiple]):not([size]) {
+  padding-right: 58px;
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2333211a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='m6 9 6 6 6-6'/%3e%3c/svg%3e"), linear-gradient(var(--color-highlight), var(--color-highlight));
+  background-position: right 13px center, right center;
+  background-size: 18px 18px, 44px 100%;
+  background-repeat: no-repeat;
+}
+.form-select-sm:not([multiple]):not([size]) { padding-right: 46px; background-position: right 10px center, right center; background-size: 16px 16px, 36px 100%; }
+.form-select:disabled:not([multiple]):not([size]) { background-size: 18px 18px, 0 0; }
+
+input.form-control[type='date'], input.form-control[type='datetime-local'], input.form-control[type='time'] {
+  padding-right: 12px;
+  background-image: linear-gradient(var(--color-highlight), var(--color-highlight));
+  background-position: right center;
+  background-size: 44px 100%;
+  background-repeat: no-repeat;
+}
+.input-group { flex-wrap: nowrap; }
+.input-group-text { border: 1.5px solid var(--color-field-border); border-radius: 12px; background: #fbf0e4; color: var(--color-ink); font-weight: 750; box-shadow: 0 2px 0 #dcc9b7; }
+
+/* Lista desplegable propia. Donde el navegador no la soporta (Safari y Firefox) queda la suya. */
+@supports (appearance: base-select) {
+  .form-select:not([multiple]):not([size]), select.language-select { appearance: base-select; overflow: hidden; white-space: nowrap; }
+  .form-select::picker(select), .language-select::picker(select) { appearance: base-select; }
+  .form-select:not([multiple]):not([size]) { position: relative; display: flex; align-items: center; background-image: none; }
+  .language-select::picker-icon { display: none; }
+  .form-select::picker-icon {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 44px;
+    background: var(--color-highlight) url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2333211a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='m6 9 6 6 6-6'/%3e%3c/svg%3e") center / 18px no-repeat;
+    box-shadow: -10px 0 8px -2px #fff;
+  }
+  .form-select-sm::picker-icon { width: 36px; background-size: 16px; }
+  .form-select:disabled::picker-icon { background-color: transparent; box-shadow: none; }
+  .form-select::picker(select), .language-select::picker(select) {
+    max-height: 340px;
+    margin-block: 8px;
+    padding: 6px;
+    border: 1px solid var(--color-card-border);
+    border-radius: 14px;
+    background: #fff;
+    box-shadow: 0 16px 40px rgba(51, 33, 26, .2);
+    scrollbar-width: thin;
+  }
+  .form-select option, .language-select option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 46px;
+    padding: 8px 12px;
+    border-radius: 9px;
+    color: var(--color-ink);
+    font: 600 1.0625rem/1.3 var(--font-body);
+    white-space: normal;
+    cursor: pointer;
+  }
+  .form-select option + option, .language-select option + option { margin-top: 2px; }
+  .form-select option:hover, .form-select option:focus-visible, .language-select option:hover, .language-select option:focus-visible { background: var(--color-highlight); outline: 0; }
+  .form-select option:checked, .language-select option:checked { background: var(--color-ink); color: #fff; }
+  .form-select option:checked:focus-visible, .language-select option:checked:focus-visible { box-shadow: 0 0 0 3px #ffd68a; }
+  .form-select option:disabled { background: none; color: var(--color-disabled-text); cursor: default; }
+  .form-select option::checkmark, .language-select option::checkmark { order: 1; margin-left: auto; }
+}
+
+/* Cierre de los diálogos en el color de la casa */
+.p-dialog .p-dialog-close-button { color: var(--color-ink); }

@@ -353,7 +353,7 @@
       </div>
     </form></details>
     @if (loading()) {
-      <p role="status">{{ 'schedule.loading' | t }}</p>
+      <p role="status" class="loading-text">{{ 'schedule.loading' | t }}</p>
     }
     @if (truncated()) {
       <p>{{ 'schedule.truncated' | t }}</p>

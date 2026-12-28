@@ -22,7 +22,7 @@ import { toastFrom } from '../../core/services/toast.service';
 <div class="page-container"><h1>{{ 'packages.purchase.title' | t }}</h1>
 @if(teacher){<app-package-orientation section="purchases" />}
 @if(error()&&items().length){<div class="toolbar"><button type="button" class="btn btn-secondary btn-sm toolbar-end" [disabled]="busy()" (click)="read()"><app-icon name="rotate-ccw" [size]="14" />{{'packages.purchase.retry'|t}}</button></div>}
-@if(busy()){<p role="status">{{ 'packages.loading' | t }}</p>}
+@if(busy()){<p role="status" class="loading-text">{{ 'packages.loading' | t }}</p>}
 @if(!id && items().length){<div class="purchase-filters" role="search">
 <label for="purchaseSearch">{{(teacher?'refine.searchPurchases':'refine.searchPackages')|t}}<input id="purchaseSearch" type="search" class="form-control" [ngModel]="search()" (ngModelChange)="search.set($event)"></label>
 <label for="purchaseStatus">{{'student.status'|t}}<select id="purchaseStatus" class="form-select" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)"><option value="all">{{'refine.all'|t}}</option><option value="available">{{'refine.available'|t}}</option>@for(s of purchaseStatuses;track s){<option [value]="s">{{('packages.purchase.status.'+s)|t}}</option>}</select></label>

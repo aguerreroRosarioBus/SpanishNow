@@ -7,7 +7,7 @@
       <p class="page-summary">{{ 'packages.ui.sendHint' | t }}</p>
     </div>
   </header>
-  @if (busy() && !loaded()) { <p role="status">{{ 'packages.loading' | t }}</p> }
+  @if (busy() && !loaded()) { <p role="status" class="loading-text">{{ 'packages.loading' | t }}</p> }
   @if (loaded()) {
     <section class="recipient-strip" aria-labelledby="recipientTitle">
       <span class="recipient-avatar"><app-icon name="user" [size]="20" /></span>

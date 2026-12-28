@@ -11,6 +11,8 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { ChatFormat } from '../chat/chat-format';
 import { HotmartGuideImageComponent } from '../teacher/course-manage/components/hotmart-guide-image.component';
+import { SettleDirective } from '../../shared/components/settle/settle.directive';
+import { SkeletonComponent } from '../../shared/components/settle/skeleton.component';
 import { PackageCatalogComponent } from './package-catalog.component';
 import { HotmartApiPanelComponent } from './hotmart-api-panel.component';
 import { ClassHotmartSetup, ClassSale, HotmartApiState, HotmartOffer, HotmartProduct, PackageTemplate } from './packages.model';
@@ -23,7 +25,7 @@ const codePattern = /^[A-Za-z0-9-]{1,40}$/;
 
 @Component({
   selector: 'app-class-commerce',
-  imports: [IconComponent, EmptyStateComponent, SectionHeaderComponent, TabBarComponent, FormsModule, RouterLink, TranslatePipe, HotmartGuideImageComponent, PackageCatalogComponent, HotmartApiPanelComponent],
+  imports: [SettleDirective, SkeletonComponent, IconComponent, EmptyStateComponent, SectionHeaderComponent, TabBarComponent, FormsModule, RouterLink, TranslatePipe, HotmartGuideImageComponent, PackageCatalogComponent, HotmartApiPanelComponent],
   templateUrl: './class-commerce.component.html',
   styleUrl: './class-commerce.component.scss',
 })

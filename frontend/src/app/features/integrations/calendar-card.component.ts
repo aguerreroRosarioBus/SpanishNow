@@ -21,7 +21,7 @@ const OUTCOMES = ['connected', 'denied', 'scopes', 'error', 'mismatch'];
     @if (state(); as s) { <span class="badge-status badge-status--dot status-{{ tone(s.status) }}" data-testid="calendar-status">{{ ('calendar.status.' + s.status) | t }}</span> }
   </header>
   @if (!features.enabled('google_calendar')) { <p class="notice">{{ 'calendar.unavailable' | t }}</p> }
-  @else if (loading()) { <p class="notice" role="status">{{ 'calendar.loading' | t }}</p> }
+  @else if (loading()) { <p class="notice loading-text" role="status">{{ 'calendar.loading' | t }}</p> }
   @else {
     @if (state(); as s) { @if (s.accountEmail) { <p class="int-meta">{{ 'calendar.accountLine' | t:{ email: s.accountEmail } }}</p> } }
     @if (outcome(); as o) { <p class="alert" [class.alert-success]="o === 'connected'" [class.alert-warning]="o !== 'connected' && o !== 'confirming'" [class.alert-info]="o === 'confirming'" role="status">{{ ('calendar.outcome.' + o) | t }}</p> }

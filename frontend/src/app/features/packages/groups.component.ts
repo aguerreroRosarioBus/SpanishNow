@@ -26,7 +26,7 @@ styles:[`
   <header class="page-header"><div><h1 class="page-title">{{'packages.group.manage'|t}}</h1></div><button type="button" class="btn btn-primary" [attr.aria-expanded]="creating()" (click)="creating.set(!creating())">{{'refine.newGroup'|t}}</button></header>
   <app-package-orientation section="groups" />
   @if(creating()){
-    @if(templatesLoading()){<p role="status">{{'packages.loading'|t}}</p>}
+    @if(templatesLoading()){<p role="status" class="loading-text">{{'packages.loading'|t}}</p>}
     @else if(templatesFailed()){<div class="toolbar"><button type="button" class="btn btn-secondary btn-sm toolbar-end" (click)="ngOnInit()"><app-icon name="rotate-ccw" [size]="14" />{{'packages.purchase.retry'|t}}</button></div>}
     @else if(!templates().length){<app-empty-state icon="package" [title]="'refine.noPackages'|t" [hint]="'refine.noPackagesHint'|t"><a class="btn btn-primary" routerLink="/teacher/class-packages">{{'tutorial.packages.catalog.link'|t}}</a></app-empty-state>}
     @else{
@@ -48,7 +48,7 @@ styles:[`
     </section>}
   }
   <h2 class="h4">{{'packages.group.existing'|t}}</h2>
-  @if(groupsLoading()){<p role="status">{{'packages.loading'|t}}</p>}
+  @if(groupsLoading()){<p role="status" class="loading-text">{{'packages.loading'|t}}</p>}
   @else if(groupsFailed()){<div class="toolbar"><button type="button" class="btn btn-secondary btn-sm toolbar-end" (click)="ngOnInit()"><app-icon name="rotate-ccw" [size]="14" />{{'packages.purchase.retry'|t}}</button></div>}
   @else{<ul class="group-list">@for(c of groups();track c.id){<li><a class="group-link" [routerLink]="['/class-cohorts',c.id]"><strong>{{groupName(c)}}</strong><span>@if (c.confirmedSession; as session) {
     {{ 'packages.group.confirmedSession' | t:{ date: i18n.formatInstant(session.startsAt, zone()) } }}

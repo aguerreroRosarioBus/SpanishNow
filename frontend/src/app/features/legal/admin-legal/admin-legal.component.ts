@@ -1,3 +1,5 @@
+import { SettleDirective } from '../../../shared/components/settle/settle.directive';
+import { SkeletonComponent } from '../../../shared/components/settle/skeleton.component';
 import { TabBarComponent } from '../../../shared/components/tab-bar/tab-bar.component';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -18,7 +20,7 @@ type VersionStatus = 'draft' | 'scheduled' | 'current' | 'published';
 @Component({
   selector: 'app-admin-legal',
   standalone: true,
-  imports: [TabBarComponent, TranslatePipe, ReactiveFormsModule],
+  imports: [SettleDirective, SkeletonComponent, TabBarComponent, TranslatePipe, ReactiveFormsModule],
   templateUrl: './admin-legal.component.html',
   styleUrl: './admin-legal.component.scss'
 })

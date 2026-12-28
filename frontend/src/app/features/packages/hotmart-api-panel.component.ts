@@ -57,7 +57,7 @@ import { PackagesService } from './packages.service';
         <p class="alert alert-danger" role="alert">{{ 'packages.hotmartApi.loadError' | t }}</p>
         <button type="button" class="btn btn-secondary" (click)="load()">{{ 'packages.admin.reload' | t }}</button>
       } @else {
-        <p role="status">{{ 'packages.commerce.loading' | t }}</p>
+        <p role="status" class="loading-text">{{ 'packages.commerce.loading' | t }}</p>
       }
       <app-confirm-dialog [show]="removing()" [title]="'packages.hotmartApi.disconnectTitle' | t" [message]="'packages.hotmartApi.disconnectMessage' | t"
         [confirmText]="'packages.hotmartApi.disconnect' | t" type="danger" (confirmed)="disconnect()" (cancelled)="removing.set(false)" />

@@ -22,8 +22,10 @@
     }
 
     <main class="main-content" id="contenido" tabindex="-1" [class.is-board]="isLiveRoom()">
-      <div class="content-wrapper" [class.is-wide]="isWorkspace()" [class.is-board]="isLiveRoom()" [class.is-bare]="isAuthPage()">
-        <router-outlet></router-outlet>
+      <div class="content-wrapper" [class.is-wide]="isWorkspace()" [class.is-board]="isLiveRoom()" [class.is-bare]="isAuthPage()"
+           [appSettle]="activation()" [settleHold]="!activation() && showSidebar()">
+        <app-skeleton class="settle-skeleton" />
+        <router-outlet (activate)="activated()"></router-outlet>
       </div>
 
       @if (showFooter()) {

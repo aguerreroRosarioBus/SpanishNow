@@ -1,5 +1,5 @@
 <article class="schedule-card pilot-ui" [class.is-inactive]="inactive()" [attr.data-status]="session()?.status" data-testid="session-card">
-  @if (loading() && !session()) { <p role="status">{{ 'schedule.loading' | t }}</p> }
+  @if (loading() && !session()) { <p role="status" class="loading-text">{{ 'schedule.loading' | t }}</p> }
   @if (error()) { <div class="d-flex justify-content-end"><button type="button" class="btn btn-secondary btn-sm" (click)="refresh()" [disabled]="busy()">{{ 'schedule.tryAgain' | t }}</button></div> }
   @if (session(); as s) {
     <header class="card-head">

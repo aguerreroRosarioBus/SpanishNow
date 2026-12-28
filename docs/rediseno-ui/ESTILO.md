@@ -35,7 +35,7 @@ La tecnología no es la causa: el cambio de estilo se hace en `frontend/src/styl
 2. **Un color por significado.** El color de acción es solo para lo que hay que hacer; lo elegido usa el tono oscuro. Un campo activo no puede parecerse a un campo con error.
 3. **Un protagonista por pantalla.** Lo que se aprende o se decide (la palabra, la hora) es lo más grande.
 4. **Una sola acción principal** por pantalla o ventana.
-5. **Tamaños.** Texto de interfaz de 16 px; secundario, nunca menos de 14. Campos y botones miden 50 px, para que queden parejos en una misma fila; las opciones de ejercicios, 56 px.
+5. **Tamaños.** Texto de interfaz de 16 px; secundario, nunca menos de 14. Campos y botones miden 52 px, para que queden parejos en una misma fila; las opciones de ejercicios, 56 px.
 6. **Nada de fábrica.** Listas, fecha, hora, casillas, interruptores y plegables llevan diseño propio. Si las opciones son pocas, se muestran para tocar en vez de esconderlas en una lista.
 7. **Deshabilitado** se ve gris y legible, nunca el color de acción aclarado.
 8. **Sin cajas dentro de cajas** ni rayas de color al costado.
@@ -68,6 +68,21 @@ Viven en `frontend/src/styles.scss`. Los contrastes están medidos.
 - **Un botón que marca algo elegido** lleva `aria-pressed="true"` y se pinta de tinta solo.
 - **Menú:** lateral blanco de 220 px. Las aclaraciones de cada entrada aparecen al pasar el cursor.
 - **Día y hora:** `app-day-time-picker` (agenda). La fecha escrita a mano queda en un plegable.
+
+## Campos
+
+- Radio de 12 px, borde `--color-field-border` y canto inferior marcado (2 px). Activo: borde tinta y halo ámbar.
+- **Casilla a la izquierda** con ícono en correo, contraseña y búsqueda; sale sola del `type` del campo.
+- **Casilla ámbar a la derecha** solo si el campo abre algo (lista o fecha). Las unidades (`min`, `días`, `%`, `USD`) van en `input-group-text`.
+- **Listas:** `<select class="form-select">` normal; el menú desplegable propio se aplica solo (`appearance: base-select`). En Safari y Firefox, que todavía no lo soportan, se abre el del navegador.
+- Un campo vacío lleva un ejemplo («Ej.: 50»). Un formulario recién abierto no muestra errores. No se usa una lista con una sola opción.
+
+## Carga
+
+- **Una pantalla aparece completa, de una vez.** `[appSettle]` (en el armazón y en las pestañas que piden datos) espera a que terminen todas las lecturas. Mientras tanto sigue a la vista lo anterior; pasados 450 ms, una silueta; nunca más de 6 s.
+- El menú marca lo que se tocó al instante y se dibuja con las últimas secciones conocidas, para no crecer después.
+- Los botones, pestañas e ítems del menú cambian de color sin desvanecido: a mitad de camino el texto no se leía.
+- Una pantalla nueva no necesita hacer nada; una pestaña que pide datos se envuelve en `<div [appSettle]="pestaña()">` con `<app-skeleton class="settle-skeleton" />`.
 
 ## Cómo se trabaja
 

@@ -10,6 +10,8 @@
     <div class="alert alert-warning" role="alert">{{ 'legal.admin.noPermission' | t }}</div>
   } @else {
   <app-tab-bar [items]="keyItems()" [active]="key()" [label]="'legal.admin.document' | t" (selected)="selectKey($any($event))" />
+  <div [appSettle]="key()">
+  <app-skeleton class="settle-skeleton" [title]="false" />
 
   @if (state() === 'loading') {
     <div class="text-center py-5" role="status"><div class="spinner-border text-primary" aria-hidden="true"></div></div>
@@ -114,5 +116,6 @@
       </form>
     </section>
   }
+  </div>
   }
 </div>
