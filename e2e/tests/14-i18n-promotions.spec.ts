@@ -26,7 +26,8 @@ for (const area of ['coupons', 'affiliates']) {
       await expect(page.locator('td').filter({hasText: '15.00'}).first()).toBeVisible();
       await expect(page.getByText('Oct 23, 2026')).toBeVisible();
     } else {
-      await page.getByRole('button', {name: 'Ver detalle de Ana ficticia'}).click();
+      await page.getByRole('button', {name: 'Más acciones de Ana ficticia'}).click();
+      await page.getByRole('menuitem').first().click();
       await page.locator('#payAmount').fill('12.5');
       await page.locator('#payNote').fill('Borrador pago');
       await page.locator('app-language-selector select').selectOption('en');

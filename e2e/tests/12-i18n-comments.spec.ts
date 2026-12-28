@@ -22,6 +22,7 @@ test('comentarios docente: EN/ES conserva respuesta y confirmación sin enviar n
   await expect(page.locator('.item__body')).toHaveText('<b>Texto humano original</b>');
   await expect(page.locator('.item__body b')).toHaveCount(0);
   await page.getByRole('button', {name: 'Cancel', exact: true}).click();
+  await page.getByRole('button', {name: 'Manage', exact: true}).click();
   await page.getByRole('button', {name: 'Delete José original’s comment', exact: true}).click();
   await page.locator('app-language-selector select').selectOption('es');
   await expect(page.locator('app-confirm-dialog .modal-body')).toContainText('¿Eliminar el comentario de José original?');

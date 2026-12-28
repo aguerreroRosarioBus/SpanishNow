@@ -1,7 +1,7 @@
 import { expect, Locator, Page, test } from '@playwright/test';
 import { login } from '../helpers/auth';
 import { student, teacher } from '../helpers/accounts';
-import { closeTutorialIfOpen, COURSE_TITLE, composerDialog, publish } from '../helpers/composer';
+import { closeTutorialIfOpen, composerDialog, COURSE_TITLE, expandBlock, publish } from '../helpers/composer';
 
 /**
  * Ilustraciones: dibujo en la pizarra, subida de imagen, imagen en una expresión, publicación, vista del alumno,
@@ -81,7 +81,7 @@ test.describe.serial('Ilustraciones en la lección', () => {
     await closeTutorialIfOpen(page);
 
     // 1. Keyframe 1 + dibujo.
-    const frame1 = duringFrames(dialog).first();
+    const frame1 = await expandBlock(duringFrames(dialog).first());
     await frame1.locator('textarea[id^="kf-text-"]').fill(KF1);
     await frame1.getByRole('button', { name: 'Dibujar', exact: true }).click();
     await drawAndUse(page);
@@ -103,6 +103,7 @@ test.describe.serial('Ilustraciones en la lección', () => {
     await expect(dialog.getByRole('alert')).toHaveCount(0);
 
     // 3. Expresión objetivo con imagen dibujada desde el formulario inline.
+    await expandBlock(frame1);
     await selectPhrase(frame1, TARGET.phrase);
     await frame1.getByRole('button', { name: 'Marcar como expresión objetivo' }).click();
     const form = frame1.getByRole('form', { name: 'Nueva expresión' });
@@ -114,6 +115,7 @@ test.describe.serial('Ilustraciones en la lección', () => {
     await form.getByRole('button', { name: 'Guardar expresión' }).click();
     await expect(form).toBeHidden();
     await expect(dialog.getByRole('alert')).toHaveCount(0);
+    await expandBlock(dialog.locator('section[data-phase="before"] article.block-card').first());
     await expect(dialog.locator('section[data-phase="before"] .vocab-thumb img')).toBeVisible();
 
     // 4. Guardar y publicar.
@@ -184,9 +186,9 @@ test.describe.serial('Ilustraciones en la lección', () => {
     await expect(dialog.getByText('Cargando borrador')).toBeHidden();
     await closeTutorialIfOpen(page);
     await expect(duringFrames(dialog)).toHaveCount(2);
-    const frame1 = duringFrames(dialog).first();
-    const frame2 = duringFrames(dialog).nth(1);
+    const frame1 = await expandBlock(duringFrames(dialog).first());
     await expect(frame1.locator('.ill-thumb img')).toBeVisible();
+    const frame2 = await expandBlock(duringFrames(dialog).nth(1));
     await expect(frame2.locator('.ill-thumb img')).toBeVisible();
 
     // Quitar con confirmación.
@@ -199,6 +201,7 @@ test.describe.serial('Ilustraciones en la lección', () => {
     await expect(dialog.getByRole('alert')).toHaveCount(0);
 
     // Editar dibujo: la pizarra ofrece partir de la imagen actual y la carga sin error de CORS.
+    await expandBlock(frame1);
     await frame1.getByRole('button', { name: 'Editar dibujo' }).click();
     const wb = whiteboard(page);
     await expect(wb).toBeVisible();

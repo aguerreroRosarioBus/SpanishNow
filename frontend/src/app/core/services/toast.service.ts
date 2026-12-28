@@ -83,6 +83,11 @@ export class ToastService {
     this.show('info', message, duration, title);
   }
 
+  /** Cambia el texto de un aviso que sigue a la vista (otro idioma), sin repetirlo ni reiniciar su tiempo. */
+  replace(type: ToastType, previous: string, message: string): void {
+    this.toasts.update(toasts => toasts.map(t => t.type === type && t.message === previous ? { ...t, message } : t));
+  }
+
   remove(id: number): void {
     this.clearTimer(id);
     this.timers.delete(id);
@@ -128,9 +133,17 @@ export class ToastService {
  */
 export function toastFrom(source: () => string | null | undefined, type: ToastType = 'error'): void {
   const toast = inject(ToastService);
+  const i18n = inject(I18nService);
+  let shown: string | null = null;
+  let locale = i18n.locale();
   effect(() => {
-    const message = source();
-    if (message) untracked(() => toast.show(type, message));
+    const message = source() || null;
+    const translated = i18n.locale() !== locale;
+    locale = i18n.locale();
+    const previous = shown;
+    shown = message;
+    // Al cambiar de idioma es el mismo aviso con otro texto: no se muestra dos veces.
+    if (message) untracked(() => translated && previous ? toast.replace(type, previous, message) : toast.show(type, message));
   });
 }
 

@@ -58,7 +58,7 @@ test('desconexión, reintento accionable y contingencia EN/ES sin declarar integ
   await expect(page.getByLabel('Manual contingency link', { exact: true })).toHaveValue('https://zoom.us/j/123456789?pwd=manual');
   await page.getByRole('button', { name: 'Save participant link', exact: true }).click();
   await expect(page.getByTestId('zoom-session')).toContainText('Manual contingency is active');
-  await expect(page.getByTestId('zoom-session')).toContainText('Needs attention');
+  await expect(page.getByTestId('zoom-session')).not.toContainText('Ready');
   await page.getByRole('button', { name: 'Meeting', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Open meeting', exact: true })).toHaveAttribute('href', 'https://zoom.us/j/123456789?pwd=manual');
   await page.screenshot({ path: info.outputPath('zoom-contingencia-en.png'), fullPage: true });

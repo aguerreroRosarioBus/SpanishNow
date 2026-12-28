@@ -15,7 +15,7 @@ test('el navegador rechaza autoplay sin gesto y permite recuperar con teclado', 
     expression: `new Promise(resolve => {
       const observer = new MutationObserver(attempt);
       function attempt() {
-        const button = document.querySelector('.audio-player .transport button');
+        const button = document.querySelector('.audio-player .play');
         if (!button) return;
         observer.disconnect();
         const active = navigator.userActivation.hasBeenActive;

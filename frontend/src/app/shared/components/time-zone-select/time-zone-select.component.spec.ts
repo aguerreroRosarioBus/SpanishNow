@@ -6,6 +6,9 @@ describe('selector de zona horaria', () => {
     expect(matchingZones(zones, 'Córdoba')).toEqual(['America/Argentina/Cordoba']);
     expect(matchingZones(zones, 'new york')).toEqual(['America/New_York']);
     expect(matchingZones(zones, 'Europe/Madrid')).toEqual(['Europe/Madrid']);
+    // El navegador aún lista «Calcutta»; quien busca el nombre actual también la encuentra.
+    expect(matchingZones(['Asia/Calcutta', 'Europe/Kiev'], 'Kolkata')).toEqual(['Asia/Calcutta']);
+    expect(matchingZones(['Asia/Calcutta', 'Europe/Kiev'], 'kyiv')).toEqual(['Europe/Kiev']);
     expect(matchingZones(zones, 'no existe')).toEqual([]);
     expect(zoneLabel('America/Argentina/Cordoba')).toBe('Cordoba · America / Argentina');
   });

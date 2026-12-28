@@ -52,10 +52,18 @@ const fallbackZones = [
   'Australia/Sydney',
   'Pacific/Auckland',
 ];
+/** Nombres actuales que el navegador todavía lista con el anterior: solo ayudan a encontrar la zona. */
+const alsoKnownAs: Record<string, string> = {
+  'Asia/Calcutta': 'Asia/Kolkata',
+  'Asia/Katmandu': 'Asia/Kathmandu',
+  'Asia/Rangoon': 'Asia/Yangon',
+  'Asia/Saigon': 'Asia/Ho_Chi_Minh',
+  'Europe/Kiev': 'Europe/Kyiv',
+};
 export function matchingZones(zones: string[], query: string): string[] {
   const words = normalize(query).trim().split(/\s+/);
   return zones
-    .filter((zone) => words.every((word) => normalize(`${zone} ${zoneLabel(zone)}`).includes(word)))
+    .filter((zone) => words.every((word) => normalize(`${zone} ${zoneLabel(zone)} ${alsoKnownAs[zone] ?? ''}`).includes(word)))
     .slice(0, 40);
 }
 

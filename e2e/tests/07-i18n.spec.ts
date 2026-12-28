@@ -52,19 +52,19 @@ test('selector público cambia lang y conserva borrador, URL, foco y elección t
   await page.locator('#name').fill('Nombre ficticio');
   await page.locator('#email').fill('persona@example.test');
   await page.locator('#password').fill('clave-ficticia');
-  const selector = page.getByRole('combobox', { name: 'Idioma' });
+  const selector = page.locator('app-language-selector select');
   await selector.focus();
   const url = page.url();
   await selector.selectOption('en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-  await expect(page.getByRole('combobox', { name: 'Language' })).toBeFocused();
+  await expect(page.locator('app-language-selector select')).toBeFocused();
   await expect(page.getByText('Create your account', { exact: true })).toBeVisible();
   await expect(page.locator('#name')).toHaveValue('Nombre ficticio');
   await expect(page.locator('#email')).toHaveValue('persona@example.test');
   await expect(page.locator('#password')).toHaveValue('clave-ficticia');
   expect(page.url()).toBe(url);
   await page.reload();
-  await expect(page.getByRole('combobox', { name: 'Language' })).toHaveValue('en');
+  await expect(page.locator('app-language-selector select')).toHaveValue('en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 });
 
@@ -77,7 +77,9 @@ test('error de login se traduce sin repetir petición ni perder los valores', as
   await page.locator('#password').fill('clave-ficticia');
   await page.getByRole('button', { name: 'Iniciar sesión', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Email o contraseña incorrectos');
-  await page.getByRole('combobox', { name: 'Idioma' }).selectOption('en');
+  await page.locator('app-language-selector select').selectOption('en');
+  // Un solo aviso, ya traducido: no uno por idioma.
+  await expect(page.getByRole('alert')).toHaveCount(1);
   await expect(page.getByRole('alert')).toContainText('Incorrect email or password');
   await expect(page.locator('#email')).toHaveValue('persona@example.test');
   expect(attempts).toBe(1);
@@ -88,7 +90,7 @@ test('catálogo cambia interfaz y formato de precio, conserva moneda y contenido
   await page.goto('/courses');
   await expect(page.getByRole('heading', { name: 'Cursos de español', exact: true })).toBeVisible();
   await expect(page.locator('.price-tag')).toContainText('90,15');
-  await page.getByRole('combobox', { name: 'Idioma' }).selectOption('en');
+  await page.locator('app-language-selector select').selectOption('en');
   await expect(page.getByRole('heading', { name: 'Spanish courses', exact: true })).toBeVisible();
   await expect(page.locator('.price-tag')).toContainText('90.15');
   await expect(page.locator('.price-tag')).toContainText('USD');
@@ -101,16 +103,16 @@ for (const role of ['student', 'teacher'] as const) {
   test(`preferencia de ${role} carga, se guarda por cuenta y no modifica zona`, async ({ page }) => {
     const api = await mockApi(page, { user: user(role) });
     await page.goto('/settings');
-    await expect(page.getByRole('combobox', { name: 'Language' })).toHaveValue('en');
+    await expect(page.locator('app-language-selector select')).toHaveValue('en');
     await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
-    await page.getByRole('combobox', { name: 'Language' }).selectOption('es');
+    await page.locator('app-language-selector select').selectOption('es');
     await expect.poll(() => api.saved().locale).toBe('es');
     expect(api.patches).toEqual([{ locale: 'es' }]);
     expect(api.saved().timeZone).toBe('America/Argentina/Cordoba');
     expect(api.saved().timeZoneConfirmedAt).toBe('2026-10-22T15:00:00.000Z');
     await expect(page.getByRole('heading', { name: 'Configuración', exact: true })).toBeVisible();
     await page.reload();
-    await expect(page.getByRole('combobox', { name: 'Idioma' })).toHaveValue('es');
+    await expect(page.locator('app-language-selector select')).toHaveValue('es');
     await expect(page.locator('app-language-selector')).toHaveCount(1);
   });
 }
@@ -120,7 +122,7 @@ test('administración tiene el mismo selector y conserva el filtro sin recargar'
   await page.goto('/admin/users');
   const search = page.locator('input[type="search"]');
   await search.fill('filtro ficticio');
-  await page.getByRole('combobox', { name: 'Idioma' }).selectOption('en');
+  await page.locator('app-language-selector select').selectOption('en');
   await expect(search).toHaveValue('filtro ficticio');
   const nav = page.locator('app-sidebar-nav');
   await expect(nav.getByRole('link', { name: 'Users', exact: true })).toHaveAttribute('href', '/admin/users');
@@ -132,25 +134,28 @@ test('zona requiere confirmación y alternar idioma conserva el borrador', async
   const api = await mockApi(page, { user: user('student') });
   await page.goto('/settings');
   const zone = page.locator('#time-zone');
-  await expect(zone).toHaveValue('America/Argentina/Cordoba');
+  await expect(zone).toHaveValue(/^Cordoba · /);
   await zone.fill('Asia/Kathmandu');
+  await page.getByRole('option', { name: /K.*mandu/ }).first().click();
   await expect(page.getByRole('button', { name: 'Save time zone', exact: true })).toBeDisabled();
-  await page.getByRole('combobox', { name: 'Language' }).selectOption('es');
-  await expect(zone).toHaveValue('Asia/Kathmandu');
+  await page.locator('app-language-selector select').selectOption('es');
+  await expect(zone).toHaveValue(/^Kat?h?mandu · /);
   await page.locator('#confirm-time-zone').check();
   await page.getByRole('button', { name: 'Guardar zona horaria', exact: true }).click();
-  await expect.poll(() => api.saved().timeZone).toBe('Asia/Kathmandu');
-  expect(api.patches).toEqual([{ locale: 'es' }, { timeZone: 'Asia/Kathmandu', confirmTimeZone: true }]);
+  await expect.poll(() => api.saved().timeZone).toMatch(/^Asia\/Kat/);
+  expect(api.patches).toEqual([{ locale: 'es' }, { timeZone: expect.stringMatching(/^Asia\/Kat/), confirmTimeZone: true }]);
 });
 
 test('fallo de persistencia avisa y permite reintentar conservando elección local', async ({ page }) => {
   const api = await mockApi(page, { user: user('student'), failSave: true });
   await page.goto('/settings');
-  await page.getByRole('combobox', { name: 'Language' }).selectOption('es');
-  await expect(page.getByText('No pudimos guardar las preferencias en tu cuenta. Intenta de nuevo.')).toBeVisible();
+  await page.locator('app-language-selector select').selectOption('es');
+  // Un aviso junto al selector, sin repetirlo como aviso flotante.
+  await expect(page.getByTestId('toast')).toHaveCount(0);
+  await expect(page.locator('.preference-error')).toContainText('No pudimos guardar las preferencias en tu cuenta. Intenta de nuevo.');
   expect(api.saved().locale).toBe('en');
   await expect(page.locator('html')).toHaveAttribute('lang', 'es');
-  await page.getByRole('button', { name: 'Reintentar', exact: true }).click();
+  await page.locator('.preference-error').getByRole('button', { name: 'Reintentar', exact: true }).click();
   await expect.poll(() => api.saved().locale).toBe('es');
   await expect(page.locator('.preference-error')).toHaveCount(0);
 });
@@ -159,7 +164,7 @@ test('cabecera a 320px mantiene selector visible y sin desbordamiento horizontal
   await page.setViewportSize({ width: 320, height: 760 });
   await mockApi(page, { user: user('teacher') });
   await page.goto('/settings');
-  await expect(page.getByRole('combobox', { name: 'Language' })).toBeVisible();
+  await expect(page.locator('app-language-selector select')).toBeVisible();
   const sizes = await page.locator('header.navbar-top').evaluate(el => ({ width: el.clientWidth, scroll: el.scrollWidth }));
   expect(sizes.scroll).toBeLessThanOrEqual(sizes.width);
 });
@@ -169,12 +174,12 @@ test('retornos de pago traducen estado y conservan curso y destinatario', async 
   await page.goto('/checkout/success?session_id=ficticia');
   await expect(page.getByRole('heading', { name: '¡Ya puedes entrar!' })).toBeVisible();
   await expect(page.getByText('Tu compra de Historias con María está confirmada.')).toBeVisible();
-  await page.getByRole('combobox', { name: 'Idioma' }).selectOption('en');
+  await page.locator('app-language-selector select').selectOption('en');
   await expect(page.getByRole('heading', { name: 'You’re in!' })).toBeVisible();
   await expect(page.getByText('Your purchase of Historias con María is confirmed.')).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: 'persona@example.test' })).toBeVisible();
   await page.goto('/checkout/thanks');
-  await expect(page.getByRole('heading', { name: 'Payment received' })).toBeVisible();
-  await page.getByRole('combobox', { name: 'Language' }).selectOption('es');
-  await expect(page.getByRole('heading', { name: 'Pago recibido' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();
+  await page.locator('app-language-selector select').selectOption('es');
+  await expect(page.getByRole('heading', { name: 'Gracias' })).toBeVisible();
 });

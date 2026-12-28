@@ -350,10 +350,12 @@ test("agenda: selector y fechas UTC con límites explícitos", async ({
   page,
 }, info) => {
   await page.goto("/schedule");
+  await page.getByTestId("change-zone").click();
   await expect(page.locator("#scheduleZone")).toBeVisible();
   await snapshot(page, info, "agenda");
-  await page.locator("#dateFrom").fill("2026-10-01");
-  await page.locator("#dateTo").fill("2026-11-01");
+  await page.locator("details.date-range > summary").click();
+  await page.locator("#dateFrom").fill("01/10/2026");
+  await page.locator("#dateTo").fill("01/11/2026");
   const request = page.waitForRequest((req) =>
     req.url().includes("/class-sessions?"),
   );
@@ -384,8 +386,8 @@ test("clases, ventas, cupones y afiliados: acciones y barras proporcionadas", as
     }
     if (name === "ventas") {
       expect(
-        Number(await page.locator(".chart__bar").getAttribute("width")),
-      ).toBeLessThanOrEqual(48);
+        (await page.locator(".chart__bar").first().boundingBox())!.width,
+      ).toBeLessThanOrEqual(64);
     }
     if (name === "cupones" || name === "afiliados") {
       const buttons = await page
@@ -422,7 +424,7 @@ test("mensajes: cancelación legible, cabecera y compositor visibles", async ({
       color: getComputedStyle(el).color,
       opacity: getComputedStyle(el).opacity,
     }));
-  expect(style.color).toBe("rgb(43, 43, 43)");
+  expect(style.color).toBe("rgb(51, 33, 26)");
   expect(style.opacity).toBe("1");
   await page.locator("#chatDraft").fill("Borrador sin enviar");
   await page

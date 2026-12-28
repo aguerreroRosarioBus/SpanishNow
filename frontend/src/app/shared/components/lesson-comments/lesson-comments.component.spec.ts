@@ -78,7 +78,8 @@ it('error ya visible cambia de idioma sin repetir carga', () => {
   const list = vi.fn(() => throwError(() => ({error: {code: 'unknown', error: 'PRIVATE_INTERNAL'}})));
   const f = setup(list);
   TestBed.inject(I18nService).setLocale('en'); f.detectChanges();
-  expect(toastText()).toContain('No se pudieron cargar los comentarios.');
+  expect(toastText()).toContain('Could not load comments.');
+  expect(toastText()).not.toContain('No se pudieron cargar los comentarios.');
   expect(f.componentInstance.error()).toContain('Could not load comments.');
   expect(f.nativeElement.textContent).not.toContain('PRIVATE_INTERNAL'); expect(toastText()).not.toContain('PRIVATE_INTERNAL'); expect(list).toHaveBeenCalledTimes(1);
 });

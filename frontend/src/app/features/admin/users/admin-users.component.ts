@@ -7,7 +7,7 @@ import { ADMIN_EN } from '../../../core/i18n/catalogs/admin';
 import { UserPreferencesService } from '../../../core/services/user-preferences.service';
 import { Component, OnInit, OnDestroy, TemplateRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
+import { Subject, debounceTime, distinctUntilChanged, take } from 'rxjs';
 import { AdminService } from '../../../core/services/admin.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { CourseService } from '../../../core/services/course.service';
@@ -65,6 +65,14 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
       ariaLabelledBy: 'userDetailsTitle',
       panelClass: 'user-details-panel',
     });
+  }
+  /** Cierra la ficha y recién entonces pregunta: así, al cancelar, el foco vuelve al botón de esa persona. */
+  private askAfterDetails(ask: () => void): void {
+    const ref = this.detailsRef;
+    this.detailsRef = undefined;
+    if (!ref) return ask();
+    ref.hidden.pipe(take(1)).subscribe(ask);
+    ref.dismiss();
   }
   initials(name: string): string {
     return name
@@ -273,15 +281,14 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
       this.patch(u, { suspended: false }, 'adminUsers.reactivated');
       return;
     }
-    this.detailsRef?.dismiss();
-    this.pending.set({
+    this.askAfterDetails(() => this.pending.set({
       title: 'adminUsers.suspendTitle',
       message: 'adminUsers.suspendMessage',
       params: { name: u.name, email: u.email },
       confirmText: 'adminUsers.suspend',
       type: 'warning',
       run: () => this.patch(u, { suspended: true }, 'adminUsers.suspendedToast'),
-    });
+    }));
   }
 
   private patch(u: AdminUser, body: AdminUserPatch, okMessage: string): void {
@@ -368,8 +375,7 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
   }
 
   askDelete(u: AdminUser): void {
-    this.detailsRef?.dismiss();
-    this.pending.set({
+    this.askAfterDetails(() => this.pending.set({
       title: 'adminUsers.deleteTitle',
       message: 'adminUsers.deleteMessage',
       params: { email: u.email },
@@ -384,7 +390,7 @@ export class AdminUsersComponent implements OnInit, OnDestroy {
           },
           error: (err) => this.fail(err, 'adminUsers.deleteError'),
         }),
-    });
+    }));
   }
 
   askDeleteAll(): void {
