@@ -25,7 +25,7 @@
 .programming-zone { grid-column: 1 / -1; grid-row: 2; }
 .date-block { display: grid; gap: 6px; min-width: 0; }
 .date-block > label { margin: 0 !important; line-height: 18px; }
-.fields > label { display: grid; gap: 6px; margin: 0; line-height: 18px; }
+.schedule-form .fields > label, .fields > label { display: grid; gap: 6px; margin: 0; line-height: 18px; }
 .programming-zone { margin: 0; }
 h2 { font-size: 1rem; }
 .class-list { margin-top: 28px; }

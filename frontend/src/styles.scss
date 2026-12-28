@@ -1080,6 +1080,9 @@ details[open] > summary::before { transform: rotate(90deg); }
   transform: none !important;
 }
 
+.btn-close:focus-visible { opacity: 1; box-shadow: var(--focus-halo); }
+.btn-close:focus:not(:focus-visible) { box-shadow: none; }
+
 .btn-close:hover {
   opacity: 1;
   background-color: rgba(74, 40, 15, 0.08);
@@ -1091,7 +1094,8 @@ details[open] > summary::before { transform: rotate(90deg); }
 
 @media (prefers-reduced-motion: reduce) {
   * {
-    transition-duration: 0.01ms !important;
+    /* 0s y no 0,01ms: con cualquier duración, todo elemento pasa a tener transición y la visibilidad se demora en cadena. */
+    transition-duration: 0s !important;
     animation-duration: 0.01ms !important;
   }
 }

@@ -45,7 +45,7 @@
         </div>
         <span class="time" aria-hidden="true">{{ time(audio.duration()) }}</span>
       </div>
-      <button type="button" class="icon-btn" (click)="toggleRepeat()" [disabled]="!audio.canSeek() && !audio.repeat()" [attr.aria-pressed]="!!audio.repeat()"
+      <button type="button" class="icon-btn" data-tour="repeat" (click)="toggleRepeat()" [disabled]="!audio.canSeek() && !audio.repeat()" [attr.aria-pressed]="!!audio.repeat()"
         [attr.aria-label]="text('audio.repeatButton')" [attr.title]="text('audio.repeatButton')">
         <app-icon name="repeat" [size]="18" />
       </button>

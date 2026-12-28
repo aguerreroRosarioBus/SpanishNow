@@ -226,6 +226,14 @@ describe('LessonComposerComponent', () => {
       expect(createQuestion).toHaveBeenCalledWith({ storyId: 7, questionText: '¿Quién llega?', answerType: 'choice', options: ['Luis', 'Ana'], correctAnswer: 'Ana' });
     });
 
+    it('«Añadir» agrega directo si hay un solo tipo de bloque y, si hay varios, solo abre el menú', () => {
+      const before = component.blocks().length;
+      component.addFromButton('during'); component.addFromButton('after');
+      expect(component.blocks()).toHaveLength(before);
+      component.addFromButton('before');
+      expect(component.blocks()).toHaveLength(before + 1); expect(component.blocks()[0].type).toBe('expression');
+    });
+
     it('una pregunta nueva desde «＋ Añadir» toma el último keyframe como contexto', () => {
       component.addBlock('question', 'during');
       expect(component.blocks().find(b => b.type === 'question' && !b.questionId)?.contextBlockKey).toBe('k2');

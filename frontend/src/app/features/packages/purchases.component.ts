@@ -19,7 +19,7 @@ import { formatPackageValidity } from './package-validity';
 import { isClosedPurchase, purchaseStatusKey, purchaseTone, refundKind } from './purchase-state';
 import { toastFrom } from '../../core/services/toast.service';
 @Component({selector:'app-class-purchases',standalone:true,imports:[IconComponent, EmptyStateComponent, LoadErrorComponent, FormsModule,RouterLink,TranslatePipe,RefundRequestComponent,PackageOrientationComponent],styleUrl:'./purchases.component.scss',template:`
-<div class="page-container"><h1>{{ 'packages.purchase.title' | t }}</h1>
+<div class="page-container"><h1>{{ (teacher ? 'packages.purchase.navTeacher' : 'packages.purchase.navStudent') | t }}</h1>
 @if(teacher){<app-package-orientation section="purchases" />}
 @if(error()&&items().length){<div class="toolbar"><button type="button" class="btn btn-secondary btn-sm toolbar-end" [disabled]="busy()" (click)="read()"><app-icon name="rotate-ccw" [size]="14" />{{'packages.purchase.retry'|t}}</button></div>}
 @if(busy()){<p role="status" class="loading-text">{{ 'packages.loading' | t }}</p>}

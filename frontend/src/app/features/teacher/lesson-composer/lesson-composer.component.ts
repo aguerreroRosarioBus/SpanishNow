@@ -170,6 +170,11 @@ export class LessonComposerComponent implements OnInit, OnDestroy {
   trackBlock(_: number, block: LessonBlock): string { return block.blockKey; }
   isPhaseValid(): boolean { return this.blocks().every((block, i, all) => PHASES.indexOf(block.phase) >= (i ? PHASES.indexOf(all[i - 1].phase) : 0)); }
 
+  /** Con una sola clase de bloque se agrega directo; con varias, el botón solo abre el menú para elegir. */
+  addFromButton(phase: LessonPhase): void {
+    if (phase === 'before' || phase === 'later') this.addBlock('expression', phase);
+  }
+
   addBlock(type: LessonBlockType, phase: LessonPhase): void {
     const block: LessonBlock = { blockKey: crypto.randomUUID(), type, phase, active: type !== 'expression', required: false };
     if (type === 'expression') block.vocabularyRole = phase === 'later' ? 'revisit' : 'target';

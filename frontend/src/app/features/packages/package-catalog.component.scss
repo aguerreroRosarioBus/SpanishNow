@@ -46,8 +46,6 @@
 
 .sales-strip { display: block; margin: 12px 0 20px; padding: 14px 16px; }
 .sales-strip>summary { display: flex; align-items: center; gap: 12px; cursor: pointer; min-height: 44px; }
-.sales-strip>summary::after { content: '+'; margin-left: auto; font-size: 20px; color: var(--color-text-light); }
-.sales-strip[open]>summary::after { content: '−'; }
 .sales-strip>summary::-webkit-details-marker { display: none; }
 @media(max-width:760px) { .catalog-heading { flex-direction: row; align-items: center; } .catalog-import-text { display: none; } .catalog-heading button { width: 44px; height: 44px; padding: 0; justify-content: center; } .sales-strip > button { margin-left: 0; } }
 

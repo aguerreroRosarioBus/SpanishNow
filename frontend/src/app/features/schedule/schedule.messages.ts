@@ -15,7 +15,7 @@ const pairs: Record<string, [string, string]> = {
   'errors.no_session_charge_to_waive': ['This class has no outstanding charge to return.', 'Esta clase no tiene un cargo pendiente de devolución.'],
   'errors.compensation_already_recorded': ['Validity compensation for this class and purchase is already recorded.', 'La compensación de vigencia de esta clase y compra ya está registrada.'],
   'errors.compensation_acceptance_required': ['Each affected participant must request this exact extension first. A refund remains an option.', 'Cada participante afectado debe solicitar primero esta extensión exacta. La devolución sigue siendo una opción.'],
-  title: ['Class schedule', 'Agenda de clases'], classes: ['Classes', 'Clases'], nav: ['Schedule', 'Agenda'], new: ['Propose a class', 'Proponer una clase'],
+  title: ['Schedule', 'Agenda'], classes: ['Classes', 'Clases'], nav: ['Schedule', 'Agenda'], new: ['Propose a class', 'Proponer una clase'],
   empty: ['No classes in this period.', 'No hay clases en este período.'],
   studentEmptyHint: ['Your teacher will propose a time for your classes. You can write to them from Messages.', 'Tu docente te propondrá un horario para tus clases. Puedes escribirle desde Mensajes.'], openMessages: ['Open messages', 'Abrir mensajes'], loading: ['Loading schedule…', 'Cargando agenda…'], retry: ['Refresh', 'Actualizar'],
   zone: ['Your confirmed time zone', 'Tu zona horaria confirmada'], confirmZone: ['Confirm time zone', 'Confirmar zona'], zoneHint: ['Check this time zone before scheduling or accepting a class. A device change never moves a class.', 'Revisa esta zona antes de programar o aceptar una clase. Cambiar de dispositivo nunca mueve una clase.'],

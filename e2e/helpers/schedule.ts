@@ -36,3 +36,18 @@ export function setStudentTimeZone(email: string, timeZone: string): void {
   });
   if (run.status !== 0) throw new Error(`No se pudo cambiar la zona de la alumna:\n${run.stdout}\n${run.stderr}`);
 }
+
+// El próximo cambio de hora puede caer después del vencimiento de la compra de la fixture. Se extiende solo en la base E2E aislada.
+export function extendPurchases(purchaseIds: number[], until: string): void {
+  const script = `
+    const { ClassPackagePurchase } = require('./src/models');
+    (async () => {
+      await ClassPackagePurchase.update({ expiresAt: new Date(process.env.PURCHASE_UNTIL) }, { where: { id: JSON.parse(process.env.PURCHASE_IDS) } });
+      process.exit(0);
+    })().catch(e => { console.error(e); process.exit(1); });`;
+  const run = spawnSync(process.execPath, ['-e', script], {
+    cwd: path.resolve(__dirname, '../../backend'), encoding: 'utf8',
+    env: { ...process.env, NODE_ENV: 'test', DB_HOST: '127.0.0.1', DB_NAME: 'spanishnow_w06_e2e_test', JWT_SECRET: 'w06-e2e-local-secret', MAIL_TRANSPORT: 'log', DOTENV_CONFIG_QUIET: 'true', PURCHASE_IDS: JSON.stringify(purchaseIds), PURCHASE_UNTIL: until }
+  });
+  if (run.status !== 0) throw new Error(`No se pudo extender la compra:\n${run.stdout}\n${run.stderr}`);
+}

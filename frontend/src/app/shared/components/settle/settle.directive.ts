@@ -86,7 +86,7 @@ export class SettleDirective implements OnChanges {
       return [image, double];
     });
     // Sin identificadores repetidos ni opciones que compitan con las del contenido nuevo.
-    copy.querySelectorAll('[id], [name], [autofocus], [data-tour]').forEach(node => ['id', 'name', 'autofocus', 'data-tour'].forEach(name => node.removeAttribute(name)));
+    copy.querySelectorAll('[id], [name], [autofocus], [data-tour], [data-testid]').forEach(node => ['id', 'name', 'autofocus', 'data-tour', 'data-testid'].forEach(name => node.removeAttribute(name)));
     this.host.style.minHeight = `${this.host.offsetHeight}px`;
     this.host.appendChild(this.copy = copy);
     this.settling(true);

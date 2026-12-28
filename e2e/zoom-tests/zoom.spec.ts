@@ -21,7 +21,7 @@ test('OAuth y sync reales del fake, UTC estable al reprogramar y enlaces por rol
     await enter(teacher, c.teacher); await connect(teacher);
     await teacher.goto(`/zoom/sessions/${c.sessionId}`);
     await teacher.getByRole('button', { name: 'Reintentar sincronización de reunión', exact: true }).click();
-    await expect(teacher.getByTestId('zoom-session').getByRole('status')).toContainText('Reintento encolado');
+    await expect(teacher.getByTestId('zoom-session').getByRole('status').filter({ hasText: 'Reintento encolado' })).toBeVisible();
     await expect.poll(() => zoomState(c.sessionId).status).toBe('ready');
     const original = zoomState(c.sessionId);
     await teacher.getByRole('button', { name: 'Actualizar', exact: true }).click();
@@ -49,10 +49,10 @@ test('desconexión, reintento accionable y contingencia EN/ES sin declarar integ
   await expect(page.getByTestId('zoom-card')).toContainText('Desconectada');
   await page.goto(`/zoom/sessions/${c.sessionId}`);
   await page.getByRole('button', { name: 'Reintentar sincronización de reunión', exact: true }).click();
-  await expect(page.getByRole('alert').last()).toContainText('Reconectá Zoom');
+  await expect(page.getByRole('alert').filter({ hasText: 'Reconecta Zoom' }).first()).toBeVisible();
   await page.getByLabel('Enlace manual de contingencia', { exact: true }).fill('https://zoom.us/s/123456789?zak=private');
   await page.getByRole('button', { name: 'Guardar enlace de participante', exact: true }).click();
-  await expect(page.getByRole('alert').first()).toContainText('No se admiten enlaces de anfitrión');
+  await expect(page.getByRole('alert').filter({ hasText: 'No se admiten enlaces de anfitrión' }).first()).toBeVisible();
   await page.getByLabel('Enlace manual de contingencia', { exact: true }).fill('https://zoom.us/j/123456789?pwd=manual');
   await page.getByRole('combobox', { name: 'Idioma', exact: true }).selectOption('en');
   await expect(page.getByLabel('Manual contingency link', { exact: true })).toHaveValue('https://zoom.us/j/123456789?pwd=manual');
@@ -72,7 +72,7 @@ test('P1: enlace iniciado por A y completado por B rechaza sin conectar ninguna 
   expect(started.status()).toBe(200);
   await enter(page, b.teacher);
   await page.goto((await started.json()).url);
-  await expect(page.getByTestId('zoom-card').getByRole('alert')).toBeVisible();
+  await expect(page.getByRole('alert').filter({ hasText: 'No tienes permiso para esta acción' }).first()).toBeVisible();
   await expect(page).not.toHaveURL(/token=/);
   expect(zoomConnectionState(a.teacher.id)).toMatchObject({ credentials: false, pending: false });
   expect(zoomConnectionState(b.teacher.id)).toMatchObject({ credentials: false });

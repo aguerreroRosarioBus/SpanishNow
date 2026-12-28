@@ -74,6 +74,7 @@ import { addDays, addMonths, formatDate, isDate, monthGrid, parseDate, parseTime
     .day.is-today { box-shadow: inset 0 0 0 1.5px var(--color-field-border); }
     .day.is-active { background: var(--color-ink); color: #fff; }
     .day:disabled { color: #b9a99c; cursor: default; }
+    @media (max-width: 480px) { .date .form-control { padding-left: 12px; padding-right: 44px; } .open { width: 36px; } }
     .foot { display: flex; justify-content: space-between; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--color-divider); }
   `]
 })

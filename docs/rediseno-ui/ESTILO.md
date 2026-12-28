@@ -67,6 +67,9 @@ Viven en `frontend/src/styles.scss`. Los contrastes están medidos.
 - **Barras de avance:** naranja mientras falta; verde al terminar.
 - **Un botón que marca algo elegido** lleva `aria-pressed="true"` y se pinta de tinta solo.
 - **Menú:** lateral blanco de 220 px. Las aclaraciones de cada entrada aparecen al pasar el cursor.
+- **Horas y fechas:** siempre 24 h y «23 oct 2026», con `i18n.formatInstant` o `localeDate`.
+- **Nombres:** la pantalla se llama igual que su entrada en el menú.
+- Los naranjas pálidos (`--color-primary-light` y `-soft`) ya no existen: usar `--color-highlight` o el fondo crema.
 - **Día y hora:** `app-day-time-picker` (agenda). La fecha escrita a mano queda en un plegable.
 
 ## Campos
@@ -75,6 +78,9 @@ Viven en `frontend/src/styles.scss`. Los contrastes están medidos.
 - **Casilla a la izquierda** con ícono en correo, contraseña y búsqueda; sale sola del `type` del campo.
 - **Casilla ámbar a la derecha** solo si el campo abre algo (lista o fecha). Las unidades (`min`, `días`, `%`, `USD`) van en `input-group-text`.
 - **Listas:** `<select class="form-select">` normal; el menú desplegable propio se aplica solo (`appearance: base-select`). En Safari y Firefox, que todavía no lo soportan, se abre el del navegador.
+- **Fecha:** `<app-date-field inputId="…">` (con `time` si lleva hora). Se puede escribir o elegir en el calendario; guarda el mismo valor que el campo nativo (`AAAA-MM-DD` o `AAAA-MM-DDTHH:mm`). Algo que no es una fecha real avisa e impide guardar. No usar `type="date"`.
+- **Archivo:** `<input type="file" class="form-control">`; la zona punteada y el botón salen solos.
+- **Casillas e interruptores:** siempre con `form-check-input`; lo que se activa o se apaga va con `form-switch`.
 - Un campo vacío lleva un ejemplo («Ej.: 50»). Un formulario recién abierto no muestra errores. No se usa una lista con una sola opción.
 
 ## Carga
@@ -98,6 +104,7 @@ Viven en `frontend/src/styles.scss`. Los contrastes están medidos.
 | Proponer una clase | Rehecha: día y hora para tocar |
 | Mensajes y conversación | Rehechas |
 | Agenda, profesores | Ajustadas |
-| Resto del alumno, de la docente y de administración | Solo la base común; falta revisarlas una por una |
-| Fechas en paquetes y grupos | Siguen con el calendario del navegador |
-| Editor de lecciones y sala de clase en vivo | Solo la base común; falta revisarlos a fondo |
+| Resto del alumno y de la docente | Revisadas una por una |
+| Administración: usuarios, pagos de clases, documentos legales | Revisadas una por una |
+| Editor de lecciones y sala de clase en vivo | Rehechos los controles; misma forma de trabajar |
+| Fechas en todo el sitio | Calendario propio (`app-date-field`) |

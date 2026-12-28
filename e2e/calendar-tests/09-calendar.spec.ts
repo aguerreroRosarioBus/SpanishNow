@@ -23,7 +23,9 @@ test('Calendar: conectar, confirmar, reprogramar, cancelar y desconectar con el 
   await expect(page).toHaveURL(/\/teacher\/integrations$/);
   await expect(page.getByText('Google Calendar conectado.')).toBeVisible();
   await expect(page.getByText('calendar-fake@example.test')).toBeVisible();
-  await page.getByLabel('Calendario para tus clases').selectOption('clases@example.test');
+  // El calendario propio ya queda elegido; las elecciones están plegadas.
+  await page.locator('details.calendar-editor:not([open]) > summary').click();
+  await expect(page.getByTestId('calendar-target')).toContainText('Calendario de tus clases');
   await page.getByRole('button', { name: 'Guardar elecciones' }).click();
   await expect(page.getByText('Elecciones guardadas.')).toBeVisible();
   expect(await page.content()).not.toMatch(/fake-refresh|fake-at-/);

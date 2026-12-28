@@ -93,6 +93,14 @@ async function setup(page: Page, role = 'teacher', locale = 'es') {
   return writes;
 }
 
+/** WAV en silencio: con duración conocida, «Repetir» queda disponible. */
+function silence(seconds: number): Buffer {
+  const rate = 8000, size = rate * seconds, wav = Buffer.alloc(44 + size, 128);
+  wav.write('RIFF', 0); wav.writeUInt32LE(36 + size, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(rate, 24); wav.writeUInt32LE(rate, 28); wav.writeUInt16LE(1, 32); wav.writeUInt16LE(8, 34); wav.write('data', 36); wav.writeUInt32LE(size, 40);
+  return wav;
+}
+
 const popover = (page: Page) => page.locator('.spanishnow-tour');
 const next = (page: Page) => page.locator('.driver-popover-next-btn').click();
 
@@ -130,7 +138,7 @@ test('agenda docente: práctica real, teclado, cierre, repetición y ninguna esc
   await expect(popover(page)).toHaveCount(0);
   const proposalPanel = page.locator('.pilot-sheet');
   await expect.poll(() => proposalPanel.evaluate(panel => panel.contains(document.activeElement))).toBe(true);
-  await expect(page.getByRole('heading', { name: 'Agenda de clases', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Agenda', exact: true })).toBeVisible();
   await expect(page.getByTestId('schedule-form')).toBeVisible();
   expect(writes).toEqual([]);
   await page.keyboard.press('Escape');
@@ -185,7 +193,6 @@ test('aula: abrir preparación no crea sala y la guía se puede cerrar', async (
 test('mensajes y paquetes vacíos: propósito útil, fin disponible y sugerencia descartable', async ({ page }) => {
   await setup(page, 'student');
   await page.goto('/messages');
-  await page.getByRole('button', { name: 'Ocultar sugerencia' }).click();
   await expect(page.getByTestId('screen-help')).toBeVisible();
   await page.getByTestId('screen-help').click(); await finish(page);
   await page.goto('/class-packages');
@@ -215,6 +222,7 @@ test('las tres pantallas de paquetes explican su diferencia antes de abrir Ayuda
   ];
   for (const [path, heading, title] of cases) {
     await page.goto(path);
+    await page.locator('details.package-orientation > summary').click();
     await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
     await expect(page.locator('.package-orientation nav a')).toHaveCount(2);
     await page.screenshot({ path: test.info().outputPath(path.split('/').at(-1)! + '.png'), fullPage: true });
@@ -252,6 +260,7 @@ test('curso y compositor: pestaña, vista previa y Escape sin cerrar el editor n
   await page.locator('.filter-chip').first().click();
   await page.locator('.story-row__title').click();
   await expect(page.locator('.composer-dialog')).toBeVisible();
+  await page.locator('.composer-help > summary').click();
   await page.locator('button[appTutorial="composer"]').click();
   await expect(page.locator('.driver-popover-title')).toHaveText('Diseñar una lección');
   await next(page); await next(page); await next(page); await next(page);
@@ -260,19 +269,23 @@ test('curso y compositor: pestaña, vista previa y Escape sin cerrar el editor n
   await expect(page.locator('.driver-popover-title')).toHaveText('Revisar antes de publicar');
   await page.keyboard.press('Escape');
   await expect(page.locator('.composer-dialog')).toBeVisible();
-  await expect(page.locator('button[appTutorial="composer"]')).toBeFocused();
+  await expect(page.locator('.composer-help > summary')).toBeFocused();
   expect(writes).toEqual([]);
 });
 
 test('historia: abrir repetición no reproduce, responde ni completa progreso', async ({ page }) => {
   const writes = await setup(page, 'student'); await populated(page);
-  await page.route('**/tutorial.wav', route => route.abort());
+  await page.route('**/tutorial.wav', route => {
+    const body = silence(4), from = Number(/bytes=(\d+)/.exec(route.request().headers()['range'] ?? '')?.[1] ?? 0);
+    return route.fulfill({ status: 206, contentType: 'audio/wav', body: body.subarray(from),
+      headers: { 'accept-ranges': 'bytes', 'content-range': `bytes ${from}-${body.length - 1}/${body.length}` } });
+  });
   await page.goto('/student/course/1/play');
   await expect(page.getByRole('heading', { name: 'Historia ficticia', exact: true })).toBeVisible();
   await page.getByTestId('screen-help').click();
   await next(page); await next(page); await next(page); await next(page);
   await expect(page.locator('.driver-popover-title')).toHaveText('Explora la repetición');
-  await page.locator('app-lesson-audio-controls details summary').click();
+  await page.locator('app-lesson-audio-controls [data-tour="repeat"]').click();
   await expect(page.locator('.driver-popover-title')).toHaveText('Continuar cuando estés listo');
   await finish(page); expect(writes).toEqual([]);
   await expect(page.locator('.steps__current')).toContainText('Paso 1');
