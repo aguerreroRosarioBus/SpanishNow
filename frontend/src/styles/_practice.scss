@@ -21,7 +21,7 @@
   max-width: 840px; margin: 0 auto;
 }
 .practice-page__head { display: grid; justify-items: start; gap: 8px; margin-bottom: 20px; }
-.practice-page__head .btn { margin-left: -12px; }
+.practice-page__head .btn { margin-bottom: 12px; }
 .practice-page__title { margin: 0; font: 600 1.9375rem/1.2 var(--font-heading); }
 
 @media (max-width: 575.98px) {

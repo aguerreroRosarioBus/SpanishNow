@@ -7,7 +7,7 @@
   </div>
 
   @if (isStudent()) {
-    <details class="new-chat-disclosure" [open]="!items().length"><summary>{{'chat.new.title'|t}}</summary><form class="new-chat" (ngSubmit)="start()" aria-labelledby="newChatTitle">
+    <details class="new-chat-disclosure page-disclosure" [open]="!items().length"><summary>{{'chat.new.title'|t}}</summary><form class="new-chat" (ngSubmit)="start()" aria-labelledby="newChatTitle">
       <h2 id="newChatTitle" class="visually-hidden">{{ 'chat.new.title' | t }}</h2>
       @if (teachersLoaded() && teachers().length === 0) {
         <p class="text-secondary-ui mb-0">{{ 'chat.new.none' | t }}</p>

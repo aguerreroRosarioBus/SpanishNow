@@ -34,7 +34,7 @@
                 <small class="text-secondary-ui">{{ 'legal.effective' | t : { date: date(doc.effectiveAt) } }}</small>
               </button>
               <div class="version-item__actions">
-                <button type="button" class="btn btn-link btn-sm p-0" (click)="useAsBase(doc)">{{ 'legal.admin.useAsBase' | t }}</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" (click)="useAsBase(doc)">{{ 'legal.admin.useAsBase' | t }}</button>
                 @if (!doc.publishedAt) {
                   <button type="button" class="btn btn-sm" [class.btn-outline-primary]="confirming() !== doc.id" [class.btn-primary]="confirming() === doc.id"
                           [disabled]="busy()" (click)="publish(doc)">
@@ -73,7 +73,7 @@
       }
     </div>
 
-    <section class="legal-admin__form" aria-labelledby="legal-new">
+    <section class="legal-admin__form sheet" aria-labelledby="legal-new">
       <h2 id="legal-new" class="h5">{{ 'legal.admin.newDraft' | t }} · {{ ('legal.doc.' + key()) | t }}</h2>
       <form [formGroup]="form" (ngSubmit)="saveDraft()" novalidate>
         <div class="mb-3 legal-date">

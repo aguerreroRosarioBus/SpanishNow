@@ -166,7 +166,7 @@ $input-btn-focus-color: rgba(232, 99, 43, 0.25);
   --color-text: #33211a;
   --color-text-light: #655349; /* el gris más claro permitido para texto (AA) */
   --color-text-lighter: #655349; /* alias: ya no hay un gris más claro para texto */
-  --color-border: #dfcdbb;
+  --color-border: #d2bda9; /* bordes de tarjetas y separaciones: se tienen que ver sobre el crema */
   --color-section-tint: #faf4ec; /* cabecera de unidad (profesor) y bloque de unidad en el índice (alumno) */
   --color-section-border: #e4d3c2;
   --color-divider: #f1e8df; /* separador entre filas de una lista */
@@ -428,7 +428,7 @@ code { color: var(--color-ink); font-weight: 600; }
   --bs-btn-bg: #fff;
   --bs-btn-border-color: var(--color-field-border);
   --bs-btn-color: var(--color-text);
-  --bs-btn-hover-bg: var(--color-bg-light);
+  --bs-btn-hover-bg: var(--color-bg-dark);
   --bs-btn-hover-border-color: var(--color-ink);
   --bs-btn-hover-color: var(--color-text);
   --bs-btn-active-bg: var(--color-bg-dark);
@@ -439,22 +439,31 @@ code { color: var(--color-ink); font-weight: 600; }
   --bs-btn-disabled-color: var(--color-text);
 }
 
-/* ghost: sin fondo ni borde; hover con fondo neutro */
+/* ghost y link: hover con fondo neutro. Un botón nunca es un texto suelto: ghost lleva fondo y borde; link, subrayado. */
 .btn-ghost,
 .btn-link {
-  --bs-btn-bg: transparent;
-  --bs-btn-border-color: transparent;
+  --bs-btn-bg: #fff;
+  --bs-btn-border-color: var(--color-field-border);
   --bs-btn-color: var(--color-text);
   --bs-btn-hover-bg: var(--color-bg-dark);
-  --bs-btn-hover-border-color: transparent;
+  --bs-btn-hover-border-color: var(--color-ink);
   --bs-btn-hover-color: var(--color-text);
   --bs-btn-active-bg: var(--color-bg-dark);
   --bs-btn-active-border-color: transparent;
   --bs-btn-active-color: var(--color-text);
   --bs-btn-disabled-bg: transparent;
-  --bs-btn-disabled-border-color: transparent;
+  --bs-btn-disabled-border-color: #e4d8cc;
   --bs-btn-disabled-color: var(--color-text-light);
   text-decoration: none;
+}
+
+.btn-link {
+  --bs-btn-bg: transparent;
+  --bs-btn-border-color: transparent;
+  --bs-btn-color: var(--color-primary-hover);
+  --bs-btn-hover-border-color: transparent;
+  --bs-btn-disabled-border-color: transparent;
+  text-decoration: underline;
 }
 
 .btn-ghost {
@@ -466,6 +475,7 @@ code { color: var(--color-ink); font-weight: 600; }
 .btn-ghost:hover,
 .btn-ghost:active {
   color: var(--bs-btn-hover-color);
+  border-color: var(--bs-btn-hover-border-color);
   background-color: var(--bs-btn-hover-bg);
 }
 
@@ -624,10 +634,21 @@ code { color: var(--color-ink); font-weight: 600; }
   color: #fff;
 }
 
+/* Hoja blanca para leer o completar: ni un texto largo ni un formulario van sueltos sobre el crema */
+.sheet {
+  padding: 24px 28px;
+  background: #fff;
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-lg);
+
+  @media (max-width: 575.98px) { padding: 18px 16px; }
+}
+
 /* D-08: tablas anchas dentro de .table-wrap (Pedidos, Cupones, Afiliados, Ventas…): sombra en el borde donde queda contenido
    por desplazar, para que en móvil se note que hay más columnas. Se usan longhands con !important porque cada pantalla
    define su propio `background` abreviado, que de otro modo borraría estas imágenes. */
 .table-wrap {
+  background-color: var(--color-bg) !important;
   background-image:
     linear-gradient(to right, var(--color-bg), var(--color-bg)),
     linear-gradient(to left, var(--color-bg), var(--color-bg)),
@@ -667,6 +688,7 @@ code { color: var(--color-ink); font-weight: 600; }
 }
 
 .badge-status {
+  background: var(--color-bg-dark);
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -862,6 +884,20 @@ summary {
   }
 }
 details[open] > summary::before { transform: rotate(90deg); }
+
+/* Plegable suelto sobre el fondo de la página: se ve como un botón, no como texto */
+.page-disclosure > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 16px 8px 12px;
+  background: #fff;
+  border: 1px solid var(--color-field-border);
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+
+  &:hover { background: var(--color-bg-dark); border-color: var(--color-ink); }
+}
 
 /* ============================================
    LISTAS
@@ -1300,6 +1336,7 @@ details[open] > summary::before { transform: rotate(90deg); }
 
 /* Un botón que marca una opción elegida va en tinta: el naranja queda solo para la acción. */
 .btn-primary[aria-pressed='true'],
+.btn-secondary[aria-pressed='true'],
 .btn-primary[aria-checked='true'],
 .btn-check:checked + .btn {
   background: var(--color-ink);

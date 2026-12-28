@@ -178,7 +178,7 @@
   }
 }
 
-.new-chat-disclosure { margin-bottom: 16px; } .new-chat-disclosure>summary { cursor: pointer; min-height: 44px; padding-block: 10px; color: var(--color-primary); font-weight: 600; }
+.new-chat-disclosure { margin-bottom: 16px; } .new-chat-disclosure[open]>summary { margin-bottom: 12px; }
 
 .inbox { border-color: var(--color-card-border); }
 .row-name { font: 600 1.125rem/1.3 var(--font-heading); }

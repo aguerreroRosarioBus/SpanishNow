@@ -1,7 +1,7 @@
 <div class="list-bar">
   <h2 class="list-bar__title">{{ 'teacherDashboard.units.title' | t }}</h2>
   @if (store.units().length > 0) {
-    <div class="list-bar__actions">
+    <div class="list-bar__actions d-flex gap-2">
       <button type="button" class="btn btn-ghost btn-sm" (click)="store.expandAllUnits()">{{ 'teacherDashboard.units.expandAll' | t }}</button>
       <button type="button" class="btn btn-ghost btn-sm" (click)="store.collapseAllUnits()">{{ 'teacherDashboard.units.collapseAll' | t }}</button>
     </div>
