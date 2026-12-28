@@ -11,8 +11,8 @@ const config=require('../config/payments');
 const FROZEN_REASONS=['refund_mapping_mismatch','refund_amount_review','partial_refund_pending_validation'];
 const frozenOrder=order=>order.status==='paid_needs_review'&&FROZEN_REASONS.includes(order.reviewReason);
 // Lo pagado coincide con la oferta, o está en otra moneda y la persona que revisa confirma que corresponde a su precio.
-const creditablePrice=order=>order.reportedCurrency===order.currency?order.reportedAmount===order.amount:
-  order.reviewReason===paymentEvents.CURRENCY_REVIEW&&Boolean(order.reportedAmount&&order.reportedCurrency);
+const creditablePrice=order=>order.reviewReason===paymentEvents.RECOVERED_REVIEW||(order.reportedCurrency===order.currency?order.reportedAmount===order.amount:
+  order.reviewReason===paymentEvents.CURRENCY_REVIEW&&Boolean(order.reportedAmount&&order.reportedCurrency));
 // Concilia a mano un reembolso congelado: solo registra lo que ya ocurrió en Hotmart, no mueve dinero.
 async function confirmRefund(actor,order,offer,body,transaction){
   const present=()=>({order:checkout.present(order),resolved:true});

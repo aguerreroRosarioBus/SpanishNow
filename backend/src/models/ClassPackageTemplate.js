@@ -6,5 +6,7 @@ module.exports = sequelize.define('ClassPackageTemplate', {
   teacherId: { type: D.INTEGER, allowNull: false },
   templateKey: { type: D.STRING(64), allowNull: false },
   status: { type: D.ENUM('draft', 'active', 'paused', 'archived'), allowNull: false, defaultValue: 'draft' },
-  currentVersionId: D.INTEGER
+  currentVersionId: D.INTEGER,
+  // Última comparación con la oferta de Hotmart (services/hotmartOfferCheck.js); vale solo para su versionId.
+  hotmartCheck: D.JSON
 }, { tableName: 'class_package_templates', timestamps: true });

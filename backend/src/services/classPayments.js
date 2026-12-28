@@ -12,6 +12,8 @@ const REFUNDED=new Set(['PURCHASE_REFUNDED','PURCHASE_CHARGEBACK']);
 const FAILED=new Set(['PURCHASE_CANCELED','PURCHASE_EXPIRED','PURCHASE_PROTEST']);
 // Pago en la moneda del comprador cuyo precio original no se pudo confirmar: revisión humana, acreditable a mano.
 const CURRENCY_REVIEW='price_currency_review';
+// Pago encontrado por la API (sin aviso) cuyo precio no se pudo confirmar: igual, lo decide una persona.
+const RECOVERED_REVIEW='price_recovered_review';
 const text=(value,max)=>{if(typeof value!=='string'&&typeof value!=='number')return null;const str=String(value);return str.length<=max?str:null;};
 // `round`: para registrar un importe en otra moneda que trae más decimales de los que esa moneda usa (p. ej. CLP 85000.50).
 // Los importes que se comparan con la oferta se leen siempre exactos.
@@ -43,8 +45,9 @@ const same=(price,amount,currency)=>Boolean(price)&&price.amount===amount&&price
 // Hotmart cobra en la moneda local del comprador cuando la oferta tiene activa la conversión: `price` llega en esa moneda y
 // `original_offer_price` conserva el precio de la oferta. Un importe convertido nunca se compara con la oferta: se exige que
 // el precio original coincida; si falta, no coincide o hubo un cupón, decide una persona (sin pausar el paquete).
-function priceIssue(n,offer){
+function priceIssue(n,offer,reconciled){
   if(n.quantity!==null&&n.quantity!==1)return 'quantity_mismatch';
+  if(reconciled)return !n.discounted&&same(n.reported,offer.amount,offer.currency)?null:RECOVERED_REVIEW;
   if(n.paid&&n.paid.currency!==offer.currency)return !n.discounted&&same(n.original,offer.amount,offer.currency)?null:CURRENCY_REVIEW;
   return !n.reported?'price_missing':same(n.reported,offer.amount,offer.currency)?null:'price_mismatch';
 }
@@ -116,7 +119,7 @@ async function applyRefund(order,offer,{refundedAmount,operationKey},transaction
   if(offer.status!=='paid')await offer.update({status:'cancelled',cancelledAt:persistedSecond(new Date()),cancelReason:'Reembolso confirmado por el proveedor'},{transaction});
   await chat.appendSystemMessage(offer.conversationId,{eventCode:'package_refund_confirmed',offerId:offer.id,eventParams:{offerId:offer.id,...(purchase?{purchaseId:purchase.id}:{})},dedupeKey:`order:${order.id}:refunded`},{transaction});
 }
-async function handleEvent(body,{provider='hotmart',connectionId=null,teacherId}={}){
+async function handleEvent(body,{provider='hotmart',connectionId=null,teacherId,reconciled=false}={}){
   const n=normalize(body);
   const knownOrder=n.checkoutRef?await Order.findOne({where:{checkoutRef:n.checkoutRef}}):null;
   const byTransaction=!knownOrder&&n.transactionId?await Order.findOne({where:{providerTransactionId:n.transactionId}}):null;
@@ -173,7 +176,7 @@ async function handleEvent(body,{provider='hotmart',connectionId=null,teacherId}
       const reason=order.status==='failed'||!['sent','checkout_pending'].includes(offer.status)||offer.expiresAt<=new Date()?'offer_closed':
         order.checkoutExpiresAt&&(n.approvedAt||new Date())>order.checkoutExpiresAt?'checkout_link_expired':
         n.productId!==offer.hotmartProductId?'product_mismatch':n.offerCode!==offer.hotmartOfferCode?'offer_code_mismatch':
-        priceIssue(n,offer);
+        priceIssue(n,offer,reconciled);
       if(reason){await markReview(order,offer,n,reason,transaction);if(MAPPING_REASONS.has(reason))await pauseSourcePackage(offer,order,reason,transaction);return finish('needs_review',{needsReview:true});}
       const buyer=await User.findByPk(offer.buyerId,{transaction});
       await order.update({status:'paid',paidAt:n.approvedAt||persistedSecond(new Date()),providerProductId:n.productId,providerOfferCode:n.offerCode,reportedAmount:n.paid.amount,reportedCurrency:n.paid.currency,buyerEmailReported:n.buyerEmail},{transaction});
@@ -199,4 +202,4 @@ async function handleEvent(body,{provider='hotmart',connectionId=null,teacherId}
     try{return await work();}catch(e){if(attempt>=2||!['ER_LOCK_DEADLOCK','ER_LOCK_WAIT_TIMEOUT','ER_DUP_ENTRY'].includes(e.parent?.code))throw e;}
   }
 }
-module.exports={CURRENCY_REVIEW,amountOf,normalize,presentOrder:require('./classCheckout').present,handleEvent,grant,reviewJob,applyRefund};
+module.exports={CURRENCY_REVIEW,RECOVERED_REVIEW,amountOf,normalize,presentOrder:require('./classCheckout').present,handleEvent,grant,reviewJob,applyRefund};

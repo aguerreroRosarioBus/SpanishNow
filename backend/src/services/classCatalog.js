@@ -79,7 +79,8 @@ async function present(row, { versions = false, publicView = false, transaction 
   // Plantilla sin versión vigente (current null: creada fuera de la API sin `currentVersionId`, o con la versión borrada a mano):
   // si quedó alguna versión guardada se devuelve la última para precargar «completar datos».
   const orphan = current ? null : await Version.findOne({ where: { templateId: row.id }, order: [['version', 'DESC']], transaction });
-  return { id: row.id, teacherId: row.teacherId, templateKey: row.templateKey, status: row.status, current: visible(current), policy: currentPolicy ? { version: currentPolicy.version, rules: currentPolicy.rules } : null,
+  const check = !publicView && row.hotmartCheck?.versionId === row.currentVersionId ? row.hotmartCheck : null;
+  return { id: row.id, teacherId: row.teacherId, templateKey: row.templateKey, status: row.status, ...(publicView ? {} : { hotmartCheck: check }), current: visible(current), policy: currentPolicy ? { version: currentPolicy.version, rules: currentPolicy.rules } : null,
     ...(orphan ? { lastVersion: visible(orphan) } : {}),
     ...(versions ? { versions: (await Version.findAll({ where: { templateId: row.id }, order: [['version', 'DESC']], transaction })).map(visible) } : {}) };
 }
@@ -102,10 +103,14 @@ async function create(user, body, requested) {
   });
 }
 // `afterCreate(row, previous, version, transaction)` corre dentro de la misma transacción (lo usa linkHotmart para auditar).
-async function newVersion(user, id, body, { afterCreate } = {}) {
+async function newVersion(user, id, body, { afterCreate, link = false } = {}) {
   // `version: 0` es la única forma de completar una plantilla que quedó sin versión vigente (ver `present`).
   if (!only(body, ['version', ...FIELDS]) || !(positive(body.version) || body.version === 0)) throw invalid(['version']);
   const values = validateVersion(body);
+  // La consulta a Hotmart va antes de la transacción (nunca hay red con filas bloqueadas). En un borrador o paquete pausado se
+  // puede cambiar primero el precio y vincular después la oferta nueva.
+  const target = await owned(user, id);
+  const check = target.status === 'active' || link ? await require('./hotmartOfferCheck').assertMatches(target.teacherId, values) : null;
   return sequelize.transaction(async transaction => {
     const row = await owned(user, id, { transaction, lock: transaction.LOCK.UPDATE });
     const previous = row.currentVersionId ? await Version.findByPk(row.currentVersionId, { transaction }) : null;
@@ -119,7 +124,7 @@ async function newVersion(user, id, body, { afterCreate } = {}) {
     // Sin versión vigente se continúa tras la última existente (si la hubiera) para no chocar con el índice (templateId, version).
     const last = previous ? previous.version : (await Version.max('version', { where: { templateId: row.id }, transaction })) || 0;
     const v = await Version.create({ ...values, templateId: row.id, version: last + 1, policyVersionId: rules.id, createdById: user.id }, { transaction });
-    await row.update({ currentVersionId: v.id }, { transaction });
+    await row.update({ currentVersionId: v.id, hotmartCheck: check ? require('./hotmartOfferCheck').record(v, check) : null }, { transaction });
     if (afterCreate) await afterCreate(row, previous, v, transaction);
     return present(row, { transaction });
   });
@@ -150,6 +155,7 @@ async function linkHotmart(user, id, body) {
   const snapshot = v => v && ({ productId: v.hotmartProductId, offerCode: v.hotmartOfferCode, url: v.hotmartCheckoutUrl, priceAmount: v.priceAmount, currency: v.currency });
   return newVersion(user, id, {...values,version:body.version,hotmartProductId:body.productId,
     hotmartOfferCode:offerCode,hotmartCheckoutUrl:checkoutBase}, {
+    link: true,
     afterCreate: (template, prior, created, transaction) => AuditLog.create({ actorId: user.id, action: 'class_package.hotmart_linked',
       entityType: 'class_package_templates', entityId: template.id,
       data: { templateId: template.id, versionId: created.id, version: created.version, ...snapshot(created), previous: snapshot(prior) } }, { transaction })
@@ -157,6 +163,12 @@ async function linkHotmart(user, id, body) {
 }
 async function setStatus(user, id, body) {
   if (!only(body, ['status', 'version']) || !['active', 'paused', 'archived'].includes(body.status) || !positive(body.version)) throw invalid(['status', 'version']);
+  let checked = null, check = null;
+  if (body.status === 'active') {
+    const target = await owned(user, id);
+    checked = target.currentVersionId ? await Version.findByPk(target.currentVersionId) : null;
+    if (checked?.hotmartProductId && target.status !== 'archived') check = await require('./hotmartOfferCheck').assertMatches(target.teacherId, checked);
+  }
   return sequelize.transaction(async transaction => {
     const row = await owned(user, id, { transaction, lock: transaction.LOCK.UPDATE });
     const current = row.currentVersionId ? await Version.findByPk(row.currentVersionId, { transaction }) : null;
@@ -164,7 +176,8 @@ async function setStatus(user, id, body) {
     if (current.version !== body.version) throw fail(409, 'version_conflict');
     if (row.status === 'archived' && body.status !== 'archived') throw fail(409, 'version_conflict');
     if (body.status === 'active') assertReady(current);
-    await row.update({ status: body.status }, { transaction });
+    if (body.status === 'active' && checked?.id !== current.id) throw fail(409, 'version_conflict');
+    await row.update({ status: body.status, ...(check ? { hotmartCheck: require('./hotmartOfferCheck').record(current, check) } : {}) }, { transaction });
     return present(row, { transaction });
   });
 }

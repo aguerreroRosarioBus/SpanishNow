@@ -11,7 +11,8 @@ const READ_PATHS = [
   /^\/user\/api\/v1\/me$/,
   /^\/products\/api\/v1\/products$/,
   /^\/products\/api\/v1\/products\/[A-Za-z0-9-]{1,64}\/offers$/,
-  /^\/payments\/api\/v1\/sales\/history$/
+  /^\/payments\/api\/v1\/sales\/history$/,
+  /^\/payments\/api\/v1\/sales\/price\/details$/
 ];
 
 class HotmartApiError extends Error {
@@ -86,11 +87,13 @@ async function all(getToken, path, params = {}) {
 }
 
 const me = getToken => get(getToken, '/user/api/v1/me');
+const products = getToken => all(getToken, '/products/api/v1/products');
 async function product(getToken, id) {
   const items = await all(getToken, '/products/api/v1/products', { id });
   return items.find(item => String(item.id) === String(id)) || null;
 }
 const offers = (getToken, ucode) => all(getToken, `/products/api/v1/products/${ucode}/offers`);
 const sales = (getToken, filters) => all(getToken, '/payments/api/v1/sales/history', filters);
+const priceDetails = (getToken, filters) => all(getToken, '/payments/api/v1/sales/price/details', filters);
 
-module.exports = { HotmartApiError, authorize, get, all, me, product, offers, sales };
+module.exports = { HotmartApiError, authorize, get, all, me, products, product, offers, sales, priceDetails };

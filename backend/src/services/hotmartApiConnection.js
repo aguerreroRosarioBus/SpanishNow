@@ -40,6 +40,7 @@ async function connect(teacherId, body) {
     apiStatus: 'connected', apiAccount: clean(account.name || account.email).slice(0, 254) || null, apiCheckedAt: new Date()
   });
   await AuditLog.create({ actorId: teacherId, action: 'hotmart_api.connected', entityType: 'users', entityId: teacherId });
+  await require('./hotmartSync').schedule(teacherId);
   return present(row);
 }
 

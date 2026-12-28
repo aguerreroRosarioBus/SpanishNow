@@ -2,7 +2,7 @@
 // `state` se puede cambiar desde las pruebas; las claves que empiezan con «rechazada» simulan credenciales inválidas.
 const { HotmartApiError } = require('./hotmartApi');
 
-const initial = () => ({ revoked: false, unavailable: false, products: [], offers: {}, sales: [] });
+const initial = () => ({ revoked: false, unavailable: false, products: [], offers: {}, sales: [], prices: {} });
 let state = initial();
 const reset = (values = {}) => { state = { ...initial(), ...values }; return state; };
 const check = () => {
@@ -17,10 +17,12 @@ async function authorize({ clientId }) {
 }
 const query = fn => async (getToken, ...args) => { await getToken({ renew: false }); check(); return fn(...args); };
 const me = query(() => ({ id: 1, name: 'Cuenta ficticia', email: 'productora@fake.invalid' }));
+const products = query(() => state.products);
 const product = query(id => state.products.find(item => String(item.id) === String(id)) || null);
 const offers = query(ucode => state.offers[ucode] || []);
 const sales = query(filters => state.sales.filter(sale =>
-  (!filters?.product_id || String(sale.product?.id) === String(filters.product_id)) &&
-  (!filters?.transaction || sale.purchase?.transaction === filters.transaction)));
+  String(sale.product?.id) === String(filters.product_id) &&
+  (filters.transaction_status ? sale.purchase.status === filters.transaction_status : ['APPROVED', 'COMPLETE'].includes(sale.purchase.status))));
+const priceDetails = query(({ transaction }) => (state.prices[transaction] ? [{ transaction, ...state.prices[transaction] }] : []));
 
-module.exports = { reset, authorize, me, product, offers, sales };
+module.exports = { reset, authorize, me, products, product, offers, sales, priceDetails };

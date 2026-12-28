@@ -8,6 +8,7 @@ const payments=require('../services/classPayments');
 const review=require('../services/classPaymentReview');
 const provider=require('../services/classPackageProvider');
 require('../services/classPackageJobs');
+require('../services/hotmartSync');
 const {ClassPackageOrder:Order,ClassPackagePurchase:Purchase,PaymentProviderEvent:Event,OutboxJob,AuditLog}=require('../models');
 const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res)).catch(next);
 const secure=[authMiddleware,(req,res,next)=>req.impersonatedBy?next(fail(403,'forbidden',{reason:'impersonation'})):next()];
