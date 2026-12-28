@@ -9,5 +9,12 @@ module.exports = sequelize.define('TeacherHotmartConnection', {
   verifiedAt: D.DATE,
   classActiveDigest: D.STRING(64),
   classPendingDigest: D.STRING(64),
-  classVerifiedAt: D.DATE
+  classVerifiedAt: D.DATE,
+  // API de Hotmart (consulta): credenciales y token cifrados; nunca salen del servidor.
+  apiCredentials: D.TEXT,
+  apiToken: D.TEXT,
+  apiTokenExpiresAt: D.DATE,
+  apiStatus: D.STRING(20),
+  apiAccount: D.STRING(254),
+  apiCheckedAt: D.DATE
 }, { tableName: 'teacher_hotmart_connections', timestamps: true });

@@ -24,6 +24,13 @@ router.put('/teacher/class-packages/hotmart', ...secure, enabled, wrap(async (re
   if (!hotmart.tokenPattern.test(token)) throw fail(400,'hotmart_hottok_invalid');
   res.set('Cache-Control','no-store').json({...hotmart.present(await hotmart.stage(req.user.id,token,hotmartScope),req,hotmartScope),...sales});
 }));
+// Conexión con la API de Hotmart (issue #130). Las claves entran y nunca vuelven a salir.
+const teacherOnly = (req, res, next) => (req.user.role === 'teacher' ? next() : next(fail(403, 'forbidden')));
+const hotmartApi = () => require('../services/hotmartApiConnection');
+const privately = fn => wrap(async (req, res) => res.set('Cache-Control', 'no-store').json(await fn(req)));
+router.get('/teacher/class-packages/hotmart/api', ...secure, enabled, teacherOnly, privately(req => hotmartApi().read(req.user.id)));
+router.put('/teacher/class-packages/hotmart/api', ...secure, enabled, teacherOnly, privately(req => hotmartApi().connect(req.user.id, req.body)));
+router.delete('/teacher/class-packages/hotmart/api', ...secure, enabled, teacherOnly, privately(req => hotmartApi().disconnect(req.user.id)));
 router.post('/teacher/class-packages/import-initial', ...secure, enabled, wrap(async (req, res) => res.json(await catalog.importInitial(req.user, req.query.teacherId))));
 router.post('/teacher/class-packages', ...secure, enabled, wrap(async (req, res) => res.status(201).json(await catalog.create(req.user, req.body, req.query.teacherId))));
 router.get('/teacher/class-packages/:id', ...secure, enabled, wrap(async (req, res) => res.json(await catalog.detail(req.user, req.params.id))));
