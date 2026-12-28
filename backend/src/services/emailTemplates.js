@@ -171,4 +171,30 @@ function chatUnread({ recipientName, senderName, count, conversationId, locale }
   });
 }
 
-module.exports = { purchaseConfirmation, invitation, passwordReset, newQuestion, teacherReplied, chatUnread, formatMoney, passwordUrl, courseUrl };
+/** Cambio o recordatorio de una clase. `kind` elige los textos; los horarios llegan ya escritos en la zona del destinatario. */
+function classSession({ recipientName, teacherName, kind, sessionId, day, when, names, deadline, current, locale }) {
+  const lang = emailLocale(locale);
+  const t = (key, params) => emailText(lang, key, params);
+  const key = `email.session.${kind}`;
+  const extra = ['proposed', 'reschedule', 'left'].includes(kind) ? t(`${key}.body`, { deadline, current }) : kind === 'declined' && current ? t(`${key}.kept`, { current }) : null;
+  return build(t(`${key}.subject`, { teacher: teacherName || t('email.defaultTeacher'), day }), {
+    lang,
+    title: t(`${key}.title`),
+    paragraphs: [t('email.greeting', { name: recipientName || t('email.defaultName') }), when, t('email.session.with', { names }), ...(extra ? [extra] : [])],
+    button: { label: t('email.session.button'), url: `${frontendUrl()}/schedule?sessionId=${sessionId}` }
+  });
+}
+
+/** Aviso a la docente de un paquete pagado. */
+function packageSold({ teacherName, buyerName, packageName, locale }) {
+  const lang = emailLocale(locale);
+  const t = (key, params) => emailText(lang, key, params);
+  return build(t('email.sold.subject', { package: packageName }), {
+    lang,
+    title: t('email.sold.title'),
+    paragraphs: [t('email.greeting', { name: teacherName || t('email.defaultName') }), t('email.sold.body', { buyer: buyerName, package: packageName })],
+    button: { label: t('email.sold.button'), url: `${frontendUrl()}/teacher/class-commerce?tab=sales` }
+  });
+}
+
+module.exports = { classSession, packageSold, purchaseConfirmation, invitation, passwordReset, newQuestion, teacherReplied, chatUnread, formatMoney, passwordUrl, courseUrl };

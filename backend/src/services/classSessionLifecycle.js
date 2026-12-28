@@ -354,7 +354,7 @@ module.exports = core => {
     });
   }
 
-  // Recordatorio durable dentro de la app. El recibo es idempotente y se guarda
+  // Recordatorio durable dentro de la app y por correo. El recibo es idempotente y se guarda
   // con el agregado bajo el mismo lock que cancelaciones/reprogramaciones.
   outbox.register('reminder.session', async job => {
     if (!await M.ClassSession.count({ where: { id: job.aggregateId } })) return;
@@ -370,6 +370,7 @@ module.exports = core => {
       if (previous && receipts.some(r => r.data?.dedupeKey === job.dedupeKey)) return;
       await audit(session, userId, 'reminder', { dedupeKey: job.dedupeKey, version: session.version, startsAt: session.startsAt.toISOString(),
         timeZone: recipient.timeZone, minutes: job.payload.minutes }, transaction);
+      await require('./classSessionEmails').scheduleReminder(session, userId, job.dedupeKey, transaction);
     });
   });
   return { accept, decline, reschedule, cancel, attendance, adjustment, requestExtension };

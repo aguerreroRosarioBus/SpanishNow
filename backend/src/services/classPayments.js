@@ -95,6 +95,7 @@ async function grant(order,offer,transaction){
   await outbox.enqueue({topic:'purchase.expire',aggregateType:'class_package_purchases',aggregateId:purchase.id,dedupeKey:`purchase.expire:${purchase.id}:initial`,payload:{},runAt:purchase.expiresAt},{transaction});
   await chat.appendSystemMessage(offer.conversationId,{eventCode:'package_payment_confirmed',offerId:offer.id,eventParams:{purchaseId:purchase.id,offerId:offer.id,units:offer.sessionsCount},dedupeKey:`order:${order.id}:paid`},{transaction});
   await outbox.enqueue({topic:'email.purchase_confirmed',aggregateType:'class_package_purchases',aggregateId:purchase.id,dedupeKey:`email:purchase:${purchase.id}:confirmed`,payload:{buyerId:offer.buyerId},runAt:new Date()},{transaction});
+  await outbox.enqueue({topic:'email.package_sold',aggregateType:'class_package_purchases',aggregateId:purchase.id,dedupeKey:`email:purchase:${purchase.id}:sold`,payload:{},runAt:new Date()},{transaction});
   if(offer.cohortId){
     const cohort=await Cohort.findByPk(offer.cohortId,{transaction,lock:transaction.LOCK.UPDATE});
     const purchases=await Purchase.findAll({where:{cohortId:cohort.id,status:'active'},transaction});

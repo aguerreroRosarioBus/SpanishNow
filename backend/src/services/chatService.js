@@ -621,7 +621,11 @@ async function sendUnreadEmail(job, ctx = {}) {
   if (!participant || participant.blockedAt) return;
   const since = Math.max(participant.lastReadSeq, participant.emailNotifiedSeq);
   const pending = await Message.findAll({
-    where: { conversationId, seq: { [Op.gt]: since }, hiddenAt: null, [Op.or]: [{ senderId: null }, { senderId: { [Op.ne]: userId } }] },
+    // Los cambios de una clase tienen su propio correo (classSessionEmails): acá no se cuentan como mensajes de la otra persona.
+    where: { conversationId, seq: { [Op.gt]: since }, hiddenAt: null, [Op.and]: [
+      { [Op.or]: [{ senderId: null }, { senderId: { [Op.ne]: userId } }] },
+      { [Op.or]: [{ classSessionId: null }, { eventCode: 'session_adjusted' }] }
+    ] },
     attributes: ['seq'], order: [['seq', 'DESC']]
   });
   if (!pending.length) return;
