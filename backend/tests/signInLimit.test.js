@@ -1,7 +1,9 @@
 // Límite de intentos con contraseña: ingreso, cambio de contraseña y pedido de enlace.
 const { randomUUID } = require('node:crypto');
 const { as, createUser } = require('./helpers/fixtures');
+const { fn, col } = require('sequelize');
 const { RateLimitBucket } = require('../src/models');
+const signInLimit = require('../src/services/signInLimit');
 
 const login = (email, password) => as(null).post('/api/auth/login', { email, password });
 beforeEach(async () => { await RateLimitBucket.destroy({ where: {} }); });
@@ -42,4 +44,13 @@ test('el cambio de contraseña y los correos de recuperación también tienen to
   expect((await change('jest-password-1')).status).toBe(429);
   for (let i = 0; i < 5; i += 1) expect((await as(null).post('/api/auth/forgot-password', { email: user.email })).status).toBe(200);
   expect((await as(null).post('/api/auth/forgot-password', { email: user.email })).status).toBe(429);
+});
+
+test('personas distintas que entran en el mismo instante no se traban entre sí', async () => {
+  // Quienes ya tenían un intento contado en la misma ventana son los que MySQL traba al insertar a la vez.
+  const now = new Date(Date.UTC(2026, 0, 1));
+  const enter = person => signInLimit.take(signInLimit.signIn(`persona-${person}@jest.test`, '10.0.0.1').map(limit => ({ ...limit, limit: 1000 })), now);
+  for (let round = 0; round < 25; round += 1) await Promise.all([0, 1, 2, 3, 4].map(enter));
+  const [{ hits }] = await RateLimitBucket.findAll({ attributes: [[fn('SUM', col('hits')), 'hits']], raw: true });
+  expect(Number(hits)).toBe(25 * 5 * 2);
 });
