@@ -3,8 +3,8 @@
 // Tarjeta plana de la plataforma (como .surface): fondo blanco, borde de 1px y sombra mínima.
 .schedule-card {
   margin: var(--spacing-md) 0;
-  padding: var(--spacing-md);
-  border: 1px solid var(--color-border);
+  padding: 24px;
+  border: 1px solid var(--color-card-border);
   border-radius: var(--radius-lg);
   background: var(--color-bg);
   box-shadow: var(--shadow-sm);
@@ -14,13 +14,11 @@
 .schedule-card.is-inactive {
   background: #fffaf7;
   border-color: #c8b7a7;
-  border-left: 4px solid #8f7c6b;
   box-shadow: none;
 }
 .schedule-card[data-status="cancelled"], .schedule-card[data-status="declined"] {
   background: #fff8f5;
   border-color: #d2a298;
-  border-left-color: #a34232;
 }
 .schedule-card.is-inactive h2 { color: var(--color-text); }
 
@@ -33,7 +31,7 @@
 }
 
 .card-title { min-width: 0; }
-h2 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
+h2 { margin: 0; font-size: 1.125rem; overflow-wrap: anywhere; }
 .card-meta { margin: 0; font-size: .9375rem; color: var(--color-text-light); }
 
 // Estado como etiqueta (badge-status global) con color según el tono.
@@ -105,5 +103,5 @@ legend { float: none; width: auto; margin: 0; padding: 0 var(--spacing-xs); font
 }
 
 .time-label { margin: 0 0 4px; font-size: .9375rem; font-weight: 700; color: var(--color-text-light); }
-.proposed-change { margin-top: 14px; padding: 12px 14px; border-left: 3px solid var(--color-amber); border-radius: var(--radius-md); background: var(--color-bg-light); }
+.proposed-change { margin-top: 14px; padding: 16px 18px; border-radius: var(--radius-md); background: var(--color-bg-light); }
 .proposed-change .notice { margin: 8px 0 0; }

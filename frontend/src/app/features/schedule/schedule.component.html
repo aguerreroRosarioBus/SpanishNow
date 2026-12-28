@@ -157,6 +157,8 @@
           </div>
         }
       }
+      <app-day-time-picker class="picker" [value]="draft().localStart" [timeZone]="draft().timeZone" (valueChange)="patch({ localStart: $event })" />
+      <details class="other-time"><summary>{{ 'schedule.ui.otherTime' | t }}</summary>
       <div class="fields">
         <label
           >{{ 'schedule.localStart' | t
@@ -189,6 +191,7 @@
             required
         /></label>
       </div>
+      </details>
       @if (!editing() && options()?.whiteboards?.length) {
         <label
           >{{ 'schedule.whiteboard' | t

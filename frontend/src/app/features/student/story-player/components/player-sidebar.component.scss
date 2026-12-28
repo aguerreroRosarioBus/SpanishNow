@@ -98,7 +98,7 @@
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--color-text);
-  font: 600 .9375rem var(--font-body);
+  font: 600 1rem var(--font-body);
   text-align: left;
   cursor: pointer;
 
@@ -107,8 +107,12 @@
   }
 
   &.is-current {
-    background: var(--color-highlight);
-    color: var(--color-primary-hover);
+    background: var(--color-ink);
+    color: #fff;
+
+    .state--current { border-color: #fff; }
+    .state__dot { background: #fff; }
+    .story-link__kind { color: #fff; }
   }
 
   &.is-locked {
@@ -154,7 +158,7 @@
 }
 
 .state--todo {
-  border: 2px solid #d9cbbe;
+  border: 2px solid var(--color-field-border);
 }
 
 .state--locked {

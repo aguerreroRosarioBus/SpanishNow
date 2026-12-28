@@ -200,7 +200,7 @@ export const STUDENT_ES = {
   "student.order.refunded": "Reembolsada",
   "student.order.pending": "Pendiente",
   "student.order.failed": "Fallida",
-  "student.teachers": "Maestros",
+  "student.teachers": "Profesores",
   "student.teachersHelp": "Profesores de SpanishNow",
   "student.loadingTeachers": "Cargando profesores…",
   "student.teachersError": "No se pudieron cargar los profesores.",

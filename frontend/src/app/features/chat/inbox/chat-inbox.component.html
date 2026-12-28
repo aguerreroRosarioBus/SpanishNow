@@ -19,7 +19,7 @@
             <option [ngValue]="null">{{ 'chat.new.choose' | t }}</option>
             @for (t of teachers(); track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }
           </select>
-          <button type="submit" class="btn btn-primary btn-sm" [disabled]="!selectedTeacher() || isStarting()">
+          <button type="submit" class="btn btn-primary" [disabled]="!selectedTeacher() || isStarting()">
             @if (isStarting()) { <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> }
             {{ 'chat.new.start' | t }}
           </button>

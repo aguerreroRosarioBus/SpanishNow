@@ -5,29 +5,30 @@
 .teacher-card {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 16px;
+  flex-wrap: wrap;
+  gap: 14px 16px;
+  padding: 24px;
   background: var(--color-bg);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-card-border);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-sm);
 }
 
 .teacher-avatar {
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 56px;
+  height: 56px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-full);
-  background: var(--color-primary);
-  color: #fff;
-  font: 600 1rem var(--font-heading);
+  background: var(--color-highlight);
+  color: var(--color-ink);
+  font: 600 1.375rem var(--font-heading);
 }
 
 .teacher-card__text {
-  flex: 1;
+  flex: 1 1 calc(100% - 72px);
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -35,7 +36,7 @@
 
 .teacher-card__name {
   margin: 0;
-  font: 600 1rem var(--font-heading);
+  font: 600 1.25rem/1.25 var(--font-heading);
 }
 
 .teacher-card__email {
@@ -44,3 +45,4 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.teacher-card > .btn { margin-left: auto; }

@@ -8,9 +8,9 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding: 24px 28px 20px;
+  padding: 28px 32px 24px;
   background: var(--color-bg);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-card-border);
   border-radius: var(--radius-lg);
 }
 
@@ -28,7 +28,7 @@
 
 .lesson-head__title {
   margin: 0;
-  font: 600 1.5rem/1.25 var(--font-heading);
+  font: 600 1.75rem/1.2 var(--font-heading);
   letter-spacing: -0.015em;
 }
 
@@ -66,11 +66,11 @@
 
 .seg {
   flex: 1;
-  height: 6px;
+  height: 8px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-full);
-  background: var(--color-border);
+  background: var(--color-track);
   cursor: pointer;
 
   &.is-done {

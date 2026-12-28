@@ -1,6 +1,12 @@
 import { TranslationCatalog } from '../i18n.types';
 
 export const REFINEMENT_EN = {
+ "refine.storiesDone": "{done} of {total} stories completed",
+ "refine.courseStories": "Stories in this course",
+ "refine.otherCourses": "Your other courses",
+ "refine.storyDone": "Completed",
+ "refine.storyNext": "Continue here",
+ "refine.storyPending": "Not started",
  "refine.unsavedEscape": "You have unsaved changes. Use the form buttons to save them or explicitly discard them.",
  "refine.policyKeep": "Keep this package’s policy",
  "refine.searchPackages": "Search by package or teacher",
@@ -78,7 +84,13 @@ export const REFINEMENT_EN = {
 } satisfies TranslationCatalog;
 
 export const REFINEMENT_ES = {
- "refine.unsavedEscape": "Tienes cambios sin guardar. Usa los botones del formulario para guardarlos o descartarlos expresamente.",
+ "refine.storiesDone": "{done} de {total} historias completadas",
+  "refine.courseStories": "Historias de este curso",
+  "refine.otherCourses": "Tus otros cursos",
+  "refine.storyDone": "Completada",
+  "refine.storyNext": "Sigue por aquí",
+  "refine.storyPending": "Sin empezar",
+  "refine.unsavedEscape": "Tienes cambios sin guardar. Usa los botones del formulario para guardarlos o descartarlos expresamente.",
  "refine.policyKeep": "Conservar la política de este paquete",
  "refine.searchPackages": "Buscar por paquete o docente",
  "refine.policyRetainedUnknown": "Se conserva la política de este paquete.",
