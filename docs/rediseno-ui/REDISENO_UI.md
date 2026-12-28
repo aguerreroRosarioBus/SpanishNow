@@ -1,5 +1,7 @@
 # Rediseño de la interfaz de la plataforma
 
+> **Superado (28/12/2026).** Las decisiones visuales de este documento (letra de 14–15 px, controles bajos, poco color) ya no valen. Ver [ESTILO.md](ESTILO.md).
+
 Documento de referencia para implementar el rediseño visual de la plataforma (app Angular en `frontend/`).
 Reúne el diagnóstico de la interfaz actual, el lenguaje de diseño acordado y el plan de implementación.
 
