@@ -26,7 +26,7 @@ test('lecturas privadas incluso con permisos admin; impersonación y compra por 
   expect((await as(w.buyer).get(`/api/class-offers/${offer.id}`)).status).toBe(200);
   await w.other.update({permissions:['class_packages.manage_all','class_payments.review']});
   for(const url of [`/api/class-offers/${offer.id}`,`/api/conversations/${w.conversation.id}/offers`])expect((await as(w.other).get(url)).status).toBe(404);
-  expect((await as(w.buyer).post(`/api/conversations/${w.conversation.id}/offers`,{templateVersionId:w.version.id}).set('Idempotency-Key',randomUUID())).status).toBe(404);
+  expect((await as(w.buyer).post(`/api/conversations/${w.conversation.id}/offers`,{templateVersionId:w.version.id}).set('Idempotency-Key',randomUUID())).status).toBe(403); // el control previo de Zoom corta antes a quien no es docente
   const token=require('jsonwebtoken').sign({id:w.buyer.id,impersonatedBy:w.other.id},process.env.JWT_SECRET);
   expect((await request(app).get(`/api/class-offers/${offer.id}`).set('Authorization',`Bearer ${token}`)).status).toBe(403);
   process.env.FEATURE_CLASS_PACKAGES='0';expect((await as(w.buyer).get(`/api/class-offers/${offer.id}`)).status).toBe(200);expect((await send(w)).body.code).toBe('feature_disabled');

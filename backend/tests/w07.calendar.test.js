@@ -376,7 +376,7 @@ describe('calendar.sync (CAL-02, CAL-04, CAL-05)', () => {
     const job = (await syncJobs(s.id))[0];
     await job.update({ maxAttempts: 1 });
     fake.failNext('insertEvent', new IntegrationError(503, 'provider_unavailable', {}, { retryable: true }));
-    await outbox.runOnce({ limit: 5 });
+    await outbox.runOnce({ limit: 20 }); // la confirmación encola además los correos de la clase
     expect(await refOf(s.id)).toMatchObject({ status: 'needs_attention', lastError: 'sync_failed' });
     expect((await M.OutboxJob.findByPk(job.id)).status).toBe('failed');
     const retried = await as(c.teacher).post(`/api/class-sessions/${s.id}/sync/retry`);

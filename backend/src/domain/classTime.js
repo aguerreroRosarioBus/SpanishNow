@@ -1,6 +1,6 @@
 // GENERADO desde frontend/src/app/core/time/class-time.ts.
 // Ejecutar node scripts/generate-class-time.cjs; no editar a mano.
-// Fuente SHA256: 21e73d97bc7ddd0bc2c583fcb4418a5d213a949a596f03aa2eb0d2853453efdf
+// Fuente SHA256: 72959d2c02479f6beec70fedf48151ac153ffabb11b9a3e773e0ddb9d13a780e
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.TimeError = void 0;
@@ -224,8 +224,7 @@ function presentSessionTime(session, recipientZone, teacherZone, locale) {
     return {
         recipient, teacher,
         differentDates: recipient.start.date !== teacher.start.date || recipient.end.date !== teacher.end.date,
-        // El horario del docente solo se oculta cuando es la misma zona IANA con los mismos desplazamientos.
-        teacherDiffers: recipientZone !== teacherZone || recipient.start.offset !== teacher.start.offset || recipient.end.offset !== teacher.end.offset
+        teacherDiffers: recipient.start.offset !== teacher.start.offset || recipient.end.offset !== teacher.end.offset
     };
 }
 /** Instante suelto (p. ej. un vencimiento): fecha compacta con año, hora exacta, zona IANA y desplazamiento (TZ-07). */
