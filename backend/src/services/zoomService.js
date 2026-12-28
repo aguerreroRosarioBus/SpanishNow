@@ -63,17 +63,40 @@ function partsOf(session, ref) {
     minutes: session.minutes - extra.reduce((total, p) => total + p.minutes, 0) };
   return [first, ...extra];
 }
+// Espera máxima de una persona (oferta, pago, horario) mientras se actualizan los datos del plan.
+const PREFLIGHT_WAIT_MS = 6000;
+const refreshing = new Map();
+// Varias solicitudes del mismo docente comparten la consulta: el refresh token de Zoom es de un solo uso.
+function sharedRefresh(teacherId) {
+  if (!refreshing.has(teacherId)) {
+    refreshing.set(teacherId, connection.refreshCapabilities(teacherId).finally(() => refreshing.delete(teacherId)));
+  }
+  return refreshing.get(teacherId);
+}
+/** Actualiza los datos vencidos sin frenar a la persona. Un fallo o demora de Zoom deja decidir con la última copia verificada. */
+async function renewForPreflight(row) {
+  let timer;
+  const timeout = new Promise(resolve => { timer = setTimeout(resolve, PREFLIGHT_WAIT_MS, false); });
+  const renewed = await Promise.race([sharedRefresh(row.userId).then(() => true, () => false), timeout]);
+  clearTimeout(timer);
+  const current = await connection.rowFor(row.userId);
+  if (!renewed && current?.status === 'connected') await connection.enqueueCapabilities(current);
+  return current;
+}
 async function assertCapacity(teacherId, minutes, participants = 1, { preflight = false } = {}) {
-  const row = await connection.rowFor(teacherId);
+  let row = await connection.rowFor(teacherId);
+  const usable = value => capacityCache.fresh(value) && capacityCache.valid(value);
+  // El preflight corre antes de los locks de agenda y saldo, así que puede consultar a Zoom.
+  const renew = preflight && row?.status === 'connected' && !usable(row.capabilities);
+  if (renew) row = await renewForPreflight(row);
   if (row?.status !== 'connected') {
     if (preflight) return;
     fail('integration_not_connected');
   }
   // La sala de espera no se exige por defecto de la cuenta: cada reunión la activa y se verifica tras crearla/actualizarla.
-  // El preflight siempre usa la copia persistida. No descifra ni refresca tokens y no hace llamadas a Zoom.
   const capability = row.capabilities;
-  if (!capacityCache.fresh(capability) || !capacityCache.valid(capability)) {
-    await connection.enqueueCapabilities(row);
+  if (!usable(capability) && !(renew && capacityCache.known(capability))) {
+    if (!renew) await connection.enqueueCapabilities(row);
     fail('zoom_capacity_unknown');
   }
   if (plan(minutes, capability.maxMinutes).length > MAX_PARTS || participants + 1 > capability.maxParticipants) fail('zoom_capacity_exceeded', 409,

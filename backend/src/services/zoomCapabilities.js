@@ -12,4 +12,6 @@ function valid(value) {
     && Number.isSafeInteger(value.concurrentMeetings) && value.concurrentMeetings >= 1
     && value.passcodeRequired === true && ['basic', 'licensed', 'fake'].includes(value.plan));
 }
-module.exports = { stamp, fresh, valid, TTL_MS };
+// Última copia verificada, aunque haya vencido: sirve de respaldo si Zoom no responde a tiempo.
+const known = value => value?.cacheVersion === CACHE_VERSION && valid(value);
+module.exports = { stamp, fresh, valid, known, TTL_MS };
