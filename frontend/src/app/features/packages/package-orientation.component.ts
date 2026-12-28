@@ -23,10 +23,10 @@ type Section = 'catalog' | 'purchases' | 'groups';
   `,
   styles: [`
     :host{display:block;margin:.5rem 0 1rem}
-    .package-orientation{font-size:.875rem}.package-orientation[open]{padding:1rem;border:1px solid var(--color-border);border-radius:8px;background:var(--color-bg)}summary{cursor:pointer;min-height:36px;padding:6px 0;color:var(--color-text-light)}
-    h2{font-size:1.125rem;margin:0 0 .5rem}.eyebrow{margin:0 0 .4rem;font-size:.6875rem;letter-spacing:.06em;color:var(--color-text-light);font-weight:700}
+    .package-orientation{font-size:.9375rem}.package-orientation[open]{padding:1rem;border:1px solid var(--color-border);border-radius:8px;background:var(--color-bg)}summary{cursor:pointer;min-height:36px;padding:6px 0;color:var(--color-text-light)}
+    h2{font-size:1.125rem;margin:0 0 .5rem}.eyebrow{margin:0 0 .4rem;font-size:.8125rem;letter-spacing:.06em;color:var(--color-text-light);font-weight:700}
     .purpose{max-width:75ch;line-height:1.6;margin:0;color:var(--color-text-light)}
-    nav{display:flex;flex-wrap:wrap;gap:.25rem 1.25rem;margin-top:.5rem}a{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;font-size:.8125rem;font-weight:700;text-decoration:none}a:hover{text-decoration:underline}a:focus-visible{outline:3px solid #2f6f9f;outline-offset:2px}
+    nav{display:flex;flex-wrap:wrap;gap:.25rem 1.25rem;margin-top:.5rem}a{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;font-size:.9375rem;font-weight:700;text-decoration:none}a:hover{text-decoration:underline}a:focus-visible{outline:3px solid #2f6f9f;outline-offset:2px}
   `],
 })
 export class PackageOrientationComponent {

@@ -52,7 +52,7 @@ let nextId = 0;
       padding: 20px 20px 16px 24px; border-bottom: 1px solid var(--color-divider);
     }
     .practice-dialog__title { margin: 0; font: 600 1.125rem/1.35 var(--font-heading); color: var(--color-text); }
-    .practice-dialog__goal { margin: 4px 0 0; font-size: .8125rem; line-height: 1.45; color: var(--color-text-light); }
+    .practice-dialog__goal { margin: 4px 0 0; font-size: .9375rem; line-height: 1.45; color: var(--color-text-light); }
     .practice-dialog__head .btn-icon { margin: -4px -4px 0 0; }
     .practice-dialog__body { min-height: 0; overflow-y: auto; padding: 20px 24px 24px; }
 

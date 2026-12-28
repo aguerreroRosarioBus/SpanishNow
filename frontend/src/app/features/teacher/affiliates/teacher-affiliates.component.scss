@@ -5,15 +5,13 @@
 .data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: .9375rem;
 
   th, td { padding: 10px 12px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--color-divider); }
   thead th {
     background: var(--color-section-tint);
-    font-size: 0.75rem;
+    font-size: .875rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
     color: var(--color-text-light);
     white-space: nowrap;
   }
@@ -34,13 +32,13 @@
 .stat-line { display: block; }
 .stat-line--owed { font-weight: 700; }
 .actions { display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: center; gap: 4px; }
-.note { margin: var(--spacing-sm) 0 0; font-size: 0.8125rem; color: var(--color-text-light); }
+.note { margin: var(--spacing-sm) 0 0; font-size: .9375rem; color: var(--color-text-light); }
 .manual { overflow-wrap: anywhere; }
 
 .badge-status--danger { background: var(--color-danger-soft); color: var(--color-danger); }
 
 .summary { display: flex; flex-direction: column; gap: var(--spacing-sm); padding: 12px var(--spacing-md); background: var(--color-section-tint); border: 1px solid var(--color-section-border); border-radius: var(--radius-md); }
-.summary__item { display: flex; flex-wrap: wrap; gap: 4px var(--spacing-md); font-size: 0.875rem; }
+.summary__item { display: flex; flex-wrap: wrap; gap: 4px var(--spacing-md); font-size: .9375rem; }
 .summary__cur { font-weight: 700; letter-spacing: 0.05em; }
 
 .payout-form {

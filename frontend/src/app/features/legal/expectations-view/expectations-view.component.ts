@@ -25,7 +25,7 @@ import { EXPECTATION_FIELDS, Expectations } from '../legal.model';
     .expectations { margin: 0; }
     .expectations dt { font-weight: 600; margin-top: .75rem; }
     .expectations dd { margin: .15rem 0 0; white-space: pre-line; overflow-wrap: anywhere; }
-    .expectations__note { font-size: .875rem; color: var(--color-text-secondary, #6c757d); margin: .75rem 0 0; }
+    .expectations__note { font-size: .9375rem; color: var(--color-text-secondary, #6c757d); margin: .75rem 0 0; }
   `]
 })
 export class ExpectationsViewComponent {

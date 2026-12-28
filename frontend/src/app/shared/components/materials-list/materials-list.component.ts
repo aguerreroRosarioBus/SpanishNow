@@ -39,8 +39,8 @@ import { IconComponent } from '../icon/icon.component';
     .materials__list { list-style: none; margin: 0; padding: 0; }
     .materials__item { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--color-divider); }
     .materials__item:first-child { border-top: 0; }
-    .materials__name { flex: 1; min-width: 0; font-weight: 600; font-size: 0.9375rem; overflow-wrap: anywhere; }
-    .materials__size { color: var(--color-text-light); font-size: 0.8125rem; white-space: nowrap; }
+    .materials__name { flex: 1; min-width: 0; font-weight: 600; font-size: 1rem; overflow-wrap: anywhere; }
+    .materials__size { color: var(--color-text-light); font-size: .9375rem; white-space: nowrap; }
   `]
 })
 export class MaterialsListComponent {

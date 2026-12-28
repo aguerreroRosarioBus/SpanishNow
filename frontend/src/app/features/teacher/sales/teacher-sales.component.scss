@@ -6,7 +6,7 @@
 
 .currency-block__title {
   margin: 0 0 var(--spacing-sm);
-  font: 700 0.75rem var(--font-body);
+  font: 700 .875rem var(--font-body);
   letter-spacing: 0.06em;
   color: var(--color-text-light);
 }
@@ -29,9 +29,9 @@
   box-shadow: var(--shadow-sm);
 }
 
-.kpi__label { font-size: 0.8125rem; color: var(--color-text-light); }
+.kpi__label { font-size: .9375rem; color: var(--color-text-light); }
 .kpi__value { font: 600 1.5rem var(--font-heading); }
-.kpi__hint { font-size: 0.8125rem; color: var(--color-text-light); }
+.kpi__hint { font-size: .9375rem; color: var(--color-text-light); }
 
 .panel-block {
   padding: var(--spacing-lg);
@@ -55,22 +55,20 @@
 .chart__month { position: absolute; top: calc(100% + 8px); white-space: nowrap; font-size: 12px; color: var(--color-text-light); }
 @media (max-width: 575px) { .panel-block { padding: 16px; } .chart { padding-left: 86px; padding-right: 12px; } }
 
-.chart-table summary { cursor: pointer; font-size: 0.875rem; color: var(--color-text-light); margin-top: var(--spacing-sm); }
+.chart-table summary { cursor: pointer; font-size: .9375rem; color: var(--color-text-light); margin-top: var(--spacing-sm); }
 
 .table-wrap { overflow: auto; border: 1px solid var(--color-border); border-radius: var(--radius-md); margin-top: var(--spacing-sm); }
 
 .data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: .9375rem;
 
   th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--color-divider); }
   thead th {
     background: var(--color-section-tint);
-    font-size: 0.75rem;
+    font-size: .875rem;
     font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
     color: var(--color-text-light);
   }
   tbody th { font-weight: 600; }

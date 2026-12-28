@@ -22,7 +22,7 @@ import { IconComponent } from '../icon/icon.component';
   `,
   styles: [`
     :host { position: fixed; left: 0; right: 0; bottom: 16px; z-index: 1090; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 16px; pointer-events: none; }
-    .pwa-bar { pointer-events: auto; display: inline-flex; align-items: center; gap: 10px; max-width: 100%; padding: 8px 14px; background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); font-size: 0.875rem; font-weight: 600; }
+    .pwa-bar { pointer-events: auto; display: inline-flex; align-items: center; gap: 10px; max-width: 100%; padding: 8px 14px; background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); font-size: .9375rem; font-weight: 600; }
     .pwa-bar--offline { background: var(--color-text); border-color: var(--color-text); color: #fff; }
   `]
 })

@@ -35,12 +35,12 @@
 
 .teacher-card__name {
   margin: 0;
-  font: 600 0.9375rem var(--font-heading);
+  font: 600 1rem var(--font-heading);
 }
 
 .teacher-card__email {
   color: var(--color-text-light);
-  font-size: 0.8125rem;
+  font-size: .9375rem;
   overflow: hidden;
   text-overflow: ellipsis;
 }

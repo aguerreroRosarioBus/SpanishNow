@@ -26,12 +26,12 @@
 .status-neutral { background: var(--color-bg-dark); color: var(--color-text-light); }
 
 // Datos técnicos (cuenta, capacidad) y explicaciones: texto secundario discreto.
-.int-meta, .notice { margin: var(--spacing-xs) 0 0; font-size: 0.8125rem; color: var(--color-text-light); overflow-wrap: anywhere; }
+.int-meta, .notice { margin: var(--spacing-xs) 0 0; font-size: .9375rem; color: var(--color-text-light); overflow-wrap: anywhere; }
 .int-body { margin-top: var(--spacing-md); }
 .int-body label { display: block; margin: var(--spacing-sm) 0; }
 .int-body .cal { display: flex; gap: var(--spacing-sm); align-items: center; }
 .int-body fieldset { margin-top: var(--spacing-md); padding: 0; border: 0; }
-.int-body legend { float: none; width: auto; margin: 0 0 var(--spacing-xs); font-size: 0.875rem; font-weight: 600; }
+.int-body legend { float: none; width: auto; margin: 0 0 var(--spacing-xs); font-size: .9375rem; font-weight: 600; }
 .alert { margin: var(--spacing-sm) 0 0; }
 
 // Una acción principal a la izquierda; las acciones discretas (Desconectar) quedan al final.
@@ -49,4 +49,4 @@
   .int-actions-end { margin-left: 0; }
 }
 
-.calendar-editor { margin-top: 12px; } .calendar-editor>summary { min-height: 44px; padding-block: 12px; cursor: pointer; color: var(--color-primary); font-size: .875rem; }
+.calendar-editor { margin-top: 12px; } .calendar-editor>summary { min-height: 44px; padding-block: 12px; cursor: pointer; color: var(--color-primary); font-size: .9375rem; }

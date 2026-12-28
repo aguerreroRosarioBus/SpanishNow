@@ -8,7 +8,8 @@
   display: flex;
   flex-direction: column;
   padding: 16px 12px;
-  background: var(--color-ink);
+  background: var(--color-bg);
+  border-right: 1px solid var(--color-border);
   box-sizing: border-box;
   overflow-y: auto;
   transition: width var(--transition-base);
@@ -32,16 +33,15 @@
 }
 
 .sidebar-header {
-  padding: 8px 10px 6px;
-  font-size: 0.875rem;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: #ecd9dc;
+  padding: 8px 12px 6px;
+  font-size: .9375rem;
+  font-weight: 700;
+  color: var(--color-text-light);
 }
 
 .sidebar-divider {
   height: 1px;
-  background: #6a3a47;
+  background: var(--color-border);
   margin: 12px 10px;
 }
 
@@ -54,14 +54,14 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 13px;
-  min-height: 46px;
-  padding: 8px 14px;
+  gap: 12px;
+  min-height: 44px;
+  padding: 7px 12px;
   border: 0;
-  border-radius: 13px;
+  border-radius: var(--radius-md);
   background: transparent;
-  color: #ecd9dc;
-  font: 500 0.96875rem var(--font-body);
+  color: var(--color-text-light);
+  font: 600 1rem var(--font-body);
   text-align: left;
   text-decoration: none;
   cursor: pointer;
@@ -72,21 +72,21 @@
   }
 
   &:hover {
-    background: #55222f;
-    color: #fff;
+    background: var(--color-bg-dark);
+    color: var(--color-text);
   }
 
   &.active {
-    background: #fff;
-    color: var(--color-ink);
-    font-weight: 650;
+    background: var(--color-ink);
+    color: #fff;
+    font-weight: 700;
   }
 }
 
 .collapsed .sidebar-item {
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   min-height: 0;
   padding: 0;
   border-radius: 10px;
@@ -104,19 +104,19 @@
   min-width: 20px;
   padding: 0 6px;
   border-radius: var(--radius-full);
-  background: var(--color-amber);
-  color: var(--color-ink);
-  font-size: 0.8125rem;
-  font-weight: 700;
-  line-height: 20px;
+  background: var(--color-primary);
+  color: #fff;
+  font-size: .9375rem;
+  font-weight: 750;
+  line-height: 22px;
   text-align: center;
 }
 
 .sidebar-description {
   display: block;
   margin-top: 3px;
-  font-size: .6875rem;
-  font-weight: 400;
+  font-size: .9375rem;
+  font-weight: 500;
   line-height: 1.35;
   color: inherit;
 }
@@ -129,7 +129,7 @@
   width: 9px;
   height: 9px;
   padding: 0;
-  border: 2px solid var(--color-ink);
+  border: 2px solid var(--color-bg);
   box-sizing: content-box;
 }
 

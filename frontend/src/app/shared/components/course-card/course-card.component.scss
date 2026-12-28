@@ -38,7 +38,6 @@
 
 .course-card__initials {
   font: 600 2rem/1 var(--font-heading);
-  text-transform: uppercase;
 }
 
 .course-card__body {
@@ -64,7 +63,7 @@
 .course-card__desc {
   margin: 0;
   color: var(--color-text-light);
-  font-size: 0.875rem;
+  font-size: .9375rem;
   line-height: 1.5;
   display: -webkit-box;
   -webkit-line-clamp: 3;

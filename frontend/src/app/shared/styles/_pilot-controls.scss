@@ -8,12 +8,12 @@
   .form-select {
     height: var(--control-height);
     min-height: var(--control-height);
-    font-size: 0.875rem;
+    font-size: .9375rem;
   }
 
   .form-label { font-weight: 600; }
   .form-control, .form-select { border-color: #d9d2cc; }
-  textarea.form-control { min-height: 88px; font-size: 0.875rem; }
+  textarea.form-control { min-height: 88px; font-size: .9375rem; }
   .control-row { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 12px; }
   .control-row__action { margin-top: var(--control-label-height); }
 }

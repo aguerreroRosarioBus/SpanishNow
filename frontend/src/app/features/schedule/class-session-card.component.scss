@@ -34,7 +34,7 @@
 
 .card-title { min-width: 0; }
 h2 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
-.card-meta { margin: 0; font-size: 0.8125rem; color: var(--color-text-light); }
+.card-meta { margin: 0; font-size: .9375rem; color: var(--color-text-light); }
 
 // Estado como etiqueta (badge-status global) con color según el tono.
 .badge-status { flex: none; }
@@ -44,14 +44,14 @@ h2 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
 .status-info { background: var(--color-info-soft); color: var(--color-info); }
 .status-neutral { background: var(--color-bg-dark); color: var(--color-text-light); }
 
-.notice { margin: var(--spacing-sm) 0 0; font-size: 0.8125rem; color: var(--color-text-light); }
+.notice { margin: var(--spacing-sm) 0 0; font-size: .9375rem; color: var(--color-text-light); }
 .alert { margin: var(--spacing-sm) 0 0; }
 
 .participants {
   list-style: none;
   margin: var(--spacing-sm) 0 0;
   padding: 0;
-  font-size: 0.875rem;
+  font-size: .9375rem;
   li + li { margin-top: 2px; }
   .notice { display: inline; margin: 0; }
 }
@@ -72,7 +72,7 @@ h2 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
   margin-top: var(--spacing-md);
   padding-top: var(--spacing-sm);
   border-top: 1px solid var(--color-divider);
-  font-size: 0.875rem;
+  font-size: .9375rem;
 
   summary {
     cursor: pointer;
@@ -104,6 +104,6 @@ legend { float: none; width: auto; margin: 0; padding: 0 var(--spacing-xs); font
   .card-actions-end { margin-left: 0; }
 }
 
-.time-label { margin: 0 0 4px; font-size: .8125rem; font-weight: 700; color: var(--color-text-light); }
+.time-label { margin: 0 0 4px; font-size: .9375rem; font-weight: 700; color: var(--color-text-light); }
 .proposed-change { margin-top: 14px; padding: 12px 14px; border-left: 3px solid var(--color-amber); border-radius: var(--radius-md); background: var(--color-bg-light); }
 .proposed-change .notice { margin: 8px 0 0; }

@@ -21,7 +21,7 @@ import { IconComponent } from '../icon/icon.component';
   styles: [`
     :host { display: flex; flex-direction: column; align-items: center; gap: var(--spacing-xs); padding: var(--spacing-xl) var(--spacing-md); text-align: center; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-bg); }
     .empty-state__icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: var(--spacing-xs); border-radius: 50%; background: var(--color-bg-dark); color: var(--color-text-light); }
-    .empty-state__hint { margin: 0; max-width: 48ch; font-size: .875rem; color: var(--color-text-light); }
+    .empty-state__hint { margin: 0; max-width: 48ch; font-size: .9375rem; color: var(--color-text-light); }
     .empty-state__action:empty { display: none; }
     .empty-state__action { margin-top: var(--spacing-sm); display: flex; flex-wrap: wrap; justify-content: center; gap: var(--spacing-sm); }
   `]

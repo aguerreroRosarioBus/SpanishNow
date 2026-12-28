@@ -1,23 +1,23 @@
 .schedule-page { max-width: 1100px; }
 .schedule-form, .zone-box { padding: 20px; border: 1px solid var(--color-border); border-radius: 12px; margin-bottom: 20px; background: #fff; }
 .schedule-form { border: 0; padding: 0; margin: 0; }
-.editor-hint { color: var(--color-text-light); font-size: .875rem; margin: 0 0 24px; line-height: 1.6; }
+.editor-hint { color: var(--color-text-light); font-size: .9375rem; margin: 0 0 24px; line-height: 1.6; }
 .selection-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
 .selection-fields > label:first-child { grid-column: 1 / -1; }
-.schedule-form label { display: block; margin: 16px 0; font-size: .8125rem; font-weight: 600; }
+.schedule-form label { display: block; margin: 16px 0; font-size: .9375rem; font-weight: 600; }
 .schedule-form input[type='checkbox'] { margin-right: 6px; }
 .zone-heading, .zone-saved { display: flex; align-items: center; gap: 12px; }
 .zone-heading { margin-bottom: 16px; }
-.zone-heading h2, .zone-summary h2 { margin: 0 0 4px; font-size: .875rem; }
-.zone-heading p, .zone-summary p { margin: 0; color: var(--color-text-light); font-size: .8125rem; overflow-wrap: anywhere; }
+.zone-heading h2, .zone-summary h2 { margin: 0 0 4px; font-size: .9375rem; }
+.zone-heading p, .zone-summary p { margin: 0; color: var(--color-text-light); font-size: .9375rem; overflow-wrap: anywhere; }
 .zone-heading p { max-width: 640px; }
 .zone-summary { flex: 1; min-width: 0; }
-.zone-mark { width: 36px; height: 36px; display: grid; place-items: center; flex: none; color: var(--color-primary-hover); background: var(--color-primary-soft); border-radius: 10px; }
-.zone-badge { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--color-success-text); font-size: .75rem; white-space: nowrap; }
+.zone-mark { width: 36px; height: 36px; display: grid; place-items: center; flex: none; color: var(--color-ink); background: var(--color-highlight); border-radius: 10px; }
+.zone-badge { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--color-success-text); font-size: .875rem; white-space: nowrap; }
 .zone-controls { display: flex; align-items: flex-start; gap: 12px; }
 .zone-controls app-time-zone-select { flex: 1; min-width: 0; }
 .zone-edit-actions { display: flex; align-items: center; gap: 8px; margin-top: 24px; }
-.device-zone { margin-top: 12px; font-size: .75rem; overflow-wrap: anywhere; white-space: normal; text-align: left; }
+.device-zone { margin-top: 12px; font-size: .875rem; overflow-wrap: anywhere; white-space: normal; text-align: left; }
 .fields { display: grid; grid-template-columns: minmax(200px,1fr) 100px; gap: 16px; align-items: start; margin: 20px 0; }
 .programming-zone { grid-column: 1 / -1; grid-row: 2; }
 .fields > label { display: grid; gap: 6px; margin: 0; line-height: 18px; }
@@ -29,10 +29,10 @@ h2 { font-size: 1rem; }
 .preview { padding: 16px; background: var(--color-section-tint); border-radius: 8px; }
 .date-filters { display: flex; align-items: flex-start; gap: 16px; flex-wrap: wrap; background: #fff; border: 1px solid var(--color-border); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
 .date-filters__title { display: flex; gap: 10px; align-items: center; flex: 1 1 160px; align-self: center; }
-.date-filters__title strong { font-size: .8125rem; }
-.date-filters__title small { display: block; font-size: .75rem; color: var(--color-text-light); margin-top: 3px; max-width: 240px; }
+.date-filters__title strong { font-size: .9375rem; }
+.date-filters__title small { display: block; font-size: .875rem; color: var(--color-text-light); margin-top: 3px; max-width: 240px; }
 .date-fields { display: flex; gap: 12px; align-items: flex-start; }
-.date-fields label { font-size: .8125rem; font-weight: 600; display: grid; gap: 6px; line-height: 18px; margin: 0; min-width: 0; }
+.date-fields label { font-size: .9375rem; font-weight: 600; display: grid; gap: 6px; line-height: 18px; margin: 0; min-width: 0; }
 .date-fields input { width: 156px; }
 .date-arrow { margin-top: 24px; height: 40px; display: grid; place-items: center; color: var(--color-text-light); }
 .date-actions { display: flex; gap: 8px; margin-top: 24px; }
@@ -55,4 +55,4 @@ h2 { font-size: 1rem; }
   .date-actions { margin-top: 0; }
 }
 
-.date-range { margin: 12px 0 20px; } .date-range > summary { min-height: 44px; padding: 12px 0; cursor: pointer; font-size: .875rem; color: var(--color-text-light); }
+.date-range { margin: 12px 0 20px; } .date-range > summary { min-height: 44px; padding: 12px 0; cursor: pointer; font-size: .9375rem; color: var(--color-text-light); }

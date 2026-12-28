@@ -85,18 +85,18 @@
 }
 .row-time {
   flex: 0 0 auto;
-  font-size: 0.8125rem;
+  font-size: .9375rem;
   color: var(--color-text-light);
 }
 .row-context {
-  font-size: 0.8125rem;
+  font-size: .9375rem;
   color: var(--color-text-light);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .row-preview {
-  font-size: 0.875rem;
+  font-size: .9375rem;
   color: var(--color-text-light);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -116,7 +116,7 @@
   place-items: center;
   background: var(--color-primary);
   color: #fff;
-  font-size: 0.75rem;
+  font-size: .875rem;
   font-weight: 600;
 }
 .more {
@@ -149,10 +149,10 @@
   gap: 5px;
 }
 .row-context {
-  font-size: 0.6875rem;
+  font-size: .8125rem;
 }
 .row-time {
-  font-size: 0.6875rem;
+  font-size: .8125rem;
 }
 .unread {
   background: var(--color-primary-hover);
@@ -168,7 +168,7 @@
     gap: 2px;
   }
   .row-time {
-    font-size: 0.625rem;
+    font-size: .8125rem;
   }
   .avatar {
     width: 38px;
@@ -176,7 +176,7 @@
     flex-basis: 38px;
   }
   .row-preview {
-    font-size: 0.8125rem;
+    font-size: .9375rem;
   }
 }
 

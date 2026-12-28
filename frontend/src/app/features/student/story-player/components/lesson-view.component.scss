@@ -22,7 +22,7 @@
 
 .lesson-head__meta {
   color: var(--color-text-light);
-  font-size: 0.8125rem;
+  font-size: .9375rem;
   font-weight: 600;
 }
 
@@ -43,7 +43,7 @@
   justify-content: space-between;
   align-items: baseline;
   gap: 8px;
-  font-size: 0.8125rem;
+  font-size: .9375rem;
 }
 
 .steps__current {
@@ -79,7 +79,7 @@
 
   &.is-current {
     background: var(--color-primary);
-    box-shadow: 0 0 0 2px #fdeee4;
+    box-shadow: 0 0 0 2px var(--color-highlight);
   }
 }
 
@@ -92,7 +92,7 @@
 .lesson-hint {
   margin: 0 0 8px;
   text-align: right;
-  font-size: 0.875rem;
+  font-size: .9375rem;
   color: var(--color-text-light);
 }
 

@@ -43,7 +43,7 @@ import { IconComponent } from '../icon/icon.component';
     }
     .next-card__icon { flex: none; color: var(--color-primary); }
     .next-card__body { flex: 1; min-width: 0; }
-    .next-card__meta { font-size: 0.875rem; color: var(--color-text-light); }
+    .next-card__meta { font-size: .9375rem; color: var(--color-text-light); }
     @media (max-width: 575px) { .next-card { flex-wrap: wrap; } .next-card .btn { width: 100%; } }
   `]
 })
