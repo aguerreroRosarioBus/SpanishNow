@@ -13,6 +13,7 @@ export interface PackageTemplate {
   id: number; teacherId: number; templateKey: string; status: 'draft' | 'active' | 'paused' | 'archived';
   /** `null` cuando la plantilla quedó sin versión vigente (ver backend `classCatalog.present`): hay que completarla o reimportar. */
   current: PackageVersion | null;
+  hotmartCheck?: HotmartCheck | null;
   /** Con `current` null y versiones guardadas: la última, para precargar «Completar datos» sin reescribirlo todo. */
   lastVersion?: PackageVersion; versions?: PackageVersion[]; policy?:{version:number;rules:{refundWindowHours:number;refundMode?:string}};
 }
@@ -75,6 +76,13 @@ export interface ProviderCandidate {
 export interface ClassProviderState{mode:'fake'|'verified'|'blocked';account?:'blocked'|'shared'|'connected'|'changed';candidates?:ProviderCandidate[];verification:(ProviderVerification & {teacherId?:number|null})|null;lastRevocation:ProviderRevocation|null}
 export interface ProviderVerifyBody{checks:{account:true;format:true;guarantee:true;mapping:true};guaranteeDays:number;reason:string;teacherId?:number;revision?:string}
 
+/** Conexión de consulta con la API de Hotmart. Las claves nunca vuelven del servidor. */
+export interface HotmartApiState { connected: boolean; status: 'connected' | 'rejected' | 'disconnected'; account: string | null; checkedAt: string | null }
+export interface HotmartPrice { amount: number; currency: string }
+export interface HotmartProduct { id: string; name: string | null; guaranteeDays: number | null }
+export interface HotmartOffer { code: string; name: string | null; price: HotmartPrice | null; converts: boolean; url: string | null }
+/** Última comparación del paquete vigente con su oferta de Hotmart. */
+export interface HotmartCheck { issues: string[]; warnings: string[]; offerPrice: HotmartPrice | null; checkedAt: string }
 export interface ClassHotmartSetup extends TeacherHotmartConnection {
   approval: 'blocked' | 'changed' | 'connected' | 'shared' | 'fake';
   approvedPackageIds: number[] | null;

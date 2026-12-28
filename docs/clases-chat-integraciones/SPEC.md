@@ -492,6 +492,7 @@ Fuentes P01 verificadas el 22/10/2026: [alta de producto y garantía](https://su
 | Fuente de verdad de agenda en SpanishNow | Diseño inicial propuesto | Evita mover horarios sin aceptación. |
 | P01: garantía inicial 15 días, voluntario total sin consumo; demás casos a revisión individual | Resuelta por delegación expresa de Andrés, 22/10/2026 | Configuración/snapshots nuevos; plazo más favorable, incumplimiento y grupo incompleto conservan derechos; sin rechazo automático por uso, prorrateo inicial ni deuda/recobro. Verificación de formato/cuenta/garantía y capacidad de trámite real pendiente antes de habilitar. PACK-08, §4, W05. |
 | D10: Hotmart cobra los paquetes; Stripe descartado | Confirmado el 22/10/2026 | Andrés: Stripe no es viable desde Argentina. Afecta PACK-13, W00 y W05. |
+| Pagos en la moneda del comprador: se acreditan si el precio original que informa Hotmart es el de la oferta; si no se puede confirmar, revisión y acreditación manual sin pausar el paquete | Aprobado por Andrés el 28/12/2026 | Las ofertas reales tienen activa la conversión de moneda. Afecta PACK-13/17. Compras y órdenes anteriores no cambian. |
 | Paquetes primero, suscripción automática fuera de alcance | Confirmado | D01; no construir renovación automática. |
 
 Al cambiar una decisión, añadir fecha, responsable, motivo, requisitos afectados y compatibilidad con compras/sesiones existentes. No reemplazar decisiones confirmadas por inferencias de un agente.

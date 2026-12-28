@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { I18nService } from '../../core/i18n/i18n.service';
-import { ClassCohort, ClassHotmartSetup, ClassOffer, ClassSale, ClassSettings, ScheduleRules, PackageTemplate, ClassOrder, CheckoutState, ClassPurchase, RefundPreview, PaymentJob, ClassProviderState, ProviderVerifyBody } from './packages.model';
+import { ClassCohort, ClassHotmartSetup, ClassOffer, ClassSale, ClassSettings, ScheduleRules, PackageTemplate, ClassOrder, CheckoutState, ClassPurchase, RefundPreview, PaymentJob, ClassProviderState, ProviderVerifyBody, HotmartApiState, HotmartOffer, HotmartProduct } from './packages.model';
 @Injectable({providedIn:'root'})
 export class PackagesService {
   private http = inject(HttpClient);
@@ -51,6 +51,13 @@ export class PackagesService {
   linkHotmart(id: number, body: {version:number;url:string;productId:string;offerCode?:string}) {
     return this.http.put<PackageTemplate>(`${this.base}/teacher/class-packages/${id}/hotmart`, body);
   }
+  private readonly hotmartApiUrl = `${this.base}/teacher/class-packages/hotmart/api`;
+  hotmartApi() { return this.http.get<HotmartApiState>(this.hotmartApiUrl); }
+  connectHotmartApi(keys: {clientId:string;clientSecret:string;basic:string}) { return this.http.put<HotmartApiState>(this.hotmartApiUrl, keys); }
+  disconnectHotmartApi() { return this.http.delete<HotmartApiState>(this.hotmartApiUrl); }
+  syncHotmart() { return this.http.post<{reviewed:number;recovered:number;needsReview:number}>(`${this.hotmartApiUrl}/sync`, {}); }
+  hotmartProducts() { return this.http.get<HotmartProduct[]>(`${this.hotmartApiUrl}/products`); }
+  hotmartOffers(productId: string) { return this.http.get<HotmartOffer[]>(`${this.hotmartApiUrl}/products/${encodeURIComponent(productId)}/offers`); }
   classSales(before?:number) {
     return this.http.get<{items:ClassSale[];next:number|null}>(`${this.base}/teacher/class-sales`,
       {params:before===undefined?{}:{before}});
@@ -64,11 +71,16 @@ export class PackagesService {
   create(body: unknown) { return this.http.post<PackageTemplate>(`${this.base}/teacher/class-packages`, body); }
   save(id: number, body: unknown) { return this.http.post<PackageTemplate>(`${this.base}/teacher/class-packages/${id}/versions`, body); }
   status(id: number, status: string, version: number) { return this.http.patch<PackageTemplate>(`${this.base}/teacher/class-packages/${id}/status`, {status, version}); }
+  /** Diferencias con Hotmart en palabras simples; un código desconocido usa el mensaje general. */
+  hotmartIssues(issues: string[]) {
+    return issues.map(issue => this.i18n.t(this.i18n.has(`packages.hotmartIssue.${issue}`) ? `packages.hotmartIssue.${issue}` : 'packages.errors.hotmart_offer_mismatch')).join(' ');
+  }
   error(error: unknown) {
-    const body = (error as {error?:{code?:string;params?:{bucket?:string}}})?.error;
+    const body = (error as {error?:{code?:string;params?:{bucket?:string;issues?:string[]}}})?.error;
     const code = body?.code;
     // «Sin saldo» según el saldo que falta: restaurar (consumidos) no es lo mismo que retirar (disponibles) (D3-DIN-12).
     if(code === 'insufficient_credit' && body?.params?.bucket && this.i18n.has(`packages.errors.insufficient_credit.${body.params.bucket}`)) return this.i18n.t(`packages.errors.insufficient_credit.${body.params.bucket}`);
+    if(code === 'hotmart_offer_mismatch' && body?.params?.issues?.length) return this.hotmartIssues(body.params.issues);
     if(code && this.i18n.has(`packages.errors.${code}`)) return this.i18n.t(`packages.errors.${code}`);
     return code && this.i18n.has(`legal.errors.${code}`) ? this.i18n.t(`legal.errors.${code}`) : this.i18n.errorMessage(error);
   }

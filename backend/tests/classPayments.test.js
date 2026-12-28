@@ -156,3 +156,51 @@ test('P2-5: el reembolso administrativo directo no salta P01 si ya existe la com
   expect(r.status).toBe(409);expect(r.body.code).toBe('payment_review_required');
   expect(await require('../src/models').OutboxJob.count({where:{topic:'payment.refund',aggregateId:order.id}})).toBe(0);expect((await order.reload()).status).toBe('paid');
 });
+// Hotmart cobra en la moneda del comprador si la oferta tiene activa la conversión (W28).
+const converted=(body,{value=43240.5,currency='CRC',original={value:90,currency_value:'USD'},...extra}={})=>{const b=JSON.parse(JSON.stringify(body));Object.assign(b.data.purchase,{price:{value,currency_value:currency},...(original?{original_offer_price:original}:{}),...extra});return b;};
+const reviewer=async()=>{const admin=await createUser('student','w28-review');await admin.update({permissions:['class_payments.review']});return admin;};
+const resolveAs=(admin,order,action)=>as(admin).post(`/api/admin/class-payments/${order.id}/resolve`,{action,reason:'Revisión ficticia'});
+test('W28: pago en otra moneda acredita si el precio original es el de la oferta, y su reembolso retira el saldo',async()=>{
+  const w=await world();const {order,body}=await pending(w);const paid=converted(body,{quantity:1});
+  await Promise.all([apply(paid),apply(paid)]);await apply({...paid,id:randomUUID(),event:'PURCHASE_COMPLETE'});
+  expect(await order.reload()).toMatchObject({status:'paid',amount:9000,currency:'USD',reportedAmount:4324050,reportedCurrency:'CRC',reviewReason:null});
+  const p=await Purchase.findOne({where:{orderId:order.id}});expect(p.unitsAvailable).toBe(4);expect(await Ledger.count({where:{purchaseId:p.id,operation:'grant'}})).toBe(1);
+  expect((await Template.findByPk(w.template.id)).status).toBe('active');
+  await apply({...paid,id:randomUUID(),event:'PURCHASE_REFUNDED'});
+  expect(await order.reload()).toMatchObject({status:'refunded',refundedAmount:9000});expect(await p.reload()).toMatchObject({status:'cancelled',unitsAvailable:0,unitsRefunded:4});
+});
+test('W28: moneda sin decimales con centavos de conversión se registra redondeada y no pausa el paquete',async()=>{
+  const w=await world();const {order,body}=await pending(w);await apply(converted(body,{value:85000.5,currency:'CLP'}));
+  expect(await order.reload()).toMatchObject({status:'paid',reportedAmount:85001,reportedCurrency:'CLP'});
+});
+test.each([
+  ['sin precio original',{original:null}],
+  ['precio original distinto',{original:{value:15,currency_value:'USD'}}],
+  ['precio original en otra moneda',{original:{value:90,currency_value:'EUR'}}],
+  ['con cupón',{offerExtra:{coupon_code:'DESCUENTO'}}]
+])('W28: pago en otra moneda %s queda en revisión sin pausar y se acredita a mano una sola vez',async(_name,{offerExtra,...options})=>{
+  const w=await world();const {order,body}=await pending(w);const b=converted(body,options);Object.assign(b.data.purchase.offer,offerExtra);
+  expect((await apply(b)).needsReview).toBe(true);
+  expect(await order.reload()).toMatchObject({status:'paid_needs_review',reviewReason:'price_currency_review',reportedCurrency:'CRC'});
+  expect(await Purchase.count({where:{orderId:order.id}})).toBe(0);expect((await Template.findByPk(w.template.id)).status).toBe('active');
+  const admin=await reviewer();expect((await resolveAs(admin,order,'credit')).status).toBe(200);expect((await resolveAs(admin,order,'credit')).status).toBe(200);
+  const p=await Purchase.findOne({where:{orderId:order.id}});expect(p.unitsAvailable).toBe(4);expect(await Ledger.count({where:{purchaseId:p.id}})).toBe(1);
+  await apply({...b,id:randomUUID(),event:'PURCHASE_REFUNDED'});expect((await order.reload()).status).toBe('refunded');expect((await p.reload()).unitsAvailable).toBe(0);
+});
+test('W28: la conversión no tapa un producto u oferta equivocados ni un precio distinto en la misma moneda',async()=>{
+  for(const [change,reason] of [[b=>{b.data.product.id='other-product';},'product_mismatch'],[b=>{b.data.purchase.offer.code='other-code';},'offer_code_mismatch'],[b=>{b.data.purchase.price={value:80,currency_value:'USD'};},'price_mismatch']]){
+    const w=await world();const {order,body}=await pending(w);const b=converted(body);change(b);await apply(b);
+    expect((await order.reload()).reviewReason).toBe(reason);expect((await Template.findByPk(w.template.id)).status).toBe('paused');
+    expect((await resolveAs(await reviewer(),order,'credit')).body.code).toBe('payment_review_required');expect(await Purchase.count({where:{orderId:order.id}})).toBe(0);
+  }
+});
+test('W28: reembolso convertido por otro importe congela la compra para revisión',async()=>{
+  const w=await world();const {order,body}=await pending(w);const b=converted(body);await apply(b);
+  expect((await apply({...converted(body,{value:100}),id:randomUUID(),event:'PURCHASE_REFUNDED'})).needsReview).toBe(true);
+  expect(await order.reload()).toMatchObject({status:'paid_needs_review',reviewReason:'refund_amount_review'});
+});
+test('W28: comprar más de una unidad queda en revisión sin pausar el paquete',async()=>{
+  const w=await world();const {order,body}=await pending(w);body.data.purchase.quantity=2;await apply(body);
+  expect(await order.reload()).toMatchObject({status:'paid_needs_review',reviewReason:'quantity_mismatch'});
+  expect(await Purchase.count({where:{orderId:order.id}})).toBe(0);expect((await Template.findByPk(w.template.id)).status).toBe('active');
+});

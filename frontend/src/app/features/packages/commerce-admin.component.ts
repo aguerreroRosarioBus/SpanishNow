@@ -296,7 +296,8 @@ export class CommerceAdminComponent implements OnInit{
   requestOperation(context:string,execute:(reason:string)=>Observable<unknown>,done?:(value:any)=>void,askBuyer=false){if(this.busy())return;this.reason='';this.buyerMessage='';this.confirmed=false;this.failure.set(null);this.pending.set({context,execute,done,askBuyer});}
   cancelOperation(){if(!this.busy()){this.pending.set(null);this.reason='';this.buyerMessage='';this.confirmed=false;}}
   confirmOperation(){const op=this.pending();if(!op||this.busy()||!this.confirmed||!this.reason.trim()||op.askBuyer&&!this.buyerMessage.trim())return;this.act(op.execute(this.reason.trim()),value=>{op.done?.(value);this.pending.set(null);this.reason='';this.buyerMessage='';this.confirmed=false;});}
-  reviewReason(code:string){return this.i18n.t(code==='amount_mismatch'?'refine.amountMismatch':'refine.reviewReason');}
+  private readonly reviewReasons:Record<string,string>={amount_mismatch:'refine.amountMismatch',price_mismatch:'refine.amountMismatch',price_currency_review:'refine.priceCurrencyReview',quantity_mismatch:'refine.quantityMismatch',price_recovered_review:'refine.priceRecoveredReview'};
+  reviewReason(code:string){return this.i18n.t(this.reviewReasons[code]||'refine.reviewReason');}
   orderContext(o:ClassOrder,action:string){const labels:Record<string,string>={credit:'packages.admin.credit',refund:'packages.admin.approve',confirm_refund:'packages.pv.confirmRefund',unfreeze:'packages.pv.unfreeze'};return this.i18n.t('refine.orderAction',{id:o.id,amount:this.i18n.formatMoney(o.amount,o.currency),action:this.i18n.t(labels[action])});}
 
   private read<T>(o:Observable<T>,next:(v:T)=>void){o.pipe(takeUntilDestroyed(this.destroy)).subscribe({next,error:e=>{if((e as {status?:number})?.status===403)this.forbidden.set(true);else this.failure.set(e);}});}

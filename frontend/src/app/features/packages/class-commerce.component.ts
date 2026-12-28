@@ -12,7 +12,8 @@ import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { ChatFormat } from '../chat/chat-format';
 import { HotmartGuideImageComponent } from '../teacher/course-manage/components/hotmart-guide-image.component';
 import { PackageCatalogComponent } from './package-catalog.component';
-import { ClassHotmartSetup, ClassSale, PackageTemplate } from './packages.model';
+import { HotmartApiPanelComponent } from './hotmart-api-panel.component';
+import { ClassHotmartSetup, ClassSale, HotmartApiState, HotmartOffer, HotmartProduct, PackageTemplate } from './packages.model';
 import { PackagesService } from './packages.service';
 import { ToastService } from '../../core/services/toast.service';
 
@@ -22,7 +23,7 @@ const codePattern = /^[A-Za-z0-9-]{1,40}$/;
 
 @Component({
   selector: 'app-class-commerce',
-  imports: [IconComponent, EmptyStateComponent, SectionHeaderComponent, TabBarComponent, FormsModule, RouterLink, TranslatePipe, HotmartGuideImageComponent, PackageCatalogComponent],
+  imports: [IconComponent, EmptyStateComponent, SectionHeaderComponent, TabBarComponent, FormsModule, RouterLink, TranslatePipe, HotmartGuideImageComponent, PackageCatalogComponent, HotmartApiPanelComponent],
   templateUrl: './class-commerce.component.html',
   styleUrl: './class-commerce.component.scss',
 })
@@ -47,6 +48,13 @@ export class ClassCommerceComponent {
   readonly priceConfirmed = signal(false);
   readonly productId = signal('');
   readonly offerCode = signal('');
+  /** Con la API conectada, producto y oferta se eligen de la cuenta en vez de copiarlos a mano. */
+  readonly hotmartApi = signal<HotmartApiState | null>(null);
+  readonly hotmartApiFailed = signal(false);
+  readonly hotmartProducts = signal<HotmartProduct[] | null>(null);
+  readonly hotmartOffers = signal<HotmartOffer[] | null>(null);
+  readonly pickFailed = signal(false);
+  readonly chosenOffer = computed(() => this.hotmartOffers()?.find(offer => offer.code === this.offerCode()));
   readonly sales = signal<ClassSale[] | null>(null);
   readonly nextSale = signal<number | null>(null);
   readonly products = computed(() => this.items().filter(item => item.current && item.status !== 'archived'));
@@ -115,6 +123,7 @@ export class ClassCommerceComponent {
       this.tabPinned = true;
     }
     this.load();
+    this.loadHotmartApi();
   }
 
   /** Con la venta habilitada y nada pendiente de configurar, lo útil es ver los paquetes. */
@@ -159,6 +168,57 @@ export class ClassCommerceComponent {
     });
   }
 
+  loadHotmartApi() {
+    this.hotmartApiFailed.set(false);
+    this.api.hotmartApi().pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: state => this.setHotmartApi(state), error: () => this.hotmartApiFailed.set(true),
+    });
+  }
+
+  setHotmartApi(state: HotmartApiState) {
+    this.hotmartApi.set(state);
+    this.hotmartProducts.set(null);
+    if (state.connected && this.step() === 'package') this.loadProducts();
+  }
+
+  loadProducts() {
+    this.pickFailed.set(false);
+    this.api.hotmartProducts().pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      next: products => { this.hotmartProducts.set(products); if (this.productId()) this.loadOffers(); },
+      error: error => { this.pickFailed.set(true); this.toast.error(this.api.error(error)); },
+    });
+  }
+
+  private loadOffers() {
+    const productId = this.productId();
+    this.hotmartOffers.set(null);
+    if (!productId || !this.hotmartProducts()?.some(product => product.id === productId)) return;
+    this.pickFailed.set(false);
+    this.api.hotmartOffers(productId).pipe(takeUntilDestroyed(this.destroy)).subscribe({
+      // Si cambió de producto mientras cargaba, esta respuesta ya no corresponde.
+      next: offers => { if (this.productId() === productId) this.hotmartOffers.set(offers); },
+      error: error => { if (this.productId() !== productId) return; this.pickFailed.set(true); this.toast.error(this.api.error(error)); },
+    });
+  }
+
+  pickProduct(id: string) {
+    this.productId.set(id);
+    this.offerCode.set('');
+    this.url.set('');
+    this.loadOffers();
+  }
+
+  pickOffer(code: string) {
+    this.offerCode.set(code);
+    const offer = this.chosenOffer();
+    this.url.set(offer?.url ? `${offer.url}?off=${encodeURIComponent(offer.code)}` : '');
+  }
+
+  offerMatches(offer: HotmartOffer) {
+    const current = this.selected()?.current;
+    return Boolean(current && offer.url && offer.price?.amount === current.priceAmount && offer.price.currency === current.currency);
+  }
+
   chooseTab(tab: Tab) {
     if (this.busy()) return;
     this.tabPinned = true;
@@ -171,6 +231,7 @@ export class ClassCommerceComponent {
     if (step !== 'key') this.key.set('');
     if (step !== 'preview') this.resetConfirmation();
     this.step.set(step);
+    if (step === 'package' && this.hotmartApi()?.connected && !this.hotmartProducts()) this.loadProducts();
   }
 
   start() {
@@ -224,6 +285,7 @@ export class ClassCommerceComponent {
     this.productId.set(current?.hotmartProductId ?? '');
     this.offerCode.set(current?.hotmartOfferCode ?? '');
     this.resetConfirmation();
+    if (this.hotmartApi()?.connected) this.loadOffers();
   }
 
   private resetConfirmation() {
@@ -243,7 +305,11 @@ export class ClassCommerceComponent {
 
   savePackage() {
     const item = this.selected();
-    if (!item?.current || !this.checkoutPreview() || !this.checkoutOpened() || !this.priceConfirmed()) return;
+    if (!item?.current || !this.checkoutPreview()) return;
+    // Con la API conectada el servidor compara el precio con Hotmart; sin ella lo confirma la persona.
+    const offer = this.chosenOffer();
+    const checked = this.hotmartApi()?.connected ? Boolean(offer && this.offerMatches(offer)) : this.checkoutOpened() && this.priceConfirmed();
+    if (!checked) return;
     this.run(this.api.linkHotmart(item.id, {version:item.current.version,url:this.url().trim(),
       productId:this.productId().trim(),offerCode:this.offer()}), updated => {
       // Con la cuenta aprobada, el paquete vinculado queda aprobado sin otra revisión.
