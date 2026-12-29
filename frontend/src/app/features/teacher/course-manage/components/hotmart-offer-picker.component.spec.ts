@@ -163,4 +163,27 @@ describe('Editar curso: los tres pasos para vender con Hotmart', () => {
     expect((updateCourse.mock.calls[0] as unknown[])[1]).toMatchObject({ price: 0 });
     expect((updateCourse.mock.calls[0] as unknown[])[1]).not.toHaveProperty('hotmartOfferCode');
   });
+
+  it('abrir o actualizar un curso ya guardado sin oferta no le cambia el precio ni el enlace', () => {
+    const { el, click, fixture } = setup({
+      products: [{ id: '555', name: 'Viajes', active: true }],
+      saved: { price: 3500, hotmartProductId: '555', hotmartCheckoutUrl: 'https://pay.hotmart.com/VIEJO' }
+    });
+    const kept = () => expect(fixture.componentInstance.form.getRawValue()).toMatchObject({ price: 35, hotmartCheckoutUrl: 'https://pay.hotmart.com/VIEJO' });
+    kept();
+    click('[data-testid="refresh-products"]');
+    kept();
+    expect(el.querySelector('[data-testid="offer-price"]')).toBeNull();
+  });
+
+  it('cambiar de producto no arrastra el precio ni el enlace del anterior', () => {
+    const two = [offer('https://pay.hotmart.com/X1'), { ...offer('https://pay.hotmart.com/X1'), code: 'of2' }];
+    const { el, choose, fixture } = setup({
+      products: [{ id: '555', name: 'Viajes', active: true }, { id: '777', name: 'Otro', active: true }], offers: two,
+      saved: { price: 3500, isPublished: true, hotmartProductId: '555', hotmartOfferCode: 'of1', hotmartCheckoutUrl: 'https://pay.hotmart.com/X1?off=of1' }
+    });
+    choose('#hotmartPickProduct', '777');
+    expect(fixture.componentInstance.form.getRawValue()).toMatchObject({ hotmartProductId: '777', price: 0, hotmartCheckoutUrl: '' });
+    expect(el.querySelector('[data-testid="sale-checklist"] li')!.getAttribute('data-done')).toBe('false');
+  });
 });

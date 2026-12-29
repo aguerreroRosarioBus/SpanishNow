@@ -10,6 +10,7 @@ const payments = require('../src/services/classPayments');
 const review = require('../src/services/classPaymentReview');
 const sync = require('../src/services/hotmartSync');
 const outbox = require('../src/services/outbox');
+const sequelize = require('../src/config/database');
 const fake = require('../src/services/hotmartApiFake');
 
 const base = '/api/teacher/class-packages';
@@ -231,6 +232,18 @@ describe('trabajo periódico', () => {
     const all = await jobs(w.teacher);
     expect(all.map(job => job.status).sort()).toEqual(['done', 'pending']);
     expect(all.find(job => job.status === 'pending').runAt.getTime()).toBeGreaterThan(Date.now());
+  });
+
+  test('un fallo que dura no apila reintentos y los trabajos viejos se limpian', async () => {
+    const w = await world();
+    await OutboxJob.destroy({ where: { topic: sync.TOPIC } });
+    await sync.schedule(w.teacher.id, new Date(Date.now() - 2 * 3600000));
+    const [job] = await jobs(w.teacher);
+    expect(job.maxAttempts).toBe(2);
+    const old = await OutboxJob.create({ topic: sync.TOPIC, aggregateType: 'users', aggregateId: w.teacher.id, dedupeKey: `viejo:${randomUUID()}`, status: 'failed', runAt: new Date(0) });
+    await sequelize.query('UPDATE outbox_jobs SET updatedAt = ? WHERE id = ?', { replacements: [new Date(Date.now() - 72 * 3600000), old.id] });
+    await outbox.runOnce({ limit: 1 });
+    expect(await OutboxJob.findByPk(old.id)).toBeNull();
   });
 
   test('desconectada corta la cadena; claves rechazadas quedan visibles sin reintentos inútiles', async () => {

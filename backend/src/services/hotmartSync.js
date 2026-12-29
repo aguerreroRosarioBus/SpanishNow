@@ -28,7 +28,9 @@ function schedule(teacherId, now = new Date()) {
   const slot = Math.floor(now.getTime() / EVERY) + 1;
   // La comparación de productos, precios y enlaces no apura: una vez por hora.
   const verify = (slot * EVERY) % HOUR === 0;
-  return outbox.enqueue({ topic: TOPIC, aggregateType: 'users', aggregateId: teacherId, dedupeKey: `${TOPIC}:${teacherId}:${slot}`, payload: { verify }, runAt: new Date(slot * EVERY) });
+  return outbox.enqueue({ topic: TOPIC, aggregateType: 'users', aggregateId: teacherId, dedupeKey: `${TOPIC}:${teacherId}:${slot}`, payload: { verify }, runAt: new Date(slot * EVERY),
+    // La siguiente vuelta ya es el reintento: con los ocho habituales, un fallo que dura apilaría decenas de trabajos.
+    maxAttempts: 2 });
 }
 
 function bodyFrom(sale, status, price) {
@@ -158,7 +160,10 @@ async function confirmPurchase(ref) {
   await connection.use(course.teacherId, async (api, token) => {
     const range = { product_id: intent.productId, start_date: intent.createdAt.getTime() - 24 * HOUR, end_date: Date.now() };
     for (const sale of await api.sales(token, range)) {
-      if (sale.purchase?.tracking?.source_sck === intent.ref && sale.purchase.transaction && PAID.includes(sale.purchase.status)) await deliver(course.teacherId, api, token, sale);
+      const { transaction, status, tracking } = sale.purchase || {};
+      if (tracking?.source_sck !== intent.ref || !transaction || !PAID.includes(status)) continue;
+      const known = await CourseOrder.findOne({ where: { provider: 'hotmart', providerPaymentId: String(transaction) }, attributes: ['status'] });
+      if (!known || known.status === 'pending') await deliver(course.teacherId, api, token, sale);
     }
   });
 }
@@ -182,7 +187,7 @@ outbox.register(TOPIC, async job => {
   const row = await Connection.findByPk(job.aggregateId, { attributes: ['apiCredentials', 'apiStatus'] });
   if (!row?.apiCredentials) return; // desconectada: la cadena termina acá
   await schedule(job.aggregateId); // primero la próxima: un fallo de hoy no corta las siguientes
-  await Job.destroy({ where: { topic: TOPIC, aggregateId: job.aggregateId, status: 'done', doneAt: { [Op.lt]: new Date(Date.now() - KEEP_DONE_MS) } } });
+  await Job.destroy({ where: { topic: TOPIC, aggregateId: job.aggregateId, status: { [Op.in]: ['done', 'failed', 'cancelled'] }, updatedAt: { [Op.lt]: new Date(Date.now() - KEEP_DONE_MS) } } });
   const verify = job.payload?.verify !== false;
   // Con las claves rechazadas solo se vuelve a probar en la revisión de cada hora (una vuelta sin nada que consultar
   // las daría por buenas sin haber preguntado).

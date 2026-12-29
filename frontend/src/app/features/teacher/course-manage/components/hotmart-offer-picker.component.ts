@@ -118,7 +118,7 @@ export class HotmartOfferPickerComponent implements OnInit {
     this.error.set('');
     this.productChange.emit(this.selected());
     this.chosen.emit(null);
-    if (id) this.loadOffers(id);
+    if (id) this.loadOffers(id, true);
   }
 
   pickOffer(code: string): void {
@@ -146,7 +146,8 @@ export class HotmartOfferPickerComponent implements OnInit {
     });
   }
 
-  private loadOffers(id: string): void {
+  /** `autoPick`: la docente acaba de elegir el producto. Al abrir o actualizar no se le cambia el precio por su cuenta. */
+  private loadOffers(id: string, autoPick = false): void {
     this.loading.set(true);
     this.api.offers(id).subscribe({
       next: offers => {
@@ -154,7 +155,7 @@ export class HotmartOfferPickerComponent implements OnInit {
         this.offers.set(offers);
         this.loading.set(false);
         // Con una sola oferta no hay nada que elegir.
-        if (!this.offer() && offers.length === 1) this.pickOffer(offers[0].code);
+        if (autoPick && !this.offer() && offers.length === 1) this.pickOffer(offers[0].code);
       },
       error: failure => { this.loading.set(false); this.fail(failure); }
     });

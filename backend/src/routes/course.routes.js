@@ -355,7 +355,7 @@ router.delete('/:id', authMiddleware, isTeacher, async (req, res) => {
     }
 
     await materialService.removeFilesWhere({ courseId: course.id });
-    await Enrollment.destroy({ where: { courseId: course.id } }); // solo queda la del usuario de prueba
+    await Enrollment.destroy({ where: { courseId: course.id, source: 'reviewer' } });
     await course.destroy();
 
     res.json({ message: 'Course deleted successfully' });

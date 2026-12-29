@@ -95,7 +95,8 @@ export class CourseEditModalComponent implements OnDestroy {
     const control = this.form.controls.hotmartProductId;
     if (!product || control.value === product.id) return;
     control.setValue(product.id);
-    // El enlace que había era del producto anterior.
+    // El precio y el enlace que había eran del producto anterior.
+    this.form.controls.price.setValue(0);
     this.form.controls.hotmartCheckoutUrl.setValue('');
     this.needsLink.set(false);
   }
