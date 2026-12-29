@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { Op } = require('sequelize');
-const { Course, Unit, Story, User, Material, UnitQuiz, Certificate } = require('../models');
+const { Course, Unit, Story, User, Material, UnitQuiz, Certificate, LessonPlan } = require('../models');
 const certificates = require('../services/certificateService');
 const { missingForSale } = require('../services/courseSales');
 const { SLUG_PATTERN } = require('../utils/slug');
@@ -53,6 +53,16 @@ router.get('/courses/:slug', async (req, res) => {
     const withQuiz = new Set((await UnitQuiz.findAll({
       where: { unitId: { [Op.in]: course.units.map(unit => unit.id) }, isPublished: true }, attributes: ['unitId']
     })).map(quiz => quiz.unitId));
+    // Drafts are not sold: only stories with a published lesson count, and only units with something published.
+    const storyIds = course.units.flatMap(unit => unit.stories.map(story => story.id));
+    const published = new Set((await LessonPlan.findAll({ where: { storyId: { [Op.in]: storyIds }, status: 'published' }, attributes: ['storyId'], raw: true }))
+      .map(plan => plan.storyId));
+    const units = course.units
+      .map(unit => ({ unit, stories: unit.stories.filter(story => published.has(story.id)) }))
+      .filter(row => row.stories.length || withQuiz.has(row.unit.id));
+    const unitIds = new Set(units.map(row => row.unit.id));
+    const materials = await Material.findAll({ where: { courseId: course.id }, attributes: ['unitId', 'storyId'], raw: true });
+    const visible = material => (material.storyId ? published.has(material.storyId) : !material.unitId || unitIds.has(material.unitId));
     // The previous and next course of the series, only while they are published (and the teacher's own).
     const [previous, next] = await Promise.all([
       Course.findOne({ where: { nextCourseId: course.id, teacherId: course.teacherId, isPublished: true }, attributes: ['slug', 'title'], order: [['id', 'ASC']] }),
@@ -68,10 +78,10 @@ router.get('/courses/:slug', async (req, res) => {
       checkoutProvider: course.hotmartCheckoutUrl ? 'hotmart' : 'site',
       // false: el curso es de pago pero todavía no se puede cobrar; la página no ofrece «Comprar».
       onSale: (await missingForSale(course)).length === 0,
-      materialsCount: await Material.count({ where: { courseId: course.id } }),
-      units: course.units.map(unit => ({
+      materialsCount: materials.filter(visible).length,
+      units: units.map(({ unit, stories }) => ({
         id: unit.id, title: unit.title, order: unit.order, releaseAfterDays: unit.releaseAfterDays, hasQuiz: withQuiz.has(unit.id),
-        stories: unit.stories.map(story => ({ id: story.id, title: story.title, order: story.order, hasVideo: Boolean(story.videoUrl) }))
+        stories: stories.map(story => ({ id: story.id, title: story.title, order: story.order, hasVideo: Boolean(story.videoUrl) }))
       }))
     });
   } catch (error) {

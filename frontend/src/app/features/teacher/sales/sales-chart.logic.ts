@@ -74,15 +74,18 @@ export function monthLabel(month: string, locale = 'es'): string {
 /** Fechas 'YYYY-MM-DD' de un período del selector, hasta hoy. `all` no manda fechas. */
 export type SalesPeriod = '30d' | '12m' | 'all';
 
-export function periodRange(period: SalesPeriod, today = new Date()): { from?: string; to?: string } {
+export function periodRange(period: SalesPeriod, now = new Date(), timeZone = DEFAULT_SALES_ZONE): { from?: string; to?: string } {
   if (period === 'all') return {};
-  const to = new Date(today);
-  const from = new Date(today);
-  if (period === '30d') from.setDate(from.getDate() - 30);
-  else from.setFullYear(from.getFullYear() - 1);
-  return { from: isoDate(from), to: isoDate(to) };
+  // «Hoy» es el día de la docente, no el del navegador ni el de UTC.
+  const to = dayIn(now, timeZone);
+  const from = new Date(`${to}T12:00:00Z`);
+  if (period === '30d') from.setUTCDate(from.getUTCDate() - 30);
+  else from.setUTCFullYear(from.getUTCFullYear() - 1);
+  return { from: from.toISOString().slice(0, 10), to };
 }
 
-function isoDate(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const DEFAULT_SALES_ZONE = 'America/Argentina/Buenos_Aires';
+
+function dayIn(instant: Date, timeZone: string): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(instant);
 }

@@ -28,14 +28,14 @@ const Unit = sequelize.define('Unit', {
     allowNull: false,
     defaultValue: 0
   },
-  // Drip content (see services/unitAvailability.js): days after the student's enrolment and/or a fixed date (UTC).
+  // Drip content (see services/unitAvailability.js): days after the student's enrolment and/or a fixed calendar date.
   // Both set: the unit opens when both are met. Null: no restriction.
   releaseAfterDays: {
     type: DataTypes.INTEGER,
     allowNull: true
   },
   releaseAt: {
-    // 'YYYY-MM-DD'; the unit opens at 00:00 UTC of that day.
+    // 'YYYY-MM-DD'; the unit opens at 00:00 of that day in the teacher's time zone.
     type: DataTypes.DATEONLY,
     allowNull: true
   }

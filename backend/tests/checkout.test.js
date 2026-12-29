@@ -276,7 +276,15 @@ describe('selling courses', () => {
       const draft = await newCourse(world.teacher);
       const { Unit, Story } = require('../src/models');
       const unit = await Unit.create({ courseId: published.id, title: 'Unit 1', description: 'x', order: 1 });
-      await Story.create({ unitId: unit.id, title: 'Lesson 1', text: 'SECRET TEXT', order: 1 });
+      const sold = await Story.create({ unitId: unit.id, title: 'Lesson 1', text: 'SECRET TEXT', order: 1 });
+      const { LessonPlan, Material } = require('../src/models');
+      await LessonPlan.create({ storyId: sold.id, revision: 1, status: 'published' });
+      // Drafts are not sold: a story without a published lesson, and a unit with nothing published.
+      const unfinished = await Story.create({ unitId: unit.id, title: 'Borrador', text: 'x', order: 2 });
+      await LessonPlan.create({ storyId: unfinished.id, revision: 1, status: 'draft' });
+      const empty = await Unit.create({ courseId: published.id, title: 'Unit 2', order: 2 });
+      await Story.create({ unitId: empty.id, title: 'Otro borrador', text: 'x', order: 1 });
+      await Material.create({ courseId: published.id, storyId: unfinished.id, title: 'Oculto', order: 0, sizeBytes: 1, fileUrl: 'x', providerPublicId: 'x' });
 
       const list = await as(null).get('/api/public/courses');
       expect(list.status).toBe(200);

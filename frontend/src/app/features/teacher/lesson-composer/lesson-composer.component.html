@@ -70,3 +70,8 @@
   </section>
 </div>
 <app-whiteboard *ngIf="whiteboard.request() as req" [backgroundUrl]="req.backgroundUrl" [titleKey]="req.titleKey || 'teacherComposer.wb.titleIllustration'" (done)="whiteboard.finish($event)" (cancelled)="whiteboard.finish(null)" />
+@if (confirmingClose()) {
+  <app-confirm-dialog [show]="true" type="warning" [title]="'teacherComposer.composer.leaveTitle' | t"
+    [message]="'teacherComposer.composer.leaveMessage' | t" [confirmText]="'teacherComposer.composer.leaveConfirm' | t"
+    (confirmed)="discardAndClose()" (cancelled)="keepEditing()" />
+}

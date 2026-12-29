@@ -21,14 +21,17 @@ import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { Failure, failureText } from './failure';
 import { TutorialTriggerDirective } from '../../../shared/components/screen-tutorial/tutorial-trigger.directive';
+import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 
 const TUTORIAL_VERSION = '1';
+/** Pausa sin cambios antes de guardar el borrador solo. */
+export const AUTOSAVE_DELAY_MS = 3000;
 const PHASES: LessonPhase[] = ['before', 'during', 'after', 'later'];
 
 @Component({
   selector: 'app-lesson-composer',
   standalone: true,
-  imports: [CommonModule, FormsModule, KeyframeExtrasComponent, KeyframeIllustrationComponent, WhiteboardComponent, ComposerSidePanelComponent, InlineQuestionFormComponent, InlineVocabularyFormComponent, IconComponent, TranslatePipe, TutorialTriggerDirective],
+  imports: [CommonModule, FormsModule, KeyframeExtrasComponent, KeyframeIllustrationComponent, WhiteboardComponent, ComposerSidePanelComponent, InlineQuestionFormComponent, InlineVocabularyFormComponent, IconComponent, TranslatePipe, TutorialTriggerDirective, ConfirmDialogComponent],
   templateUrl: './lesson-composer.component.html',
   styleUrls: ['./lesson-composer.component.scss', './lesson-composer-tutorial.scss']
 })
@@ -65,6 +68,15 @@ export class LessonComposerComponent implements OnInit, OnDestroy {
   saving = signal(false);
   publishing = signal(false);
   dirty = signal(false);
+  /** Se pidió cerrar con cambios sin guardar. */
+  confirmingClose = signal(false);
+  /** Cuenta las ediciones: al volver un guardado dice si se siguió escribiendo mientras tanto. */
+  private edits = 0;
+  private autosaveTimer?: ReturnType<typeof setTimeout>;
+  private pendingSave: Promise<boolean> | null = null;
+  /** El borrador cambió en otra parte (409): hasta que la docente guarde a mano no se autoguarda. */
+  private conflict = false;
+  private discarded = false;
   /** Mensajes pendientes de traducir: se guarda la clave y se traduce al leer (siguen el idioma activo). */
   private errorState = signal<Failure | null>(null);
   private noticeState = signal<Failure | null>(null);
@@ -124,11 +136,23 @@ export class LessonComposerComponent implements OnInit, OnDestroy {
     }
   }
 
-  ngOnDestroy(): void { this.whiteboard.finish(null); this.restoreFocus(); }
+  ngOnDestroy(): void {
+    // Si la pantalla se va sin pasar por «cerrar» (botón Atrás), lo escrito se guarda igual.
+    if (!this.discarded && this.canAutosave()) void this.save(true);
+    this.cancelAutosave();
+    this.whiteboard.finish(null); this.restoreFocus();
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  onBeforeUnload(event: Event): void {
+    if (this.hasUnsaved()) event.preventDefault();
+  }
 
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
+      // El diálogo de confirmación atiende su propio Escape.
+      if (event.defaultPrevented || this.confirmingClose()) return;
       if (this.showTutorial()) { event.preventDefault(); this.closeTutorial(); }
       else if (this.sideTab() === 'preview') { this.sideTab.set('story'); }
       else this.close();
@@ -345,18 +369,64 @@ export class LessonComposerComponent implements OnInit, OnDestroy {
       this.reordering.set(false);
     }
   }
-  private changed(): void { this.dirty.set(true); this.errorState.set(null); this.noticeState.set(null); }
+  private changed(): void { this.edits++; this.dirty.set(true); this.errorState.set(null); this.noticeState.set(null); this.scheduleAutosave(); }
 
-  async save(): Promise<boolean> {
+  /** Hay trabajo que se perdería al salir (incluye un formulario de pregunta o expresión abierto). */
+  private hasUnsaved(): boolean {
+    return this.dirty() || this.newQuestionFor() !== null || this.newExpressionFor() !== null || this.markTarget() !== null;
+  }
+
+  private scheduleAutosave(): void {
+    this.cancelAutosave();
+    this.autosaveTimer = setTimeout(() => this.autosave(), AUTOSAVE_DELAY_MS);
+  }
+  private cancelAutosave(): void { clearTimeout(this.autosaveTimer); }
+
+  private canAutosave(): boolean {
+    const plan = this.plan();
+    if (!plan || !this.dirty() || this.exampleMode() || this.conflict || !this.isPhaseValid()) return false;
+    // Una lección publicada sin borrador solo crea revisión nueva si de verdad cambió algo (D-10).
+    return plan.publishedRevision == null || JSON.stringify(this.blocks()) !== JSON.stringify(plan.blocks);
+  }
+
+  private autosave(): void {
+    if (this.confirmingClose()) return;
+    if (this.saving() || this.publishing() || this.reordering()) { this.scheduleAutosave(); return; }
+    if (this.canAutosave()) void this.save(true);
+  }
+
+  /** Guarda el borrador; los guardados van de a uno. `auto`: no toca lo que hay en pantalla. */
+  async save(auto = false): Promise<boolean> {
+    this.cancelAutosave();
+    while (this.pendingSave) await this.pendingSave;
+    const run = this.persistDraft(auto);
+    this.pendingSave = run;
+    try { return await run; } finally { if (this.pendingSave === run) this.pendingSave = null; }
+  }
+
+  private async persistDraft(auto: boolean): Promise<boolean> {
     const plan = this.plan(); if (!plan) return false;
     if (!this.isPhaseValid()) { this.errorState.set({ key: 'teacherComposer.composer.phaseOrderBeforeSave' }); return false; }
     this.saving.set(true); this.errorState.set(null);
     try {
-      const saved = await firstValueFrom(this.api.saveDraft(this.story.id, plan.revision, this.blocks()));
-      this.plan.set(saved); this.blocks.set(saved.blocks.map(block => ({ ...block }))); this.dirty.set(false);
-      this.noticeState.set({ key: 'teacherComposer.composer.saved' }); return true;
+      // Tras un conflicto se toma la revisión vigente y se guarda lo que está en pantalla.
+      const revision = this.conflict ? (await firstValueFrom(this.api.getDraft(this.story.id))).revision : plan.revision;
+      const sent = this.edits;
+      const saved = await firstValueFrom(this.api.saveDraft(this.story.id, revision, this.blocks()));
+      this.conflict = false;
+      this.plan.set(saved);
+      if (sent !== this.edits) { this.scheduleAutosave(); return true; }
+      // Al autoguardar no se reemplazan los bloques: el servidor recorta espacios y movería el cursor.
+      if (!auto) this.blocks.set(saved.blocks.map(block => ({ ...block })));
+      this.dirty.set(false);
+      this.noticeState.set({ key: auto ? 'teacherComposer.composer.autosaved' : 'teacherComposer.composer.saved' });
+      return true;
     } catch (error: any) {
-      this.errorState.set({ key: 'teacherComposer.composer.saveError', error }); return false;
+      if (error?.status === 409) {
+        this.conflict = true;
+        this.errorState.set({ key: 'teacherComposer.composer.conflict' });
+      } else this.errorState.set({ key: 'teacherComposer.composer.saveError', error });
+      return false;
     } finally { this.saving.set(false); }
   }
 
@@ -365,10 +435,18 @@ export class LessonComposerComponent implements OnInit, OnDestroy {
     if (valid) { this.errorState.set({ key: valid }); return; }
     // Una historia publicada sin borrador (D-10): publicar de nuevo es un guardado explícito, que crea el borrador.
     if ((this.dirty() || this.plan()?.publishedRevision != null) && !(await this.save())) return;
+    // Lo escrito mientras se guardaba también se publica.
+    if (this.dirty() && !(await this.save())) return;
     const plan = this.plan(); if (!plan) return;
+    this.cancelAutosave();
     this.publishing.set(true); this.errorState.set(null);
+    const sent = this.edits;
     this.api.publish(this.story.id, plan.revision).subscribe({
-      next: published => { this.plan.set(published); this.blocks.set(published.blocks); this.dirty.set(false); this.noticeState.set({ key: 'teacherComposer.composer.published', params: { revision: published.revision } }); this.publishing.set(false); this.storyTextPublished.emit(storyTextFromBlocks(published.blocks)); },
+      next: published => {
+        this.plan.set(published);
+        if (sent === this.edits) { this.blocks.set(published.blocks); this.dirty.set(false); }
+        this.noticeState.set({ key: 'teacherComposer.composer.published', params: { revision: published.revision } }); this.publishing.set(false); this.storyTextPublished.emit(storyTextFromBlocks(published.blocks));
+      },
       error: error => { this.errorState.set({ key: 'teacherComposer.composer.publishError', error }); this.publishing.set(false); }
     });
   }
@@ -417,7 +495,17 @@ export class LessonComposerComponent implements OnInit, OnDestroy {
     this.showTutorial.set(false); this.sideTab.set('preview');
   }
   exitExample(): void { this.blocks.set(this.blocksBeforeExample); this.blocksBeforeExample = []; this.exampleMode.set(false); this.sideTab.set('story'); }
-  close(): void { this.closed.emit(); this.restoreFocus(); }
+  close(): void {
+    if (this.hasUnsaved()) { this.cancelAutosave(); this.confirmingClose.set(true); return; }
+    this.closed.emit(); this.restoreFocus();
+  }
+  keepEditing(): void { this.confirmingClose.set(false); if (this.dirty()) this.scheduleAutosave(); }
+  discardAndClose(): void {
+    this.discarded = true;
+    this.cancelAutosave();
+    this.confirmingClose.set(false);
+    this.closed.emit(); this.restoreFocus();
+  }
   private restoreFocus(): void { if (this.returnFocus?.isConnected) this.returnFocus.focus(); }
   /** El menú de ayuda se cierra al elegir una opción o al tocar fuera de él. */
   closeHelp(event: Event): void {

@@ -6,7 +6,7 @@ import { Observable } from 'rxjs';
 import { Material } from '../models/course.model';
 import { DownloadUrl } from '../models/content.model';
 import { ToastService } from './toast.service';
-import { contentLockedFrom } from '../../shared/utils/release-date';
+import { contentLockedFrom, formatUnlockDate } from '../../shared/utils/release-date';
 import { environment } from '../../../environments/environment';
 
 /** PDFs descargables: gestión del docente y descarga del alumno (siempre vía download-url). */
@@ -55,7 +55,7 @@ export class MaterialService {
       error: error => {
         tab?.close();
         const locked = contentLockedFrom(error);
-        if (locked) this.toast.warning(locked.availableAt ? this.i18n.t('lessonComments.availableOn', {date: this.i18n.formatInstant(locked.availableAt, this.preferences.preferences()?.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', {dateStyle: 'long'})}) : this.i18n.t('lessonComments.soon'));
+        if (locked) this.toast.warning(locked.availableAt ? this.i18n.t('lessonComments.availableOn', {date: formatUnlockDate(locked.availableAt, this.i18n.intlLocale(), this.preferences.preferences()?.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC')}) : this.i18n.t('lessonComments.soon'));
         else this.toast.error(error?.status === 403 || error?.status === 401
           ? this.i18n.t('lessonComments.materialDenied')
           : this.i18n.errorMessage(error, 'lessonComments.materialError'));

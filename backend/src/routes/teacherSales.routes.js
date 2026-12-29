@@ -5,6 +5,7 @@ const { authMiddleware, isTeacher } = require('../middlewares/auth.middleware');
 const { Order, Course, User, Coupon, Affiliate } = require('../models');
 const sales = require('../services/salesService');
 const { registerRefund } = require('../services/orderService');
+const { zoneOf, dayIn } = require('../domain/teacherZone');
 const hotmart = require('../services/hotmartService');
 const teacherHotmart = require('../services/teacherHotmart');
 const { hasPermission } = require('../config/permissions');
@@ -13,7 +14,7 @@ for (const prefix of ['/sales', '/orders', '/hotmart']) router.use(prefix, authM
 
 router.get('/sales/summary', async (req, res) => {
   try {
-    const range = sales.parseRange(req.query);
+    const range = sales.parseRange(req.query, new Date(), zoneOf(req.user));
     if (range.error) return res.status(400).json({ error: range.error });
     res.json(await sales.summary(req.user.id, range));
   } catch (error) {
@@ -40,15 +41,15 @@ router.get('/orders/export.csv', async (req, res) => {
         started = true;
         res.status(200);
         res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-        res.setHeader('Content-Disposition', `attachment; filename="ventas-${new Date().toISOString().slice(0, 10)}.csv"`);
+        res.setHeader('Content-Disposition', `attachment; filename="ventas-${dayIn(new Date(), zoneOf(req.user))}.csv"`);
         res.write(`﻿${sales.csvHeader()}`); // BOM: Excel opens it as UTF-8
       }
-      res.write(rows.map(sales.csvLine).join(''));
+      res.write(rows.map(row => sales.csvLine(row, zoneOf(req.user))).join(''));
     });
     if (result.error) return res.status(400).json({ error: result.error });
     if (!started) {
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-      res.setHeader('Content-Disposition', `attachment; filename="ventas-${new Date().toISOString().slice(0, 10)}.csv"`);
+      res.setHeader('Content-Disposition', `attachment; filename="ventas-${dayIn(new Date(), zoneOf(req.user))}.csv"`);
       res.write(`﻿${sales.csvHeader()}`);
     }
     res.end();

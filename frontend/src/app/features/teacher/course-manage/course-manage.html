@@ -124,6 +124,6 @@
     [unit]="$any(modal).unit"
     [courseUnits]="store.units()"
     (closed)="store.close()"
-    (storyTextPublished)="store.setStoryText($any(modal).story.id, $event)"
+    (storyTextPublished)="store.markLessonPublished($any(modal).story.id, $event)"
   ></app-lesson-composer>
 </ng-container>

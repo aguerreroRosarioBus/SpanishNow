@@ -1,8 +1,8 @@
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TestBed, ComponentFixture } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { signal } from '@angular/core';
-import { LessonComposerComponent } from './lesson-composer.component';
+import { AUTOSAVE_DELAY_MS, LessonComposerComponent } from './lesson-composer.component';
 import { LessonBlock, LessonPlan, LessonPlanService } from '../../../core/services/lesson-plan.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { QuestionService } from '../../../core/services/question.service';
@@ -444,5 +444,101 @@ describe('LessonComposerComponent', () => {
       await create(blocks());
       expect(fixture.nativeElement.querySelector('.subhead').textContent).toContain('Borrador · revisión 1');
     });
+  });
+});
+
+describe('LessonComposerComponent: no se pierde lo escrito', () => {
+  const frame = (text: string): LessonBlock => ({ blockKey: 'k1', type: 'keyframe', phase: 'during', active: true, required: false, text });
+  const full: LessonBlock = { blockKey: 'f1', type: 'full_story', phase: 'after', active: true, required: false };
+  let api: { getDraft: ReturnType<typeof vi.fn>; saveDraft: ReturnType<typeof vi.fn>; publish: ReturnType<typeof vi.fn> };
+
+  async function setup(plan: Partial<LessonPlan> = {}) {
+    api = {
+      getDraft: vi.fn(() => of({ ...makePlan([frame('uno'), full]), ...plan })),
+      // El servidor recorta los espacios del texto.
+      saveDraft: vi.fn((_s: number, revision: number, blocks: LessonBlock[]) => of({ ...makePlan(blocks.map(b => ({ ...b, text: b.text?.trim() }))), revision })),
+      publish: vi.fn()
+    };
+    TestBed.configureTestingModule({ providers: [
+      { provide: LessonPlanService, useValue: api }, { provide: AuthService, useValue: { currentUser: signal({ id: 5 }) } },
+      { provide: QuestionService, useValue: { getQuestionsByStory: () => of([]) } },
+      { provide: VocabularyService, useValue: { getVocabularyByUnit: () => of([]) } }
+    ] });
+    TestBed.inject(I18nService).setLocale('es');
+    localStorage.setItem('spanishnow.lesson-tutorial.5.v1', 'seen');
+    const fixture = TestBed.createComponent(LessonComposerComponent);
+    const component = fixture.componentInstance;
+    component.story = { id: 7, unitId: 1, title: 'María', text: 'uno', order: 1 } as never;
+    component.unit = { id: 1, courseId: 1, title: 'U1', order: 1 } as never;
+    component.courseUnits = [];
+    const closed = vi.fn();
+    component.closed.subscribe(closed);
+    fixture.detectChanges();
+    await new Promise(resolve => setTimeout(resolve, 5)); // ngOnInit es asíncrono
+    return { component, closed };
+  }
+  afterEach(() => { vi.useRealTimers(); localStorage.removeItem('spanishnow.lesson-tutorial.5.v1'); });
+
+  it('cerrar (botón, fondo o Escape) con cambios pide confirmación y no cierra', async () => {
+    const { component, closed } = await setup();
+    component.onKeyframeText('k1', 'texto nuevo');
+    component.close();
+    expect(component.confirmingClose()).toBe(true);
+    component.keepEditing();
+    component.onKeydown(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(component.confirmingClose()).toBe(true);
+    expect(closed).not.toHaveBeenCalled();
+    expect(component.blocks()[0].text).toBe('texto nuevo');
+    component.discardAndClose();
+    expect(closed).toHaveBeenCalledTimes(1);
+  });
+
+  it('cerrar sin cambios no pregunta, y el navegador avisa solo cuando hay cambios', async () => {
+    const { component, closed } = await setup();
+    const clean = new Event('beforeunload', { cancelable: true });
+    component.onBeforeUnload(clean);
+    expect(clean.defaultPrevented).toBe(false);
+    component.onKeyframeText('k1', 'otro');
+    const dirty = new Event('beforeunload', { cancelable: true });
+    component.onBeforeUnload(dirty);
+    expect(dirty.defaultPrevented).toBe(true);
+    await component.save();
+    component.close();
+    expect(closed).toHaveBeenCalledTimes(1);
+  });
+
+  it('autoguarda tras una pausa sin mover el texto en pantalla', async () => {
+    const { component } = await setup();
+    vi.useFakeTimers();
+    component.onKeyframeText('k1', 'hola ');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(api.saveDraft).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_DELAY_MS);
+    expect(api.saveDraft).toHaveBeenCalledTimes(1);
+    expect(component.blocks()[0].text).toBe('hola ');
+    expect(component.dirty()).toBe(false);
+  });
+
+  it('una lección publicada solo autoguarda si de verdad cambió algo', async () => {
+    const { component } = await setup({ publishedRevision: 1, status: 'published', revision: 2 });
+    vi.useFakeTimers();
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_DELAY_MS * 2);
+    component.onKeyframeText('k1', 'dos');
+    component.onKeyframeText('k1', 'uno');
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_DELAY_MS * 2);
+    expect(api.saveDraft).not.toHaveBeenCalled();
+  });
+
+  it('ante un 409 conserva el texto y al guardar a mano usa la revisión vigente', async () => {
+    const { component } = await setup();
+    api.saveDraft.mockReturnValueOnce(throwError(() => ({ status: 409, error: { code: 'lesson_plan_revision_conflict' } })));
+    component.onKeyframeText('k1', 'mi versión');
+    expect(await component.save()).toBe(false);
+    expect(component.blocks()[0].text).toBe('mi versión');
+    expect(component.error()).toContain('sigue aquí');
+    api.getDraft.mockReturnValue(of({ ...makePlan([]), revision: 4 }));
+    expect(await component.save()).toBe(true);
+    expect(api.saveDraft.mock.calls[1][1]).toBe(4);
+    expect(api.saveDraft.mock.calls[1][2][0].text).toBe('mi versión');
   });
 });

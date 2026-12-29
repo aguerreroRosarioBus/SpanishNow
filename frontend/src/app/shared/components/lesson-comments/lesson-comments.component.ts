@@ -8,7 +8,7 @@ import { LessonComment } from '../../../core/models/community.model';
 import { ToastService } from '../../../core/services/toast.service';
 import { IconComponent } from '../icon/icon.component';
 import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
-import { contentLockedFrom } from '../../utils/release-date';
+import { contentLockedFrom, formatUnlockDate } from '../../utils/release-date';
 import { toastFrom } from '../../../core/services/toast.service';
 
 export const COMMENT_MAX_LENGTH = 2000;
@@ -49,7 +49,7 @@ export class LessonCommentsComponent {
   error = computed(() => { const f = this.errorFailure(); return f ? (f.error ? this.i18n.errorMessage(f.error, f.key) : this.i18n.t(f.key)) : ''; });
   /** 403 content_locked: mensaje «Disponible el …» en lugar de error genérico. */
   private lockedAt = signal<string | null | undefined>(undefined);
-  lockedMessage = computed(() => this.lockedAt() === undefined ? '' : this.lockedAt() ? this.i18n.t('lessonComments.availableOn', {date: this.date(this.lockedAt()!, {dateStyle: 'long'})}) : this.i18n.t('lessonComments.soon'));
+  lockedMessage = computed(() => this.lockedAt() === undefined ? '' : this.lockedAt() ? this.i18n.t('lessonComments.availableOn', {date: formatUnlockDate(this.lockedAt()!, this.i18n.intlLocale(), this.preferences.preferences()?.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC')}) : this.i18n.t('lessonComments.soon'));
 
   draft = signal('');
   posting = signal(false);

@@ -1,6 +1,11 @@
 import { TranslationCatalog } from '../i18n.types';
 
 export const TEACHER_COMMERCE_EN = {
+  "errors.course_title_required": "Write a title for the course.",
+  "errors.course_level_invalid": "Choose a level from the list.",
+  "errors.title_required": "Write a title.",
+  "errors.course_has_orders": "This course has sales and cannot be deleted. Unpublish it instead.",
+  "errors.course_has_students": "This course has students and cannot be deleted. Unpublish it instead.",
   "teacherCommerce.paidWith": "Paid with {email}",
   "teacherCommerce.review": "Check this sale",
   "teacherCommerce.review.buyer_is_teacher": "Paid with a teacher's email: nobody got access.",
@@ -92,6 +97,11 @@ export const TEACHER_COMMERCE_EN = {
 } as const satisfies TranslationCatalog;
 
 export const TEACHER_COMMERCE_ES = {
+  "errors.course_title_required": "Escribe un título para el curso.",
+  "errors.course_level_invalid": "Elige un nivel de la lista.",
+  "errors.title_required": "Escribe un título.",
+  "errors.course_has_orders": "Este curso tiene ventas y no se puede borrar. Despublícalo.",
+  "errors.course_has_students": "Este curso tiene alumnos y no se puede borrar. Despublícalo.",
   "teacherCommerce.paidWith": "Pagó con {email}",
   "teacherCommerce.review": "Revisa esta venta",
   "teacherCommerce.review.buyer_is_teacher": "Se pagó con el correo de un profesor: nadie recibió acceso.",

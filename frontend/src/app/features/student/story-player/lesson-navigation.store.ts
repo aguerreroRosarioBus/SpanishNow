@@ -7,7 +7,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { Course, Enrollment, QuizProgress, Unit } from '../../../core/models/course.model';
 import { NextCourseOffer } from '../../../core/models/sales.model';
 import { NavigationItem } from './navigation-item.model';
-import { contentLockedFrom } from '../../../shared/utils/release-date';
+import { contentLockedFrom, formatUnlockDate } from '../../../shared/utils/release-date';
 
 /** Estado de navegación del reproductor: curso, unidad, historias del menú y regla de acceso. */
 @Injectable()
@@ -52,9 +52,9 @@ export class LessonNavigationStore {
   /** La unidad abierta todavía no se liberó (contenido por fechas). */
   currentUnitLocked = computed(() => !!this.currentUnit()?.locked);
   currentUnitAvailableText = computed(() => {
-    const value = this.currentUnit()?.availableAt;
+    const value = this.currentUnit()?.availableOn || this.currentUnit()?.availableAt;
     if (!value) return this.i18n.t('player.availableSoon');
-    const date = this.i18n.formatInstant(value, this.preferences.preferences()?.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', {dateStyle: 'long'});
+    const date = formatUnlockDate(value, this.i18n.intlLocale(), this.preferences.preferences()?.timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
     return this.i18n.t('player.availableOn', {date});
   });
   currentStoryId = computed(() => this.currentItem()?.story?.id ?? null);

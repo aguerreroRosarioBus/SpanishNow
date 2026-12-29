@@ -37,10 +37,14 @@ router.get('/my-courses', authMiddleware, isStudent, async (req, res) => {
     });
 
     // Drip content: a closed unit lists its stories (title and order) but not their content.
+    const zones = new Map();
+    for (const row of enrollments) {
+      if (row.course && !zones.has(row.courseId)) zones.set(row.courseId, await drip.zoneOfCourse(row.courseId));
+    }
     const result = enrollments.map(row => {
       const data = row.toJSON();
       for (const unit of data.course ? data.course.units : []) {
-        const state = drip.unitAvailability(unit, row);
+        const state = drip.unitAvailability(unit, row, new Date(), zones.get(row.courseId));
         Object.assign(unit, drip.present(state));
         if (state.locked) unit.stories = unit.stories.map(story => ({ id: story.id, unitId: story.unitId, title: story.title, order: story.order }));
       }

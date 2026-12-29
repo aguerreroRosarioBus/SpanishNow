@@ -60,6 +60,10 @@ export interface Unit {
   /** Del alumno: la unidad sigue bloqueada y, si se sabe, desde cuándo está disponible. */
   locked?: boolean;
   availableAt?: string | null;
+  /** Fecha elegida por la docente ('YYYY-MM-DD') cuando es la que mantiene cerrada la unidad. */
+  availableOn?: string | null;
+  /** Alumnos con progreso (solo docente): lo que se perdería al borrarla. */
+  studentsWithProgress?: number;
 }
 
 /** PDF descargable. El link real nunca viaja: la descarga pasa por GET /materials/:id/download-url. */
@@ -91,6 +95,8 @@ export interface Story {
   hasLessonPlan?: boolean;
   /** Publicada si alguna revisión de su lección está publicada; Borrador en otro caso (solo en el detalle del curso). */
   lessonStatus?: 'draft' | 'published';
+  /** Alumnos con progreso en la historia (solo docente). */
+  studentsWithProgress?: number;
   order: number;
   questions?: Question[];
   repetitionActivities?: RepetitionActivity[];

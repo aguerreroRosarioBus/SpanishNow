@@ -2,12 +2,15 @@
 // calls assertUnitOpen (or unitAvailability) instead of re-implementing it.
 //
 //   releaseAfterDays  days after the student's enrolment (exact elapsed time: enrollment.createdAt + N x 24 h)
-//   releaseAt         calendar date 'YYYY-MM-DD': opens at 00:00 UTC of that day (an ISO input is reduced to its UTC date)
+//   releaseAt         calendar date 'YYYY-MM-DD': opens at 00:00 of that day in the TEACHER's time zone (Argentina when not
+//                     chosen), for students anywhere; `availableOn` keeps the chosen date so it is shown unchanged
+//                     (an ISO input is reduced to its UTC date)
 //   both              the unit opens when BOTH are met (the later of the two)
 //   neither           always open
 // All instants are UTC. The teacher of the course is never locked. Course-level material and the welcome video are not
 // unit content: they never go through here.
-const { Enrollment } = require('../models');
+const { Enrollment, Course, User } = require('../models');
+const { DEFAULT_ZONE, zoneOf, startOfDay } = require('../domain/teacherZone');
 
 const DAY_MS = 86400000;
 const MAX_RELEASE_DAYS = 3650;
@@ -15,31 +18,44 @@ const MIN_YEAR = 2000;
 const MAX_YEAR = 2200;
 
 class ContentLockedError extends Error {
-  /** `availableAt`: Date when the unit opens, or null when it cannot be known. */
-  constructor(availableAt) {
+  /** `availableAt`: Date when the unit opens, or null when it cannot be known. `availableOn`: the chosen calendar date. */
+  constructor(availableAt, availableOn) {
     super('This content is not available yet');
     this.status = 403;
     this.code = 'content_locked';
     this.availableAt = availableAt ? availableAt.toISOString() : null;
+    this.availableOn = availableOn || null;
   }
 }
 
 /**
  * State of `unit` for the student of `enrollment` at `now`: { locked, availableAt }.
  * `availableAt` is the Date the unit opens while locked, null when it is open (or, locked, when it cannot be computed: a
- * days rule without an enrolment fails closed).
+ * days rule without an enrolment fails closed). `availableOn` ('YYYY-MM-DD') comes when a fixed date is what closes it.
  */
-function unitAvailability(unit, enrollment, now = new Date()) {
+function unitAvailability(unit, enrollment, now = new Date(), zone = DEFAULT_ZONE) {
   const candidates = [];
+  let date = null;
+  let dateOpens = null;
   if (unit.releaseAfterDays !== null && unit.releaseAfterDays !== undefined) {
     if (!enrollment || !enrollment.createdAt) return { locked: true, availableAt: null };
     candidates.push(new Date(enrollment.createdAt).getTime() + Number(unit.releaseAfterDays) * DAY_MS);
   }
-  if (unit.releaseAt) candidates.push(new Date(unit.releaseAt).getTime());
+  if (unit.releaseAt) {
+    date = new Date(unit.releaseAt).toISOString().slice(0, 10);
+    dateOpens = startOfDay(date, zone).getTime();
+    candidates.push(dateOpens);
+  }
   if (!candidates.length) return { locked: false, availableAt: null };
   const opensAt = Math.max(...candidates);
   const locked = now.getTime() < opensAt;
-  return { locked, availableAt: locked ? new Date(opensAt) : null };
+  return { locked, availableAt: locked ? new Date(opensAt) : null, ...(locked && dateOpens === opensAt ? { availableOn: date } : {}) };
+}
+
+/** Time zone of the teacher of the course: the one a fixed release date is read in. */
+async function zoneOfCourse(courseId) {
+  const course = await Course.findByPk(courseId, { attributes: ['id', 'teacherId'], include: [{ model: User, as: 'teacher', attributes: ['id', 'timeZone'] }] });
+  return zoneOf(course && course.teacher);
 }
 
 /** True for the teacher of the course: no lock applies. The callers only reach this after checking read access to the course. */
@@ -52,15 +68,20 @@ const isExempt = user => Boolean(user) && user.role === 'teacher';
 async function assertUnitOpen(user, unit, { enrollment, now } = {}) {
   if (isExempt(user)) return;
   const own = enrollment || await Enrollment.findOne({ where: { studentId: user.id, courseId: unit.courseId } });
-  const state = unitAvailability(unit, own, now);
-  if (state.locked) throw new ContentLockedError(state.availableAt);
+  const state = unitAvailability(unit, own, now, unit.releaseAt ? await zoneOfCourse(unit.courseId) : DEFAULT_ZONE);
+  if (state.locked) throw new ContentLockedError(state.availableAt, state.availableOn);
 }
 
 /** Sends the 403 of a locked unit: { error, code: 'content_locked', availableAt }. */
-const sendLocked = (res, error) => res.status(403).json({ error: error.message, code: error.code, availableAt: error.availableAt });
+const sendLocked = (res, error) => res.status(403).json({
+  error: error.message, code: error.code, availableAt: error.availableAt, ...(error.availableOn ? { availableOn: error.availableOn } : {})
+});
 
 /** { locked, availableAt: ISO | null } as the course payload shows it. */
-const present = state => ({ locked: state.locked, availableAt: state.availableAt ? state.availableAt.toISOString() : null });
+const present = state => ({
+  locked: state.locked, availableAt: state.availableAt ? state.availableAt.toISOString() : null,
+  ...(state.availableOn ? { availableOn: state.availableOn } : {})
+});
 
 const isWhole = value => (typeof value === 'number' ? Number.isInteger(value) : /^-?\d+$/.test(String(value).trim()));
 const isBlank = value => value === null || (typeof value === 'string' && value.trim() === '');
@@ -93,4 +114,4 @@ function parseReleaseFields(body = {}) {
   return { values };
 }
 
-module.exports = { ContentLockedError, unitAvailability, assertUnitOpen, sendLocked, present, parseReleaseFields, isExempt, MAX_RELEASE_DAYS, DAY_MS };
+module.exports = { ContentLockedError, unitAvailability, zoneOfCourse, assertUnitOpen, sendLocked, present, parseReleaseFields, isExempt, MAX_RELEASE_DAYS, DAY_MS };

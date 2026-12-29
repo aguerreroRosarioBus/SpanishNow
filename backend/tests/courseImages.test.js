@@ -49,7 +49,7 @@ test('other teachers cannot replace a cover; invalid sales data uploads nothing'
 });
 test('unconfigured storage and failed uploads cannot silently discard course images', async () => {
   cloudinary.canUpload.mockReturnValue(false);
-  expect((await cover(request(app).post('/courses').field('title', 'Curso'))).status).toBe(503);
+  expect((await cover(request(app).post('/courses').field('title', 'Curso').field('level', 'A1'))).status).toBe(503);
   cloudinary.canUpload.mockReturnValue(true); cloudinary.uploadFromBuffer.mockRejectedValue(new Error('provider private error'));
   expect((await cover(request(app).put('/courses/1'))).status).toBe(502);
   expect(Course.create).not.toHaveBeenCalled(); expect(course.update).not.toHaveBeenCalled();

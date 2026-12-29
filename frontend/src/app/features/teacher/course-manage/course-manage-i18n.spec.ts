@@ -1,3 +1,5 @@
+import {By} from '@angular/platform-browser';
+import {LessonComposerComponent} from '../lesson-composer/lesson-composer.component';
 import {TestBed, ComponentFixture} from '@angular/core/testing';
 import {ActivatedRoute, provideRouter} from '@angular/router';
 import {provideHttpClient} from '@angular/common/http';
@@ -155,5 +157,17 @@ describe('gestión de cursos docentes: idioma', () => {
     expect(text(f)).toContain('Sales text (in English)');
     expect((f.nativeElement.querySelector('#courseTitle') as HTMLInputElement).value).toBe('Título nuevo');
     expect(store.modal()?.kind).toBe('course-edit'); expect(api.course.updateCourse).toHaveBeenCalledTimes(1);
+  });
+
+  it('tras publicar desde el compositor la lista y el aviso quedan al día sin recargar', () => {
+    const draft = {...course, units: [{...course.units![0], stories: [{id: 11, unitId: 1, title: 'Juan en el mercado', order: 0, lessonStatus: 'draft'}]}]} as unknown as Course;
+    store.course.set(draft); store.units.set(draft.units!); f.detectChanges();
+    expect(text(f)).toContain('0 publicadas');
+    store.open({kind: 'composer', story: draft.units![0].stories![0], unit: draft.units![0]}); f.detectChanges();
+    f.debugElement.query(By.directive(LessonComposerComponent)).componentInstance.storyTextPublished.emit('Texto nuevo');
+    store.close(); f.detectChanges();
+    expect(text(f)).toContain('1 publicada');
+    expect(store.units()[0].stories![0]).toMatchObject({lessonStatus: 'published', text: 'Texto nuevo'});
+    expect(api.course.getCourse).toHaveBeenCalledTimes(1);
   });
 });

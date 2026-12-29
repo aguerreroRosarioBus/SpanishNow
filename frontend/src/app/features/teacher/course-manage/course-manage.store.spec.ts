@@ -4,6 +4,7 @@ import { CourseManageStore } from './course-manage.store';
 import { UnitService } from '../../../core/services/unit.service';
 import { StoryService } from '../../../core/services/story.service';
 import { CourseService } from '../../../core/services/course.service';
+import { I18nService } from '../../../core/i18n/i18n.service';
 
 describe('CourseManageStore', () => {
   let store: CourseManageStore;
@@ -51,5 +52,23 @@ describe('CourseManageStore', () => {
     store.acceptConfirm();
     expect(unitApi.deleteUnit).toHaveBeenCalledWith(1);
     expect(store.units().map(u => u.id)).toEqual([2]);
+  });
+});
+
+describe('CourseManageStore: borrar avisa cuántos alumnos pierden progreso', () => {
+  it('usa el mensaje con la cantidad solo cuando hay progreso', () => {
+    TestBed.configureTestingModule({ providers: [CourseManageStore,
+      { provide: CourseService, useValue: {} }, { provide: UnitService, useValue: {} }, { provide: StoryService, useValue: {} }] });
+    const store = TestBed.inject(CourseManageStore);
+    const i18n = TestBed.inject(I18nService); i18n.setLocale('es');
+    store.units.set([{ id: 1, courseId: 5, title: 'Saludos', order: 0, studentsWithProgress: 3,
+      stories: [{ id: 11, unitId: 1, title: 'María', text: '', order: 0, studentsWithProgress: 1 }, { id: 12, unitId: 1, title: 'Juan', text: '', order: 1, studentsWithProgress: 0 }] }]);
+    const message = () => i18n.t(store.confirmData()!.messageKey, store.confirmData()!.params);
+    store.deleteUnit(1);
+    expect(message()).toContain('3 alumnos tienen progreso en ella y lo perderán');
+    store.deleteStory(1, 11);
+    expect(message()).toContain('1 alumno tiene progreso en ella y lo perderá');
+    store.deleteStory(1, 12);
+    expect(message()).toBe('¿Eliminar la historia «Juan»? Esta acción no se puede deshacer.');
   });
 });

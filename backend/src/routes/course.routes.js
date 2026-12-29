@@ -3,6 +3,7 @@ const router = express.Router();
 const { authMiddleware, optionalAuth, isTeacher } = require('../middlewares/auth.middleware');
 const { UniqueConstraintError } = require('sequelize');
 const { Course, Unit, User, Story, Question, RepetitionActivity, LessonPlan, Enrollment, Order, Material, Coupon } = require('../models');
+const progressCounts = require('../services/progressCounts');
 const { canReadCourse } = require('../utils/courseAccess');
 const { SLUG_PATTERN, MAX_LENGTH: MAX_SLUG } = require('../utils/slug');
 const cloudinary = require('../config/cloudinary');
@@ -160,6 +161,8 @@ router.get('/:id', authMiddleware, async (req, res) => {
       story.lessonStatus = published.has(story.id) ? 'published' : 'draft';
     }));
     data.enrollmentCount = await Enrollment.count({ where: { courseId: course.id } });
+    // What deleting a story or unit would take away, for the teacher's confirmation.
+    if (req.user.role === 'teacher' && course.teacherId === req.user.id) await progressCounts.attach(data.units);
 
     // PDFs by place (course, unit, story) without their storage link, and the quiz summary of each unit.
     // The teacher also sees quizzes in draft (isPublished: false); a student only the published ones.
@@ -178,8 +181,9 @@ router.get('/:id', authMiddleware, async (req, res) => {
     // per unit, and the stories of a closed unit keep only their title and order (no text, audio, video, questions, PDFs or quiz).
     const commentCounts = await commentService.countByStory(storyIds, { includeHidden: isOwner });
     const enrollment = isOwner ? null : await Enrollment.findOne({ where: { studentId: req.user.id, courseId: course.id } });
+    const zone = isOwner ? undefined : await drip.zoneOfCourse(course.id);
     data.units.forEach(unit => {
-      const state = isOwner ? { locked: false, availableAt: null } : drip.unitAvailability(unit, enrollment);
+      const state = isOwner ? { locked: false, availableAt: null } : drip.unitAvailability(unit, enrollment, new Date(), zone);
       Object.assign(unit, drip.present(state));
       unit.stories.forEach(story => { story.commentCount = commentCounts.get(story.id) || 0; });
       if (state.locked) {
@@ -198,10 +202,25 @@ router.get('/:id', authMiddleware, async (req, res) => {
   }
 });
 
+const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+
+/** Título obligatorio y nivel de la lista; en una edición solo se mira lo que viene. Devuelve el error de la respuesta o null. */
+function invalidBasics({ title, level }, { create }) {
+  if ((create || title !== undefined) && !(typeof title === 'string' && title.trim() && title.trim().length <= 200)) {
+    return { error: 'title is required (at most 200 characters)', code: 'course_title_required', params: {} };
+  }
+  if ((create || level !== undefined) && !LEVELS.includes(level)) {
+    return { error: `level must be one of ${LEVELS.join(', ')}`, code: 'course_level_invalid', params: {} };
+  }
+  return null;
+}
+
 // Create course (teachers only)
 router.post('/', authMiddleware, isTeacher, upload.single('image'), async (req, res) => {
   try {
     const { title, description, level } = req.body;
+    const basics = invalidBasics(req.body, { create: true });
+    if (basics) return res.status(400).json(basics);
     let imageUrl = null;
 
     if (req.file) {
@@ -243,6 +262,8 @@ router.put('/:id', authMiddleware, isTeacher, upload.single('image'), async (req
     }
 
     const { title, description, level } = req.body;
+    const basics = invalidBasics(req.body || {}, { create: false });
+    if (basics) return res.status(400).json(basics);
     let imageUrl = course.imageUrl;
 
     const offer = await courseHotmart.parseOffer(req.body || {}, course);
@@ -308,7 +329,11 @@ router.delete('/:id', authMiddleware, isTeacher, async (req, res) => {
     }
 
     if (await Order.count({ where: { courseId: course.id } })) {
-      return res.status(409).json({ error: 'This course has orders and cannot be deleted. Unpublish it instead.' });
+      return res.status(409).json({ error: 'This course has orders and cannot be deleted. Unpublish it instead.', code: 'course_has_orders', params: {} });
+    }
+    // Deleting takes the students' progress and certificates with it: an enrolled course is unpublished, never deleted.
+    if (await Enrollment.count({ where: { courseId: course.id } })) {
+      return res.status(409).json({ error: 'This course has students and cannot be deleted. Unpublish it instead.', code: 'course_has_students', params: {} });
     }
 
     await materialService.removeFilesWhere({ courseId: course.id });
