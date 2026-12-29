@@ -47,6 +47,7 @@ import { toastFrom } from '../../core/services/toast.service';
     @if(p.status==='paused'){<p class="muted">{{'packages.purchase.pausedNote'|t:{date:pauseResume(p)} }}</p>}
     </div><div class="card-actions primary-action">      @if(primary(p)==='schedule'){<a class="btn btn-primary" routerLink="/schedule" [attr.aria-label]="label(teacher?'packages.purchase.scheduleTeacher':'packages.purchase.scheduleStudent',p)">{{(teacher?'packages.purchase.scheduleTeacher':'packages.purchase.scheduleStudent')|t}}</a>}
       @else{<button type="button" class="btn btn-primary" [disabled]="busy()" [attr.aria-label]="label(teacher?'packages.purchase.renew':'packages.purchase.contact',p)" (click)="conversation(p,teacher)">{{(teacher?'packages.purchase.renew':'packages.purchase.contact')|t}}</button>}
+      @if(!teacher && !id && p.buyerId===auth.currentUser()?.id){<a class="btn btn-ghost" [routerLink]="['/class-packages',p.id]" fragment="refund" [attr.aria-label]="label(p.refund?'packages.refund.see':'packages.refund.ask',p)">{{(p.refund?'packages.refund.see':'packages.refund.ask')|t}}</a>}
 </div>
     <details class="purchase-conditions" [open]="!!id"><summary>{{'refine.conditions'|t}}</summary><p class="muted conditions">{{conditions(p)}}</p>
     @if(teacher && renewSuggested(p)){<p class="muted">{{'packages.purchase.renewHint'|t}}</p>}
@@ -77,7 +78,7 @@ import { toastFrom } from '../../core/services/toast.service';
       <input [id]="'reason-'+p.id" class="form-control" maxlength="500" [ngModel]="reason()" (ngModelChange)="reason.set($event)">
       <button type="button" class="btn btn-danger btn-sm mt-2" [disabled]="busy()||!reason().trim()" (click)="change(p,'cancel')">{{'packages.purchase.confirmCancel'|t}}</button></div>
     }
-    @if(id && !teacher && p.buyerId===auth.currentUser()?.id){<app-refund-request [purchaseId]="p.id" [hours]="p.snapshot.policy.refundWindowHours" [mode]="p.snapshot.policy.refundMode" />}
+    @if(id && !teacher && p.buyerId===auth.currentUser()?.id){<app-refund-request [purchaseId]="p.id" [hours]="p.snapshot.policy.refundWindowHours" [mode]="p.snapshot.policy.refundMode" [expanded]="route.snapshot.fragment==='refund'" />}
     @if(p.ledger){<details class="card-details" open><summary>{{'packages.purchase.history'|t}}</summary><ol class="ledger">@for(entry of p.ledger;track entry.id){<li>{{ledgerText(entry)}} · {{instant(entry.createdAt)}} @if(entry.reason){<span>— {{entry.reason}}</span>}</li>}</ol></details>}
   </article>
 }@empty{@if(!busy()&&error()){<app-load-error (retry)="read()" />}@else if(!busy()){<app-empty-state [icon]="items().length?'search':'package'" [title]="(items().length?'refine.noResults':'packages.purchase.empty')|t" />}}
@@ -85,7 +86,7 @@ import { toastFrom } from '../../core/services/toast.service';
 export class PurchasesComponent implements OnInit{
   constructor() { toastFrom(() => this.error()); }
   private api=inject(PackagesService);readonly i18n=inject(I18nService);readonly fmt=inject(ChatFormat);readonly auth=inject(AuthService);
-  private route=inject(ActivatedRoute);private router=inject(Router);private destroy=inject(DestroyRef);private requests=new Subscription();
+  readonly route=inject(ActivatedRoute);private router=inject(Router);private destroy=inject(DestroyRef);private requests=new Subscription();
   readonly teacher=this.route.snapshot.data['teacher']===true;id=0;
   search=signal(''); statusFilter=signal('all');
   readonly purchaseStatuses=['active','paused','exhausted','expired','cancelled'];

@@ -45,7 +45,7 @@ describe('W01: persistencia de preferencias y precedencia de idioma', () => {
     expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('en');
   });
 
-  it('preferencia de cuenta supera preferencia anónima y respeta los null sin elegir', () => {
+  it('preferencia de cuenta supera preferencia anónima; sin idioma guardado se guarda el que se está viendo', () => {
     enter(1);
     http.expectOne(API).flush(preferences('en'));
     expect(i18n.locale()).toBe('en');
@@ -55,6 +55,19 @@ describe('W01: persistencia de preferencias y precedencia de idioma', () => {
     enter(2);
     http.expectOne(API).flush(preferences(null));
     expect(i18n.locale()).toBe('es');
+    // W34: los correos salen en el idioma de la cuenta; sin guardar, llegaban en inglés a quien ve el sitio en español.
+    const save = http.expectOne(API);
+    expect(save.request.method).toBe('PATCH');
+    expect(save.request.body).toEqual({ locale: 'es' });
+    save.flush(preferences('es'));
+  });
+
+  it('ingresando como otra persona no se le guarda el idioma de quien administra', () => {
+    auth.currentUser.set({ ...user(3), impersonatedBy: 1 });
+    TestBed.tick();
+    http.expectOne(API).flush(preferences(null));
+    expect(i18n.locale()).toBe('es');
+    http.expectNone(API);
   });
 
   it('elección explícita del visitante supera cuenta al entrar y se persiste sin tocar zona', () => {

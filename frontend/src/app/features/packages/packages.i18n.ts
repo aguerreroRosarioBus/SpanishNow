@@ -35,7 +35,7 @@ export const PACKAGE_MESSAGES: TranslationBundle = {
     "packages.admin.verifyDeadline":"Record verified extension",
     "packages.admin.job.done":"Processed",
 
-    "packages.refund.title":"Refund requests",
+    "packages.refund.ask":"Request a refund","packages.refund.see":"See refund","packages.refund.title":"Refund requests",
     "packages.refund.policy":"You have {period} from payment to ask for a refund. If you have not used any class, you get the full amount back. If you have used one or the period has ended, we review your case; there are no automatic partial refunds. If the law or Hotmart gives you better conditions, those apply. We never charge you anything extra.",
     "packages.refund.legacy":"This purchase keeps the conditions it was made with. Its reference period is {period} and each request is reviewed individually. Hotmart may use a different period.",
     "packages.refund.beforePay":"The refund period starts when your payment is confirmed. You will see the end date in your purchase.",
@@ -438,7 +438,7 @@ export const PACKAGE_MESSAGES: TranslationBundle = {
     "packages.admin.verifyDeadline":"Registrar ampliación verificada",
     "packages.admin.job.done":"Procesado",
 
-    "packages.refund.title":"Solicitudes de reembolso",
+    "packages.refund.ask":"Pedir reembolso","packages.refund.see":"Ver reembolso","packages.refund.title":"Solicitudes de reembolso",
     "packages.refund.policy":"Tienes {period} desde el pago para pedir la devolución. Si no usaste ninguna clase, se devuelve el total. Si ya usaste alguna o pasó el plazo, revisamos tu caso; no hay devoluciones parciales automáticas. Si la ley o Hotmart te dan mejores condiciones, valen esas. Nunca te cobramos un cargo extra.",
     "packages.refund.legacy":"Esta compra conserva las condiciones con las que se hizo. Su plazo de referencia es de {period} y cada pedido se revisa de forma individual. Hotmart puede manejar otro plazo.",
     "packages.refund.beforePay":"El plazo para pedir la devolución empieza cuando se confirma tu pago. La fecha límite aparece en tu compra.",

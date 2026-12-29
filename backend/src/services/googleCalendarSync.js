@@ -231,7 +231,31 @@ async function notification(headers) {
   return 200;
 }
 
+const ZOOM_WAIT_MS = 90 * 1000;
+/**
+ * Al confirmarse una clase, Zoom y el calendario se encolan a la vez. Crear el evento antes que la reunión hacía que Google
+ * mandara dos invitaciones: una sin enlace y otra «actualizada». Mientras Zoom trabaja se deja la creación para después:
+ * Zoom encola la suya al terminar y, si falla o demora, la de respaldo crea el evento igual, sin enlace.
+ */
+async function waitsForZoom(job) {
+  if (job.payload?.force || !features.isEnabled('zoom')) return false;
+  const session = await M.ClassSession.findByPk(job.aggregateId);
+  const refs = session?.status === 'confirmed' ? await M.ExternalSyncRef.findAll({ where: { sessionId: session.id } }) : [];
+  const event = refs.find(r => r.provider === PROVIDER), zoom = refs.find(r => r.provider === 'zoom');
+  if (!event) return false;
+  // Respaldo: si el evento ya quedó al día, no hay nada que reescribir.
+  if (job.payload?.afterZoom) return event.status === 'ready' && event.syncedVersion >= session.version;
+  if (event.externalId || zoom?.status !== 'pending' || zoom.manualJoinUrl) return false;
+  const working = await M.OutboxJob.count({ where: { topic: 'zoom.sync', aggregateType: 'class_sessions', aggregateId: session.id,
+    aggregateVersion: session.version, status: { [Op.in]: ['pending', 'running'] } } });
+  if (!working) return false;
+  await outbox.enqueue({ topic: 'calendar.sync', aggregateType: 'class_sessions', aggregateId: session.id, aggregateVersion: session.version,
+    dedupeKey: `calendar.sync:${session.id}:v${session.version}:after-zoom`, payload: { afterZoom: true }, runAt: new Date(Date.now() + ZOOM_WAIT_MS) });
+  return true;
+}
+
 outbox.register('calendar.sync', async job => {
+  if (await waitsForZoom(job)) return;
   // Una limpieza de cuentas puede haber eliminado la sesión mientras el job esperaba.
   await syncSession(job.aggregateId, { force: Boolean(job.payload?.force), job });
 });

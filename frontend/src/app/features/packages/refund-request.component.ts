@@ -1,4 +1,4 @@
-import {Component,OnChanges,DestroyRef,inject,input,signal,computed} from '@angular/core';
+import {Component,OnChanges,DestroyRef,ElementRef,inject,input,signal,computed} from '@angular/core';
 import {FormsModule} from '@angular/forms';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {TranslatePipe} from '../../core/i18n/translate.pipe';
@@ -10,7 +10,7 @@ import {presentInstant} from '../../core/time/class-time';
 import {formatPackageValidity} from './package-validity';
 import { toastFrom } from '../../core/services/toast.service';
 @Component({selector:'app-refund-request',standalone:true,imports:[FormsModule,TranslatePipe],styles:[`.refund{margin-top:var(--spacing-md)}.refund p{margin:var(--spacing-xs) 0 0}.refund .muted{font-size:.9375rem;color:var(--color-text-light);overflow-wrap:anywhere}.amount{font-weight:600}.refund-class{margin-top:var(--spacing-sm)!important}.request{margin-top:var(--spacing-sm);padding:var(--spacing-sm) var(--spacing-md);border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-bg-light)}.request-head{display:flex;align-items:flex-start;justify-content:space-between;gap:var(--spacing-sm)}.badge-status{white-space:normal}.status-success{background:var(--color-success-soft);color:var(--color-success-text)}.status-warning{background:var(--color-warning-soft);color:#6b4a00}.status-danger{background:var(--color-danger-soft);color:var(--color-danger)}.refund-form{margin-top:var(--spacing-md)}`],template:`
-<details class="refund card-details" [open]="!!view()?.requests?.length"><summary>{{'packages.refund.title'|t}}</summary>
+<details class="refund card-details" [open]="expanded()||!!view()?.requests?.length"><summary>{{'packages.refund.title'|t}}</summary>
 @if(view();as v){
   @if(v.orderStatus!=='refunded'){<p class="refund-class">{{('packages.refund.'+v.classification)|t}}</p>
   <p class="amount">{{'packages.refund.amount'|t:{amount:i18n.formatMoney(v.amount,v.currency)} }}</p>}
@@ -34,7 +34,7 @@ import { toastFrom } from '../../core/services/toast.service';
 </details>`})
 export class RefundRequestComponent implements OnChanges{
   constructor() { toastFrom(() => this.error()); }
-  purchaseId=input.required<number>();hours=input.required<number>();mode=input<string>();readonly i18n=inject(I18nService);readonly fmt=inject(ChatFormat);private api=inject(PackagesService);private destroy=inject(DestroyRef);
+  purchaseId=input.required<number>();hours=input.required<number>();mode=input<string>();/** Se llegó desde «Pedir reembolso»: la sección aparece abierta y a la vista. */expanded=input(false);private host=inject<ElementRef<HTMLElement>>(ElementRef);private shown=false;readonly i18n=inject(I18nService);readonly fmt=inject(ChatFormat);private api=inject(PackagesService);private destroy=inject(DestroyRef);
   view=signal<RefundPreview|null>(null);type=signal('voluntary');reason=signal('');confirmed=signal(false);busy=signal(false);private key=crypto.randomUUID();private failure=signal<unknown>(null);error=computed(()=>this.failure()?this.api.error(this.failure()):'');
   readonly period=computed(()=>formatPackageValidity(this.i18n,this.hours()));
   readonly types=['voluntary','service_unavailable','group_incomplete','other'];
@@ -43,6 +43,8 @@ export class RefundRequestComponent implements OnChanges{
   when(value:string){try{const t=presentInstant(value,this.fmt.timeZone(),this.i18n.locale());return `${t.day} ${t.time} · ${t.timeZone} · ${t.offsetLabel}`;}catch{return '';}}
   ngOnChanges(){this.load();}
   setType(type:string){this.type.set(type);this.key=crypto.randomUUID();this.confirmed.set(false);this.load();}
-  load(){this.busy.set(true);this.failure.set(null);this.api.refundPreview(this.purchaseId(),this.type()).pipe(takeUntilDestroyed(this.destroy)).subscribe({next:v=>{this.view.set(v);this.busy.set(false);},error:e=>{this.failure.set(e);this.busy.set(false);}});}
+  load(){this.busy.set(true);this.failure.set(null);this.api.refundPreview(this.purchaseId(),this.type()).pipe(takeUntilDestroyed(this.destroy)).subscribe({next:v=>{this.view.set(v);this.busy.set(false);this.reveal();},error:e=>{this.failure.set(e);this.busy.set(false);}});}
+  /** Solo la primera vez: cambiar el tipo de solicitud vuelve a cargar y no debe mover la pantalla. */
+  private reveal(){if(!this.expanded()||this.shown)return;this.shown=true;setTimeout(()=>this.host.nativeElement.scrollIntoView?.({block:'start'}));}
   send(){const v=this.view();if(!v||this.busy()||!this.confirmed())return;this.busy.set(true);this.failure.set(null);this.api.requestRefund(this.purchaseId(),{version:v.version,quote:v.quote,type:this.type(),reason:this.reason().trim()},this.key).pipe(takeUntilDestroyed(this.destroy)).subscribe({next:v=>{this.view.set(v);this.busy.set(false);},error:e=>{this.failure.set(e);this.busy.set(false);}});}
 }

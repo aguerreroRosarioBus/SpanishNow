@@ -107,7 +107,7 @@ Nombres de tabla en `snake_case` plural, columnas en `camelCase` (convención de
 
 ### 3.1 Preferencias de usuario (W01)
 
-Columnas nuevas en `users`: `locale ENUM('en','es') NULL`, `timeZone VARCHAR(64) NULL`, `timeZoneConfirmedAt DATETIME NULL`. `NULL` = sin elegir (se aplica el orden de I18N-01). Cambiar `timeZone` nunca modifica sesiones (TZ-04).
+Columnas nuevas en `users`: `locale ENUM('en','es') NULL`, `timeZone VARCHAR(64) NULL`, `timeZoneConfirmedAt DATETIME NULL`. `NULL` = sin elegir (se aplica el orden de I18N-01); W34: al ingresar, si `locale` es `NULL` se guarda el idioma que la persona está viendo, porque los correos usan esa columna. Cambiar `timeZone` nunca modifica sesiones (TZ-04).
 
 ### 3.2 Configuración docente — `teacher_class_settings`
 

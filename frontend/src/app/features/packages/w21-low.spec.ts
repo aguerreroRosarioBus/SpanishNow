@@ -43,6 +43,15 @@ describe('W21 pausa (D3-DIN-14, D3-DIN-15)',()=>{
   });
 });
 
+describe('W34 pedir reembolso a la vista',()=>{
+  const link=(purchase:object)=>[...(purchases(purchase).f.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('a[href="/class-packages/3#refund"]')];
+  it('está en la tarjeta, fuera de lo plegado, y solo para quien compró',()=>{
+    const [a]=link({});expect(a.textContent?.trim()).toBe('Pedir reembolso');expect(a.closest('details')).toBeNull();
+    expect(link({buyerId:99})).toHaveLength(0);
+  });
+  it('con un pedido hecho lleva a verlo',()=>{expect(link({refund:{status:'requested'}})[0].textContent?.trim()).toBe('Ver reembolso');});
+});
+
 describe('W21 oferta, mensajes y reembolso',()=>{
   const offer=(status:string)=>({id:10,conversationId:9,amount:9000,currency:'USD',sessionsCount:4,minutesPerSession:50,seatsCovered:1,status,expiresAt:'2026-11-24T00:00:00Z',canCheckout:true,snapshot:{...snap,templateVersion:3,policy:{freeCancelHours:24,maxPauseHours:720,maxPauses:1,refundWindowHours:360},legalDocuments:[]}});
   function detail(status:string,order:object|null=null){
