@@ -13,6 +13,15 @@ export interface TeacherHotmartConnection {
 export interface HotmartProduct {
   id: string;
   name: string | null;
+  /** Aprobado y a la venta en Hotmart. */
+  active?: boolean;
+  status?: string;
+}
+
+/** Usuario de prueba que Hotmart usa para revisar los cursos. */
+export interface HotmartReviewer {
+  email: string;
+  password: string;
 }
 
 export interface HotmartOffer {
@@ -37,6 +46,10 @@ export class HotmartService {
   /** La conexión con la API (la misma de los paquetes): con ella se eligen producto y oferta. */
   apiStatus(): Observable<{ connected: boolean }> {
     return this.http.get<{ connected: boolean }>(`${environment.apiUrl}/teacher/hotmart/api`);
+  }
+
+  reviewer(): Observable<HotmartReviewer> {
+    return this.http.get<HotmartReviewer>(`${environment.apiUrl}/teacher/hotmart/reviewer`);
   }
 
   products(): Observable<HotmartProduct[]> {

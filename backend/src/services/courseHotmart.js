@@ -1,7 +1,8 @@
 // Cursos vendidos en Hotmart con la API conectada: el precio, la moneda y el enlace salen de la oferta elegida, y la
 // revisión periódica avisa si Hotmart deja de coincidir. No cambia el precio por su cuenta ni despublica.
 const { Op } = require('sequelize');
-const { Course, User } = require('../models');
+const { Course, User, TeacherHotmartConnection: Connection } = require('../models');
+const connection = require('./hotmartApiConnection');
 const offerCheck = require('./hotmartOfferCheck');
 const { sendMail } = require('./mailService');
 const templates = require('./emailTemplates');
@@ -59,6 +60,20 @@ async function parseOffer(body, course) {
   };
 }
 
+/**
+ * Al publicar: un producto que Hotmart todavía no aprobó (o pausó) no puede cobrar. Sin API, o con Hotmart caído, no se
+ * frena la publicación.
+ */
+async function publishBlockers(course) {
+  if (!(course.price > 0) || !course.hotmartCheckoutUrl || !course.hotmartProductId) return [];
+  const row = await Connection.findByPk(course.teacherId, { attributes: ['apiCredentials'] });
+  if (!row?.apiCredentials) return [];
+  try {
+    const found = await connection.use(course.teacherId, (api, token) => api.product(token, course.hotmartProductId));
+    return found && found.status !== 'ACTIVE' ? ['hotmart_active'] : [];
+  } catch { return []; }
+}
+
 /** Differences between a course and its product in Hotmart: { issues, offerCode, offerPrice }. */
 async function inspect(api, token, course) {
   const found = await api.product(token, course.hotmartProductId);
@@ -106,4 +121,4 @@ async function verifyAll(teacherId, api, token) {
   }
 }
 
-module.exports = { parseOffer, inspect, verifyAll };
+module.exports = { parseOffer, inspect, verifyAll, publishBlockers };

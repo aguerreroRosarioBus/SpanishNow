@@ -122,6 +122,7 @@ export const EN = {
   'auth.changePasswordError': 'Could not change the password. Please try again.',
   'checkout.thanksTitle': 'Thank you',
   'checkout.thanksConfirming': 'We are confirming your purchase. It usually takes a few seconds.',
+  'checkout.askingHotmart': 'We are asking Hotmart about your purchase. It can take a couple of minutes.',
   'checkout.ready': 'All set! The course is yours.',
   'checkout.later': 'Once the confirmation arrives, the course will show up in “My courses”. It can take a few minutes.',
   'checkout.goCourse': 'Go to my course',

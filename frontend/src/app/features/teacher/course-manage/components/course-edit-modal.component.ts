@@ -14,6 +14,8 @@ import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { TeacherHotmartConnectionComponent } from './teacher-hotmart-connection.component';
 import { HotmartGuideImageComponent } from './hotmart-guide-image.component';
+import { HotmartCourseSetupComponent } from './hotmart-course-setup.component';
+import { HotmartProduct } from '../../../../core/services/hotmart.service';
 import { ChosenOffer, HotmartOfferPickerComponent } from './hotmart-offer-picker.component';
 import { currencyDigits } from '../../../../shared/utils/money-input';
 import { toastFrom } from '../../../../core/services/toast.service';
@@ -27,7 +29,7 @@ type Section = 'info' | 'sale' | 'publish';
 @Component({
   selector: 'app-course-edit-modal',
   standalone: true,
-  imports: [ModalFocusDirective, ReactiveFormsModule, VideoEmbedComponent, ImageSearchComponent, TranslatePipe, TeacherHotmartConnectionComponent, HotmartGuideImageComponent, HotmartOfferPickerComponent, ExpectationsEditorComponent],
+  imports: [ModalFocusDirective, ReactiveFormsModule, VideoEmbedComponent, ImageSearchComponent, TranslatePipe, TeacherHotmartConnectionComponent, HotmartGuideImageComponent, HotmartOfferPickerComponent, HotmartCourseSetupComponent, ExpectationsEditorComponent],
   templateUrl: './course-edit-modal.component.html'
 })
 export class CourseEditModalComponent implements OnDestroy {
@@ -51,8 +53,65 @@ export class CourseEditModalComponent implements OnDestroy {
     if (section === 'sale') this.saleVisited.set(true);
   }
 
-  /** Precio 0: no hay nada que cobrar. */
-  isFree(): boolean { return !(Number(this.form.getRawValue().price) > 0); }
+  /** «Gratis» o «De pago». */
+  readonly paid = signal(false);
+  /** null hasta saber si la cuenta de Hotmart está conectada con la API. */
+  readonly apiConnected = signal<boolean | null>(null);
+  readonly manualOpen = signal(false);
+  /** Hotmart no informó el enlace de la oferta elegida: hay que pegarlo. */
+  readonly needsLink = signal(false);
+  readonly product = signal<HotmartProduct | null>(null);
+  private paidBefore: { price: number; offer: string } | null = null;
+
+  isFree(): boolean { return !this.paid(); }
+
+  setPaid(paid: boolean): void {
+    if (paid === this.paid()) return;
+    this.paid.set(paid);
+    if (!paid) {
+      this.paidBefore = { price: Number(this.form.getRawValue().price) || 0, offer: this.offerCode() };
+      this.lockPrice('');
+      this.form.controls.price.setValue(0);
+    } else if (this.paidBefore) {
+      this.form.controls.price.setValue(this.paidBefore.price);
+      this.lockPrice(this.paidBefore.offer);
+    }
+  }
+
+  /** ID y enlace escritos a mano: sin la API, si la docente lo pide, o en un curso que ya se cargó así. */
+  manual(): boolean {
+    const course = this.store.course();
+    return this.apiConnected() === false || this.manualOpen() || Boolean(course?.hotmartCheckoutUrl && !course.hotmartOfferCode);
+  }
+
+  priceLabel(): string {
+    const { price, currency } = this.form.getRawValue();
+    const code = currency || 'usd';
+    return this.i18n.formatMoney(Math.round((Number(price) || 0) * 10 ** currencyDigits(code)), code.toUpperCase());
+  }
+
+  pickProduct(product: HotmartProduct | null): void {
+    this.product.set(product);
+    const control = this.form.controls.hotmartProductId;
+    if (!product || control.value === product.id) return;
+    control.setValue(product.id);
+    // El enlace que había era del producto anterior.
+    this.form.controls.hotmartCheckoutUrl.setValue('');
+    this.needsLink.set(false);
+  }
+
+  /** Paso 3: lo que está listo y lo que falta para vender. */
+  checklist(): { key: string; done: boolean }[] {
+    const value = this.form.getRawValue();
+    const link = Boolean(value.hotmartCheckoutUrl?.trim()) && this.form.controls.hotmartCheckoutUrl.valid;
+    const product = this.product();
+    return [
+      { key: 'product', done: Boolean(value.hotmartProductId?.trim()) && (Number(value.price) || 0) > 0 },
+      { key: 'link', done: link },
+      ...(product ? [{ key: 'approved', done: product.active !== false }] : []),
+      ...(value.hotmartOwnAccount ? [{ key: 'notices', done: Boolean(this.hotmartConnection()?.verified()) }] : [])
+    ];
+  }
 
   /** Lo que impide publicar (lo mismo que comprueba el servidor), con la parte donde se arregla. */
   blockers(): { key: string; section: Section }[] {
@@ -61,10 +120,14 @@ export class CourseEditModalComponent implements OnDestroy {
     if (this.form.controls.title.invalid) list.push({ key: 'title', section: 'info' });
     if (this.isFree()) return list;
     const url = value.hotmartCheckoutUrl?.trim();
-    if (!url && this.store.course()?.platformPayments) return list;
+    const noPrice = !(Number(value.price) > 0);
+    if (!url && this.store.course()?.platformPayments) return noPrice ? [...list, { key: 'price', section: 'sale' }] : list;
     if (!value.hotmartProductId?.trim()) list.push({ key: 'hotmart_product', section: 'sale' });
     if (!url) list.push({ key: 'hotmart_link', section: 'sale' });
     if (value.hotmartOwnAccount && !this.hotmartConnection()?.verified()) list.push({ key: 'hotmart_connection', section: 'sale' });
+    if (noPrice && !list.some(item => item.key === 'hotmart_product')) list.push({ key: 'price', section: 'sale' });
+    const product = this.product();
+    if (product?.active === false && product.id === value.hotmartProductId) list.push({ key: 'hotmart_active', section: 'sale' });
     return list;
   }
 
@@ -179,6 +242,8 @@ export class CourseEditModalComponent implements OnDestroy {
       this.selectedNext.set(course.nextCourseId ?? null);
       this.addCurrency(course.currency);
       this.lockPrice(course.hotmartOfferCode || '');
+      // Un curso sin publicar que ya tiene producto se sigue armando como de pago, aunque todavía no tenga precio.
+      this.paid.set((course.price ?? 0) > 0 || (!course.isPublished && Boolean(course.hotmartProductId)));
     }
     this.form.controls.nextCourseId.valueChanges.subscribe(id => {
       this.selectedNext.set(id != null ? Number(id) : null);
@@ -206,8 +271,9 @@ export class CourseEditModalComponent implements OnDestroy {
   }
 
   chooseOffer(choice: ChosenOffer | null): void {
-    if (!choice) { this.lockPrice(''); return; }
+    if (!choice) { this.lockPrice(''); this.needsLink.set(false); return; }
     this.lockPrice(choice.offerCode);
+    this.needsLink.set(!choice.url && !this.form.controls.hotmartCheckoutUrl.value?.trim());
     this.form.controls.hotmartProductId.setValue(choice.productId);
     if (choice.url) this.form.controls.hotmartCheckoutUrl.setValue(`${choice.url}?off=${encodeURIComponent(choice.offerCode)}`);
     if (choice.price) {
@@ -248,6 +314,13 @@ export class CourseEditModalComponent implements OnDestroy {
   save(): void {
     if (this.isSaving) return;
     this.restoreHiddenPayment();
+    // Sin precio se guardaría como gratis: no se publica así.
+    const { isPublished, price } = this.form.getRawValue();
+    if (this.paid() && isPublished && !(Number(price) > 0)) {
+      this.toast.warning(this.i18n.t('teacherManage.courseEdit.paidWithoutPrice'));
+      this.show('sale');
+      return;
+    }
     if (this.form.invalid || this.needsVerifiedHotmart()) {
       this.form.markAllAsTouched();
       this.show(this.form.controls.title.invalid ? 'info' : this.form.controls.slug.invalid ? 'publish' : 'sale');
@@ -280,7 +353,7 @@ export class CourseEditModalComponent implements OnDestroy {
       level: v.level || 'A1',
       description: v.description ?? undefined,
       // El precio se escribe en moneda y se manda en centavos
-      price: Math.round((Number(v.price) || 0) * 10 ** currencyDigits(v.currency || 'usd')),
+      price: this.paid() ? Math.round((Number(v.price) || 0) * 10 ** currencyDigits(v.currency || 'usd')) : 0,
       currency: v.currency || 'usd',
       isPublished: !!v.isPublished,
       salesDescription: v.salesDescription ?? '',

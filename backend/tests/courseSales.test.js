@@ -456,6 +456,24 @@ describe('con la API de Hotmart conectada', () => {
     expect((await as(teacher).put(`/api/courses/${course.id}`, { title: 'Nuevo nombre', hotmartProductId: product, hotmartOfferCode: 'of1', price: 1 })).body.price).toBe(3000000);
   });
 
+  test('no publica hasta que Hotmart apruebe el producto, y la lista dice en qué está', async () => {
+    const teacher = await connected('aprob-profe');
+    const course = await newCourse(teacher);
+    const product = productId();
+    const state = account(product, { value: 49 });
+    state.products[0].status = 'IN_REVIEW';
+    expect((await as(teacher).get('/api/teacher/hotmart/api/products')).body).toEqual([expect.objectContaining({ id: product, active: false, status: 'IN_REVIEW' })]);
+    const body = { hotmartProductId: product, hotmartOfferCode: 'of1', isPublished: true };
+    const refused = await as(teacher).put(`/api/courses/${course.id}`, body);
+    expect([refused.status, refused.body.params.missing]).toEqual([409, ['hotmart_active']]);
+    expect((await as(teacher).put(`/api/courses/${course.id}`, { ...body, isPublished: false })).status).toBe(200);
+    state.products[0].status = 'ACTIVE';
+    expect((await as(teacher).put(`/api/courses/${course.id}`, { isPublished: true })).status).toBe(200);
+    // Si Hotmart lo pausa después, el curso publicado se puede seguir editando.
+    state.products[0].status = 'PAUSED';
+    expect((await as(teacher).put(`/api/courses/${course.id}`, { title: 'Otro nombre', isPublished: true })).status).toBe(200);
+  });
+
   test('la revisión periódica avisa una vez cuando el precio de Hotmart deja de coincidir, sin despublicar', async () => {
     const teacher = await connected('rev-profe');
     const product = productId();

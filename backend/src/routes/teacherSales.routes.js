@@ -125,7 +125,7 @@ const fromHotmart = work => async (req, res) => {
   }
 };
 router.get('/hotmart/api', fromHotmart(req => require('../services/hotmartApiConnection').read(req.user.id)));
-router.get('/hotmart/api/products', fromHotmart(req => require('../services/hotmartOfferCheck').products(req.user.id)));
+router.get('/hotmart/api/products', fromHotmart(req => require('../services/hotmartOfferCheck').courseProducts(req.user.id)));
 router.get('/hotmart/api/products/:productId/offers', fromHotmart(req => {
   if (!/^[A-Za-z0-9-]{1,40}$/.test(req.params.productId)) return Promise.reject(Object.assign(new Error('not_found'), { statusCode: 404, code: 'not_found' }));
   return require('../services/hotmartOfferCheck').offers(req.user.id, req.params.productId);

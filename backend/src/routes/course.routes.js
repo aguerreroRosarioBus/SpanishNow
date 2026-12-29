@@ -297,6 +297,10 @@ router.put('/:id', authMiddleware, isTeacher, upload.single('image'), async (req
     const next = { ...current, ...sales.values, ...hotmartFields.values, ...offer.values };
     if (next.isPublished && next.price > 0) {
       const missing = await missingForSale(next);
+      // Solo al publicar o cambiar de producto: un curso ya a la venta se puede seguir editando.
+      if (!(current.isPublished && current.price > 0 && current.hotmartProductId === next.hotmartProductId)) {
+        missing.push(...await courseHotmart.publishBlockers(next));
+      }
       if (missing.length && !(current.isPublished && current.price > 0 && (await missingForSale(current)).length)) {
         return res.status(409).json({
           error: 'Connect the payment of this course before publishing it', code: 'course_sales_not_ready', params: { missing }

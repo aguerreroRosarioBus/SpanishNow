@@ -35,7 +35,10 @@ export const teacherGuard: CanActivateFn = () => {
   return false;
 };
 
-export const studentGuard: CanActivateFn = () => {
+/** Enlace directo a un curso (el que se le pasa a Hotmart para revisarlo): tras entrar se vuelve a él. */
+const COURSE_LINK = /^\/student\/course\/\d+\/play$/;
+
+export const studentGuard: CanActivateFn = (_route, state) => {
   const authService = inject(AuthService);
   const router = inject(Router);
 
@@ -43,6 +46,9 @@ export const studentGuard: CanActivateFn = () => {
     return true;
   }
 
+  if (!authService.isAuthenticated() && COURSE_LINK.test(state?.url ?? '')) {
+    return router.createUrlTree(['/auth/login'], { queryParams: { returnUrl: state.url } });
+  }
   router.navigate(['/']);
   return false;
 };

@@ -4,7 +4,7 @@
       <h1 class="auth-card__title">{{ 'checkout.thanksTitle' | t }}</h1>
       @switch (state()) {
         @case ('anonymous') { <p class="auth-card__subtitle">{{ 'checkout.thanksBody' | t }}</p> }
-        @case ('waiting') { <p class="auth-card__subtitle" role="status">{{ 'checkout.thanksConfirming' | t }}</p> }
+        @case ('waiting') { <p class="auth-card__subtitle" role="status">{{ (asking() ? 'checkout.askingHotmart' : 'checkout.thanksConfirming') | t }}</p> }
         @case ('ready') { <p class="auth-card__subtitle" role="status">{{ 'checkout.ready' | t }}</p> }
         @case ('later') { <p class="auth-card__subtitle" role="status">{{ 'checkout.later' | t }}</p> }
       }

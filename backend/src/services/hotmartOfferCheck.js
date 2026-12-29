@@ -20,6 +20,9 @@ async function knownUrl(teacherId, productId) {
   const paths = [...new Set([...versions, ...courses].map(row => pathOf(row.hotmartCheckoutUrl)).filter(path => path && path !== '/'))];
   return paths.length === 1 ? `https://pay.hotmart.com${paths[0]}` : null; // ante la duda, la docente pega el enlace
 }
+/** Para cursos: también los que Hotmart todavía revisa, con su estado, para que se vea por qué no se pueden vender. */
+const courseProducts = teacherId => connection.use(teacherId, async (api, token) => (await api.products(token))
+  .filter(p => !p.is_subscription && p.status !== 'DELETED').map(p => ({ ...presentProduct(p), status: String(p.status || '') })));
 const offers = (teacherId, productId) => connection.use(teacherId, async (api, token) => {
   const product = await api.product(token, productId);
   if (!product) throw fail(404, 'not_found');
@@ -76,4 +79,4 @@ async function verifyAll(teacherId, api, token) {
   }
 }
 
-module.exports = { products, offers, inspect, assertMatches, record, verifyAll, money };
+module.exports = { products, offers, inspect, assertMatches, record, verifyAll, money, courseProducts };

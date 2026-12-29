@@ -113,7 +113,6 @@ describe('Conexión propia de Hotmart en el editor de cursos', () => {
     expect(guide.textContent).toContain('Activa los avisos de compra');
     expect(guide.textContent).toContain('Compra aprobada');
     expect(guide.textContent).not.toContain('Run test on settings');
-    expect(el.querySelector('a[href="https://app.hotmart.com/products/producer"]')).toBeTruthy();
     expect(el.querySelector('img[src="help/hotmart/checkout.webp"]')).toBeTruthy();
     expect(f.componentInstance.needsVerifiedHotmart()).toBe(false);
     f.componentInstance.save();

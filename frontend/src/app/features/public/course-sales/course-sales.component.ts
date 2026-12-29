@@ -244,7 +244,7 @@ export class CourseSalesComponent implements OnInit {
     this.buyFailure.set(null);
     this.catalog.checkout(course.id, this.quote()?.coupon.code, email, this.affiliateCode(), evidence).subscribe({
       next: ({ url }) => {
-        if (this.isHotmart()) rememberPendingPurchase(course.id);
+        if (this.isHotmart()) rememberPendingPurchase(course.id, URL.canParse(url) ? new URL(url).searchParams.get('sck') : null);
         this.redirect(url);
       },
       error: error => {

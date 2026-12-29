@@ -49,6 +49,7 @@ describe('Editor del curso en tres partes', () => {
       { provide: CouponService, useValue: { list: () => of([]) } },
       { provide: LegalService, useValue: legal },
       { provide: HotmartService, useValue: {
+        reviewer: () => of({ email: 'hotmart-ab@prueba.spanishnow.invalid', password: 'Sn-clave' }),
         connection: () => of({ webhookUrl: 'https://example.test/w', pending: false, verifiedAt: options.verified ? '2026-11-25T12:00:00Z' : null }),
         apiStatus: () => of({ connected: false })
       } },
@@ -84,9 +85,7 @@ describe('Editor del curso en tres partes', () => {
     expect(part('sale').querySelector('[data-testid="free-course"]')!.textContent).toContain('Este curso es gratis');
     expect(el.querySelector('app-teacher-hotmart-connection')).toBeNull();
     expect(el.querySelector('#hotmartProduct')).toBeNull();
-    const price = el.querySelector<HTMLInputElement>('#coursePrice')!;
-    price.value = '25';
-    price.dispatchEvent(new Event('input'));
+    el.querySelector<HTMLInputElement>('#coursePaid')!.click();
     fixture.detectChanges();
     expect(part('sale').querySelector('[data-testid="free-course"]')).toBeNull();
     expect(el.querySelector('app-teacher-hotmart-connection')).toBeTruthy();
@@ -97,7 +96,8 @@ describe('Editor del curso en tres partes', () => {
 
   it('un enlace a medio escribir en un curso que pasa a ser gratis no impide guardar', () => {
     const { fixture, updateCourse } = setup({ price: 2500 });
-    fixture.componentInstance.form.patchValue({ hotmartCheckoutUrl: 'https://otro.example/x', price: 0 });
+    fixture.componentInstance.form.patchValue({ hotmartCheckoutUrl: 'https://otro.example/x' });
+    fixture.componentInstance.setPaid(false);
     fixture.componentInstance.save();
     expect(updateCourse).toHaveBeenCalledWith(7, expect.objectContaining({ price: 0, hotmartCheckoutUrl: '' }));
   });
