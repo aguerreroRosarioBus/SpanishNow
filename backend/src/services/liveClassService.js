@@ -11,7 +11,7 @@ async function access(user, live, ownerOnly = false) {
   if (!live) fail('Clase no encontrada.', 404);
   const owner = live.teacherId === user.id && user.role === 'teacher';
   if (owner) return true;
-  if (ownerOnly || user.role !== 'student' || live.status === 'draft') fail('No tienes acceso a esta clase.', 403);
+  if (ownerOnly || user.role !== 'student' || live.status === 'draft' || user.reviewerForTeacherId) fail('No tienes acceso a esta clase.', 403);
   if (live.courseId) {
     if (!await Enrollment.findOne({ where: { courseId: live.courseId, studentId: user.id } })) fail('Necesitas estar inscrito en el curso para entrar.', 403, 'live_enrollment_required');
   } else if (!await LiveClassMember.findOne({ where: { liveClassId: live.id, userId: user.id } })) fail('Ingresa con el enlace o código de invitación.', 403, 'live_invite_required');

@@ -25,7 +25,7 @@ const Enrollment = sequelize.define('Enrollment', {
   },
   // How the student got access.
   source: {
-    type: DataTypes.ENUM('free', 'purchase', 'manual', 'hotmart_import'),
+    type: DataTypes.ENUM('free', 'purchase', 'manual', 'hotmart_import', 'reviewer'),
     allowNull: false,
     defaultValue: 'free'
   },

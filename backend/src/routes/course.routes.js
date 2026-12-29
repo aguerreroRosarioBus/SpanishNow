@@ -1,4 +1,5 @@
 const express = require('express');
+const { Op } = require('sequelize');
 const router = express.Router();
 const { authMiddleware, optionalAuth, isTeacher } = require('../middlewares/auth.middleware');
 const { UniqueConstraintError } = require('sequelize');
@@ -93,6 +94,9 @@ async function parseSeriesFields(body, course) {
   return { values: { nextCourseId: nextId, nextCourseCouponId: couponId } };
 }
 
+// El usuario de prueba de Hotmart no cuenta como alumno.
+const students = { source: { [Op.ne]: 'reviewer' } };
+
 // Courses: students and anonymous callers see the published ones; a teacher sees their own (published or not).
 router.get('/', optionalAuth, async (req, res) => {
   try {
@@ -104,7 +108,7 @@ router.get('/', optionalAuth, async (req, res) => {
     });
     // Mis cursos: cuántos alumnos tiene cada uno. Solo lo ve la docente dueña.
     if (req.user?.role === 'teacher' && courses.length) {
-      const counts = await Enrollment.count({ where: { courseId: courses.map(course => course.id) }, group: ['courseId'] });
+      const counts = await Enrollment.count({ where: { courseId: courses.map(course => course.id), ...students }, group: ['courseId'] });
       const byCourse = new Map(counts.map(row => [row.courseId, Number(row.count)]));
       return res.json(courses.map(course => ({ ...course.toJSON(), studentCount: byCourse.get(course.id) || 0 })));
     }
@@ -166,7 +170,7 @@ router.get('/:id', authMiddleware, async (req, res) => {
       // Estado que ve el profesor en la gestión del curso: Publicada si tiene alguna revisión publicada.
       story.lessonStatus = published.has(story.id) ? 'published' : 'draft';
     }));
-    data.enrollmentCount = await Enrollment.count({ where: { courseId: course.id } });
+    data.enrollmentCount = await Enrollment.count({ where: { courseId: course.id, ...students } });
     // What deleting a story or unit would take away, for the teacher's confirmation. And whether the platform can charge by
     // itself, so the editor knows if a priced course needs Hotmart to be published.
     if (req.user.role === 'teacher' && course.teacherId === req.user.id) {
@@ -342,11 +346,12 @@ router.delete('/:id', authMiddleware, isTeacher, async (req, res) => {
       return res.status(409).json({ error: 'This course has orders and cannot be deleted. Unpublish it instead.', code: 'course_has_orders', params: {} });
     }
     // Deleting takes the students' progress and certificates with it: an enrolled course is unpublished, never deleted.
-    if (await Enrollment.count({ where: { courseId: course.id } })) {
+    if (await Enrollment.count({ where: { courseId: course.id, ...students } })) {
       return res.status(409).json({ error: 'This course has students and cannot be deleted. Unpublish it instead.', code: 'course_has_students', params: {} });
     }
 
     await materialService.removeFilesWhere({ courseId: course.id });
+    await Enrollment.destroy({ where: { courseId: course.id } }); // solo queda la del usuario de prueba
     await course.destroy();
 
     res.json({ message: 'Course deleted successfully' });

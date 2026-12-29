@@ -58,7 +58,7 @@ router.get('/:id/students', async (req, res) => {
     const course = await ownCourse(req, res);
     if (!course) return;
     const enrollments = await Enrollment.findAll({
-      where: { courseId: course.id },
+      where: { courseId: course.id, source: { [Op.ne]: 'reviewer' } },
       include: [{ model: User, as: 'student', attributes: ['id', 'name', 'email'] }],
       order: [['createdAt', 'DESC'], ['id', 'DESC']]
     });

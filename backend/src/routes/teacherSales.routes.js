@@ -131,6 +131,8 @@ router.get('/hotmart/api/products/:productId/offers', fromHotmart(req => {
   return require('../services/hotmartOfferCheck').offers(req.user.id, req.params.productId);
 }));
 
+// Usuario y contraseña que la docente pega en Hotmart para que revisen el curso. Se crea solo la primera vez.
+router.get('/hotmart/reviewer', fromHotmart(req => require('../services/hotmartReviewer').credentials(req.user.id)));
 router.get('/hotmart/connection', async (req, res) => {
   res.set('Cache-Control', 'no-store');
   try {

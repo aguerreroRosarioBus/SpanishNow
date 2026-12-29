@@ -34,6 +34,8 @@ class ContentLockedError extends Error {
  * days rule without an enrolment fails closed). `availableOn` ('YYYY-MM-DD') comes when a fixed date is what closes it.
  */
 function unitAvailability(unit, enrollment, now = new Date(), zone = DEFAULT_ZONE) {
+  // El usuario de prueba de Hotmart revisa el curso entero, sin esperar a que se abran las unidades.
+  if (enrollment?.source === 'reviewer') return { locked: false, availableAt: null };
   const candidates = [];
   let date = null;
   let dateOpens = null;

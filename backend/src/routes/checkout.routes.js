@@ -78,6 +78,17 @@ router.post('/', optionalAuth, async (req, res) => {
   }
 });
 
+// La página de «Gracias» avisa que alguien sigue esperando: se le pregunta a Hotmart por esa compra. Siempre responde
+// igual, haya o no venta, para no contarle nada a quien pruebe referencias.
+router.post('/confirm', async (req, res) => {
+  const ref = req.body?.ref;
+  if (typeof ref === 'string' && /^crs[0-9a-f]{30}$/.test(ref)) {
+    try { await require('../services/hotmartSync').confirmPurchase(ref); }
+    catch (error) { if (error.statusCode !== 429) console.error('Could not confirm a purchase with Hotmart:', error.name); }
+  }
+  res.status(204).end();
+});
+
 // State of a purchase, for the success page. The session id (unguessable) is the only credential.
 router.get('/session/:sessionId', async (req, res) => {
   try {

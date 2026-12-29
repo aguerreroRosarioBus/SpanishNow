@@ -497,7 +497,10 @@ describe('con la API de Hotmart conectada', () => {
     const sale = (transaction, status, sck) => ({ product: { id: Number(product) }, buyer: { email: address('pago') },
       purchase: { transaction, status, approved_date: Date.now() - 1000, price: { value: 49, currency_code: 'USD' }, tracking: { source_sck: sck }, offer: { code: 'of1' } } });
     const bought = sale(mine, 'APPROVED', ref);
-    account(product, { sold: [bought, sale(foreign, 'APPROVED')], prices: { [mine]: { base: { value: 49, currency_code: 'USD' } } } });
+    // La ajena es anterior a la vinculación del curso: esa nunca se importa.
+    const old = sale(foreign, 'APPROVED');
+    old.purchase.approved_date = Date.now() - 86400000;
+    account(product, { sold: [bought, old], prices: { [mine]: { base: { value: 49, currency_code: 'USD' } } } });
 
     expect(await sync.run(teacher.id)).toMatchObject({ recovered: 1 });
     expect(await orderOf(mine)).toMatchObject({ status: 'paid', userId: student.id, amount: 4900, reviewReason: null });
@@ -515,6 +518,71 @@ describe('con la API de Hotmart conectada', () => {
     expect(await Enrollment.count({ where: { studentId: student.id, courseId: course.id } })).toBe(0);
     expect(await CourseCheckoutIntent.count({ where: { ref } })).toBe(1);
     expect(getOutbox().length).toBeGreaterThan(0);
+  });
+
+  const saleOf = (product, transaction, { email = address('directa'), at = Date.now() + 1000, sck } = {}) => ({
+    product: { id: Number(product) }, buyer: { email, name: 'Compradora' },
+    purchase: { transaction, status: 'APPROVED', approved_date: at, price: { value: 49, currency_code: 'USD' }, tracking: sck ? { source_sck: sck } : {}, offer: { code: 'of1' } }
+  });
+  const priced = transaction => ({ [transaction]: { base: { value: 49, currency_code: 'USD' } } });
+
+  test('una compra hecha directo en Hotmart y sin aviso da el acceso, solo si es posterior a vincular el curso', async () => {
+    const teacher = await connected('directa-profe');
+    const product = productId();
+    const course = await sellingCourse(teacher, { hotmartProductId: product }, { price: 4900 });
+    expect((await course.reload()).hotmartLinkedAt).not.toBeNull();
+    const [after, before] = [tx(), tx()];
+    const email = address('directa');
+    const earlier = address('anterior');
+    account(product, { sold: [saleOf(product, after, { email }), saleOf(product, before, { email: earlier, at: Date.now() - 3600000 })], prices: { ...priced(after), ...priced(before) } });
+
+    expect(await sync.run(teacher.id)).toMatchObject({ recovered: 1 });
+    expect(await enrolled(email, course)).not.toBeNull();
+    expect(mailsTo(email)).toHaveLength(1);
+    expect(await orderOf(before)).toBeNull();
+    expect(await User.count({ where: { email: earlier } })).toBe(0);
+    expect(await sync.run(teacher.id)).toMatchObject({ recovered: 0 });
+  });
+
+  test('quitar el producto del curso corta la recuperación y volver a vincularlo empieza de nuevo', async () => {
+    const teacher = await connected('relink-profe');
+    const product = productId();
+    const course = await sellingCourse(teacher, { hotmartProductId: product }, { price: 4900 });
+    const first = (await course.reload()).hotmartLinkedAt;
+    await course.update({ title: 'Otro título' });
+    expect((await course.reload()).hotmartLinkedAt).toEqual(first);
+    await course.update({ hotmartProductId: null });
+    expect((await course.reload()).hotmartLinkedAt).toBeNull();
+  });
+
+  test('quien espera en «Gracias» recibe el acceso al momento, sin revelar nada a quien prueba referencias', async () => {
+    const teacher = await connected('gracias-profe');
+    const product = productId();
+    const course = await sellingCourse(teacher, { hotmartProductId: product }, { price: 4900 });
+    const student = await createUser('student', 'gracias-alumna');
+    const ref = await press(course, student);
+    const [mine, other] = [tx(), tx()];
+    account(product, { sold: [saleOf(product, mine, { sck: ref }), saleOf(product, other)], prices: { ...priced(mine), ...priced(other) } });
+
+    expect((await as(null).post('/api/checkout/confirm', { ref: `crs${'1'.repeat(30)}` })).status).toBe(204);
+    expect((await as(null).post('/api/checkout/confirm', { ref: 'cualquier cosa' })).status).toBe(204);
+    expect(await orderOf(mine)).toBeNull();
+
+    expect((await as(null).post('/api/checkout/confirm', { ref })).status).toBe(204);
+    expect(await orderOf(mine)).toMatchObject({ status: 'paid', userId: student.id });
+    // Solo se busca esa compra: las demás quedan para la revisión de cada 10 minutos.
+    expect(await orderOf(other)).toBeNull();
+    await as(null).post('/api/checkout/confirm', { ref });
+    expect(await Order.count({ where: { providerPaymentId: mine } })).toBe(1);
+  });
+
+  test('con Hotmart caído la página de «Gracias» no falla', async () => {
+    const teacher = await connected('caido-profe');
+    const product = productId();
+    const course = await sellingCourse(teacher, { hotmartProductId: product }, { price: 4900 });
+    const ref = await press(course);
+    fake.reset({ unavailable: true });
+    expect((await as(null).post('/api/checkout/confirm', { ref })).status).toBe(204);
   });
 });
 
