@@ -222,6 +222,7 @@ export const EN = {
   'errors.not_found': 'This resource is not available.',
   'errors.feature_disabled': 'This feature is currently unavailable.',
   'errors.version_conflict': 'This information changed. Refresh it before trying again.',
+  'errors.zoom_capacity_unknown': "We could not check the teacher's Zoom account. Wait a few seconds and try again.",
   'errors.insufficient_credit': 'There are not enough available class credits.',
   'errors.package_not_active': 'This package is not active.',
   'errors.schedule_conflict': 'This time overlaps with another commitment. Choose another time.',

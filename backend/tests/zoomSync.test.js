@@ -478,24 +478,70 @@ test('W07/W08: jobs calendar.sync entregan automático/manual sin host y sobrevi
   } finally { delete process.env.FEATURE_GOOGLE_CALENDAR; }
 });
 
-test('caché vencida: preflight no usa datos viejos ni hace red; refresco durable recupera la capacidad', async () => {
+// W33: antes, la primera persona después de una hora recibía zoom_capacity_unknown al pagar, ofrecer o proponer.
+const expire = async (teacherId, extra = {}) => {
+  const row = await connection.rowFor(teacherId);
+  await row.update({ capabilities: { ...row.capabilities, checkedAt: new Date(Date.now() - 61 * 60000).toISOString(), ...extra } });
+  return row;
+};
+const capabilityJobs = row => M.OutboxJob.findAll({ where: { topic: 'zoom.capabilities', aggregateId: row.id } });
+const dropJobs = row => M.OutboxJob.destroy({ where: { topic: 'zoom.capabilities', aggregateId: row.id } });
+
+test('caché vencida: el preflight la actualiza en el momento y decide con el dato nuevo', async () => {
   const c = await chain(); await connected(c.teacher);
-  const row = await connection.rowFor(c.teacher.id);
-  await row.update({ capabilities: { ...row.capabilities, checkedAt: new Date(Date.now() - 3600000).toISOString(), maxParticipants: 9999 } });
+  const row = await expire(c.teacher.id, { maxParticipants: 9999 });
   const provider = jest.spyOn(adapter, 'capabilities').mockResolvedValue({ ...row.capabilities, maxParticipants: 2 });
-  await expect(zoom.assertCapacity(c.teacher.id, 50, 2, { preflight: true })).rejects.toMatchObject({ code: 'zoom_capacity_unknown' });
-  await expect(zoom.assertCapacity(c.teacher.id, 50, 2, { preflight: true })).rejects.toMatchObject({ code: 'zoom_capacity_unknown' });
-  expect(provider).not.toHaveBeenCalled();
-  const jobs = await M.OutboxJob.findAll({ where: { topic: 'zoom.capabilities', aggregateId: row.id } });
-  expect(jobs).toHaveLength(1);
+  await expect(zoom.assertCapacity(c.teacher.id, 50, 2, { preflight: true })).rejects.toMatchObject({ code: 'zoom_capacity_exceeded' });
+  await expect(zoom.assertCapacity(c.teacher.id, 50, 1, { preflight: true })).resolves.toBeUndefined();
+  expect(provider).toHaveBeenCalledTimes(1);
+  expect(await capabilityJobs(row)).toHaveLength(0);
+});
+
+test('caché vencida: solicitudes simultáneas comparten una sola consulta a Zoom', async () => {
+  const c = await chain(); await connected(c.teacher); const row = await expire(c.teacher.id);
+  const provider = jest.spyOn(adapter, 'capabilities').mockImplementation(async () => { await new Promise(r => setTimeout(r, 50)); return row.capabilities; });
+  await Promise.all([1, 2, 3].map(() => zoom.assertCapacity(c.teacher.id, 50, 1, { preflight: true })));
+  expect(provider).toHaveBeenCalledTimes(1);
+});
+
+test('caché vencida y Zoom caído: usa la última copia verificada, conserva sus límites y encola el refresco', async () => {
+  const c = await chain(); await connected(c.teacher); const row = await expire(c.teacher.id, { maxParticipants: 2 });
+  jest.spyOn(adapter, 'capabilities').mockRejectedValue(Object.assign(new Error('caído'), { code: 'zoom_provider_unavailable', statusCode: 503, retryable: true }));
   try {
-    await jobs[0].update({ runAt: new Date(0) });
-    await outbox.runOnce({ limit: 1 });
-    expect(provider).toHaveBeenCalledTimes(1);
-    expect((await jobs[0].reload()).status).toBe('done');
-    await expect(zoom.assertCapacity(c.teacher.id, 50, 2, { preflight: true })).rejects.toMatchObject({ code: 'zoom_capacity_exceeded' });
     await expect(zoom.assertCapacity(c.teacher.id, 50, 1, { preflight: true })).resolves.toBeUndefined();
-  } finally { await M.OutboxJob.destroy({ where: { id: jobs[0].id } }); }
+    await expect(zoom.assertCapacity(c.teacher.id, 50, 2, { preflight: true })).rejects.toMatchObject({ code: 'zoom_capacity_exceeded' });
+    expect(await capabilityJobs(row)).toHaveLength(1);
+    // Sin ninguna copia verificada no se supone una capacidad.
+    await (await connection.rowFor(c.teacher.id)).update({ capabilities: null });
+    await expect(zoom.assertCapacity(c.teacher.id, 50, 1, { preflight: true })).rejects.toMatchObject({ code: 'zoom_capacity_unknown' });
+  } finally { await dropJobs(row); }
+});
+
+test('caché vencida y Zoom colgado: la persona espera como máximo el límite', async () => {
+  const c = await chain(); await connected(c.teacher); const row = await expire(c.teacher.id);
+  let release; jest.spyOn(adapter, 'capabilities').mockImplementation(() => new Promise(resolve => { release = () => resolve(row.capabilities); }));
+  const started = Date.now();
+  try {
+    await expect(zoom.assertCapacity(c.teacher.id, 50, 1, { preflight: true })).resolves.toBeUndefined();
+    expect(Date.now() - started).toBeLessThan(7500);
+  } finally { release?.(); await new Promise(r => setTimeout(r, 100)); await dropJobs(row); }
+}, 15000);
+
+test('caché vencida: proponer, ofrecer y pagar funcionan al primer intento', async () => {
+  process.env.FEATURE_CHAT = '1'; process.env.PAYMENTS_FAKE = '1';
+  try {
+    const w = await require('./helpers/classPackages').packageWorld();
+    const c = await chain({ teacher: w.teacher, students: [w.buyer] }); await connected(w.teacher);
+    await expire(w.teacher.id);
+    const proposed = await as(w.teacher).post('/api/class-sessions').set('Idempotency-Key', uuid()).send(c.body);
+    expect(proposed.status).toBe(201); createdSessions.add(proposed.body.id);
+    await expire(w.teacher.id);
+    const offer = await as(w.teacher).post(`/api/conversations/${w.conversation.id}/offers`).set('Idempotency-Key', uuid()).send({ templateVersionId: w.version.id });
+    expect(offer.status).toBe(201);
+    await expire(w.teacher.id);
+    const checkout = await as(w.buyer).post(`/api/class-offers/${offer.body.id}/checkout`).set('Idempotency-Key', uuid()).send({});
+    expect(checkout.status).toBe(200);
+  } finally { delete process.env.FEATURE_CHAT; delete process.env.PAYMENTS_FAKE; }
 });
 
 test('sync actualiza caché heredada antes de crear y no resucita un grant desconectado durante el refresco', async () => {
@@ -510,9 +556,10 @@ test('sync actualiza caché heredada antes de crear y no resucita un grant desco
   expect((await connection.rowFor(c.teacher.id)).capabilities).toBeNull();
 });
 
-test.each([null, 0, -1, 2.5, '100'])('preflight rechaza caché con participantes inválidos (%s)', async maxParticipants => {
+test.each([null, 0, -1, 2.5, '100'])('preflight rechaza participantes inválidos si Zoom también los devuelve así (%s)', async maxParticipants => {
   const c = await chain(); await connected(c.teacher); const row = await connection.rowFor(c.teacher.id);
   await row.update({ capabilities: { ...row.capabilities, maxParticipants } });
+  jest.spyOn(adapter, 'capabilities').mockResolvedValue({ ...row.capabilities, maxParticipants });
   try { await expect(zoom.assertCapacity(c.teacher.id, 50, 1, { preflight: true })).rejects.toMatchObject({ code: 'zoom_capacity_unknown' }); }
   finally { await M.OutboxJob.destroy({ where: { topic: 'zoom.capabilities', aggregateId: row.id } }); }
 });
@@ -626,8 +673,9 @@ test('capacidad desconocida persistente no multiplica jobs al cambiar checkedAt 
   jest.spyOn(adapter, 'capabilities').mockResolvedValue({ ...row.capabilities, maxParticipants: null });
   try {
     for (let i = 0; i < 3; i += 1) {
-      clock.mockReturnValue(now + i);
+      clock.mockReturnValue(now + i * 2);
       await expect(zoom.assertCapacity(c.teacher.id, 50, 1, { preflight: true })).rejects.toMatchObject({ code: 'zoom_capacity_unknown' });
+      clock.mockReturnValue(now + i * 2 + 1); // el preflight ya guardó una copia en el instante anterior
       await expect(connection.refreshCapabilities(c.teacher.id)).rejects.toMatchObject({ code: 'zoom_capacity_unknown' });
     }
     expect(await M.OutboxJob.count({ where: { topic: 'zoom.capabilities', aggregateId: row.id } })).toBe(1);

@@ -223,6 +223,7 @@ export const ES = {
   'errors.not_found': 'Este recurso no está disponible.',
   'errors.feature_disabled': 'Esta función no está disponible por el momento.',
   'errors.version_conflict': 'Esta información cambió. Actualízala antes de intentar de nuevo.',
+  'errors.zoom_capacity_unknown': 'No pudimos comprobar la cuenta de Zoom del docente. Espera unos segundos e intenta de nuevo.',
   'errors.insufficient_credit': 'No hay suficientes créditos de clase disponibles.',
   'errors.package_not_active': 'Este paquete no está activo.',
   'errors.schedule_conflict': 'Este horario coincide con otro compromiso. Elige otro horario.',
