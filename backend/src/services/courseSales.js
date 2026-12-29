@@ -21,4 +21,4 @@ async function missingForSale(course, { transaction } = {}) {
   return missing;
 }
 
-module.exports = { missingForSale };
+module.exports = { missingForSale, platformPayments };

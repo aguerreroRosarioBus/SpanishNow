@@ -60,14 +60,14 @@
           <label for="teacher-hotmart-url" class="form-label">{{ 'teacherManage.courseEdit.hotmartNotifyUrl' | t }}</label>
           <div class="input-group input-group-sm">
             <input #personalUrl class="form-control" id="teacher-hotmart-url" [value]="url" readonly />
-            <button type="button" class="btn btn-secondary" (click)="copy(personalUrl, 'personal')"
+            <button type="button" class="btn btn-secondary" (click)="copy(personalUrl)"
                     [attr.aria-label]="'teacherManage.courseEdit.hotmartCopyUrl' | t">
               {{ 'teacherManage.courseEdit.copy' | t }}
             </button>
           </div>
           <span class="d-block mt-1" role="status">
-            @if (copied() === 'personal') { {{ 'teacherManage.courseEdit.copied' | t }} }
-            @if (manualCopy() === 'personal') { {{ 'teacherManage.courseEdit.copyError' | t }} }
+            @if (copied()) { {{ 'teacherManage.courseEdit.copied' | t }} }
+            @if (manualCopy()) { {{ 'teacherManage.courseEdit.copyError' | t }} }
           </span>
           @if (!hasHttps()) {
             <p class="alert alert-warning py-2 my-2">{{ 'teacherManage.courseEdit.hotmartHttps' | t }}</p>
@@ -113,32 +113,3 @@
   }
 </details>
 
-@if (legacy(); as setup) {
-  @if (setup.canManage && setup.webhookUrl) {
-    <details class="border rounded p-3 mb-3">
-      <summary class="fw-semibold">{{ 'teacherManage.courseEdit.hotmartSharedTitle' | t }}</summary>
-      <div class="mt-3 mb-2">
-        <label for="hotmartWebhook" class="form-label">{{ 'teacherManage.courseEdit.webhookUrl' | t }}</label>
-        <div class="input-group input-group-sm">
-          <input #sharedUrl class="form-control" id="hotmartWebhook" [value]="setup.webhookUrl" readonly />
-          <button type="button" class="btn btn-secondary" (click)="copy(sharedUrl, 'shared')"
-                  [attr.aria-label]="'teacherManage.courseEdit.hotmartCopySharedUrl' | t">
-            {{ 'teacherManage.courseEdit.copy' | t }}
-          </button>
-        </div>
-        <span class="small" role="status">
-          @if (copied() === 'shared') { {{ 'teacherManage.courseEdit.copied' | t }} }
-          @if (manualCopy() === 'shared') { {{ 'teacherManage.courseEdit.copyError' | t }} }
-        </span>
-        <p class="small mt-1 mb-0">
-          {{ (setup.configured ? 'teacherManage.courseEdit.tokenConfigured' : 'teacherManage.courseEdit.tokenMissing') | t }}
-        </p>
-      </div>
-      <ol class="small ps-3 mb-0">
-        <li>{{ 'teacherManage.courseEdit.step1' | t }}</li>
-        <li>{{ 'teacherManage.courseEdit.step2' | t }}</li>
-        <li>{{ 'teacherManage.courseEdit.step3Before' | t }} <code>/checkout/thanks</code> {{ 'teacherManage.courseEdit.step3After' | t }}</li>
-      </ol>
-    </details>
-  }
-}

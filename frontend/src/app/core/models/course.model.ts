@@ -25,6 +25,10 @@ export interface Course {
   salesDescription?: string | null;
   /** Solo en el detalle del curso (GET /courses/:id) */
   enrollmentCount?: number;
+  /** Solo en la lista de cursos de la docente. */
+  studentCount?: number;
+  /** Detalle para la docente: la plataforma cobra por sí sola (sin Hotmart). */
+  platformPayments?: boolean;
   /** Video de bienvenida (URL de embed normalizada por el servidor) o null. */
   introVideoUrl?: string | null;
   /** Curso siguiente de la serie y cupón para ofrecerlo (solo lo ve el docente). */

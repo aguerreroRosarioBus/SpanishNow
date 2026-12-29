@@ -7,7 +7,9 @@ export function formatAvailableDate(iso: string | null | undefined, locale = 'es
   const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(iso);
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat(locale, { day: 'numeric', month, year: 'numeric', ...(dateOnly ? { timeZone: 'UTC' } : {}) }).format(date);
+  // En corto, «30 dic 2026» y no «30 de dic de 2026» (así escribe las fechas cortas el español de Argentina en algunos navegadores).
+  const shown = month === 'short' && locale.startsWith('es') ? 'es' : locale;
+  return new Intl.DateTimeFormat(shown, { day: 'numeric', month, year: 'numeric', ...(dateOnly ? { timeZone: 'UTC' } : {}) }).format(date);
 }
 
 /**

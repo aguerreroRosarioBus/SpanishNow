@@ -132,10 +132,10 @@ describe('compositor de lecciones: idioma', () => {
       const e = text(fixture);
       expect(e).toContain('Lesson: María en la Fiesta'); expect(e).toContain('Later'); expect(e).toContain('Save draft');
       expect(e).toContain('Publish'); expect(e).toContain('Story passage'); expect(e).toContain('No blocks yet.');
-      expect(e).toContain('Draft · revision 1'); expect(e).not.toContain('Guardar');
+      expect(e).toContain('Draft'); expect(e).not.toContain('Guardar');
       expect(e).toContain('María llega a la fiesta y busca a su amiga.');
       expect(fixture.nativeElement.querySelector('.composer-dialog').getAttribute('aria-label')).toBe('Lesson composer: María en la Fiesta');
-      expect(fixture.nativeElement.querySelector('[aria-label="Move Keyframe up"]')).toBeTruthy();
+      expect(fixture.nativeElement.querySelector('[aria-label="Move Passage up"]')).toBeTruthy();
       expect((fixture.nativeElement.querySelector('textarea') as HTMLTextAreaElement).placeholder).toBe('Write a meaningful passage');
       expect(api.getDraft).toHaveBeenCalledTimes(1); expect(api.saveDraft).not.toHaveBeenCalled();
     });
@@ -152,10 +152,10 @@ describe('compositor de lecciones: idioma', () => {
       expect(panel.textContent).toContain('1 reading'); expect(panel.textContent).toContain('met');
       component.sideTab.set('preview'); fixture.detectChanges();
       expect(panel.textContent).toContain('This is how the active blocks appear'); expect(panel.textContent).toContain('Joined reading');
-      expect(panel.querySelector('[aria-label="Go to block: Keyframe"]')).toBeTruthy();
+      expect(panel.querySelector('[aria-label="Go to block: Passage"]')).toBeTruthy();
       switchTo('es');
       expect(panel.textContent).toContain('Así aparecen los bloques activos'); expect(panel.textContent).toContain('Lectura reunida');
-      expect(panel.querySelector('[aria-label="Ir al bloque: Keyframe"]')).toBeTruthy();
+      expect(panel.querySelector('[aria-label="Ir al bloque: Fragmento"]')).toBeTruthy();
     });
 
     it('tutorial: se traduce en vivo sin tocar el borrador', () => {
@@ -171,11 +171,11 @@ describe('compositor de lecciones: idioma', () => {
       component.updateBlock('k1', { text: '' });
       await component.publish();
       fixture.detectChanges();
-      expect(component.error()).toBe('Añade al menos un keyframe activo con texto.');
+      expect(component.error()).toBe('Añade al menos un fragmento activo con texto.');
       switchTo('en');
-      expect(component.error()).toBe('Add at least one active keyframe with text.');
+      expect(component.error()).toBe('Add at least one active passage with text.');
       // Junto al botón «Publicar», en la barra fija: arriba quedaba fuera de la vista (F08).
-      expect(fixture.nativeElement.querySelector('.composer-footer .feedback.error').textContent).toContain('Add at least one active keyframe');
+      expect(fixture.nativeElement.querySelector('.composer-footer .feedback.error').textContent).toContain('Add at least one active passage');
       expect(api.saveDraft).not.toHaveBeenCalled(); expect(api.publish).not.toHaveBeenCalled();
     });
 

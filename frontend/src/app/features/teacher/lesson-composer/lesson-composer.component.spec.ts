@@ -119,7 +119,7 @@ describe('LessonComposerComponent', () => {
         block('f1', 'full_story', 'after'),
       ]);
       await component.publish();
-      expect(component.error()).toContain('al menos un keyframe activo');
+      expect(component.error()).toContain('al menos un fragmento activo');
       expect(api.publish).not.toHaveBeenCalled();
     });
 
@@ -131,7 +131,7 @@ describe('LessonComposerComponent', () => {
         block('f1', 'full_story', 'after'),
       ]);
       await component.publish();
-      expect(component.error()).toContain('keyframe que le da contexto');
+      expect(component.error()).toContain('fragmento que le da contexto');
       expect(api.publish).not.toHaveBeenCalled();
     });
 
@@ -143,7 +143,7 @@ describe('LessonComposerComponent', () => {
         block('f1', 'full_story', 'after'),
       ]);
       await component.publish();
-      expect(component.error()).toContain('después de su keyframe');
+      expect(component.error()).toContain('después de su fragmento');
       expect(api.publish).not.toHaveBeenCalled();
     });
 
@@ -417,8 +417,8 @@ describe('LessonComposerComponent', () => {
     it('se muestra «Publicada» y avisa de la revisión que se creará, sin guardar nada al abrir', async () => {
       await create(blocks());
       const subhead = fixture.nativeElement.querySelector('.subhead').textContent.trim();
-      expect(subhead).toContain('Publicada · revisión 2');
-      expect(subhead).toContain('revisión 3');
+      expect(subhead).toContain('Publicada. Lo que guardes ahora queda en borrador hasta que vuelvas a publicar.');
+      expect(subhead).not.toContain('revisión');
       expect(subhead).not.toContain('Borrador');
       expect(api.saveDraft).not.toHaveBeenCalled();
       expect(component.dirty()).toBe(false);
@@ -442,7 +442,7 @@ describe('LessonComposerComponent', () => {
     it('un borrador real (con cambios sin publicar) sigue mostrándose como borrador', async () => {
       opened = {};
       await create(blocks());
-      expect(fixture.nativeElement.querySelector('.subhead').textContent).toContain('Borrador · revisión 1');
+      expect(fixture.nativeElement.querySelector('.subhead').textContent?.trim()).toBe('Borrador');
     });
   });
 });

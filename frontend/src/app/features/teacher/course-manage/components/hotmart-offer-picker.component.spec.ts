@@ -12,12 +12,12 @@ import { I18nService } from '../../../../core/i18n/i18n.service';
 import { Course } from '../../../../core/models/course.model';
 
 describe('Editar curso: precio tomado de la oferta de Hotmart', () => {
-  const course = { id: 7, title: 'Mi curso', price: 0, currency: 'usd', isPublished: false, units: [] } as unknown as Course;
+  const course = { id: 7, title: 'Mi curso', price: 1000, currency: 'usd', isPublished: false, units: [] } as unknown as Course;
 
   function setup(connected: boolean, saved: Partial<Course> = {}) {
     const updateCourse = vi.fn(() => of(course));
     TestBed.configureTestingModule({ providers: [
-      { provide: CourseManageStore, useValue: { course: signal<Course | null>({ ...course, ...saved }), courseId: signal(7), close: vi.fn() } },
+      { provide: CourseManageStore, useValue: { course: signal<Course | null>({ ...course, ...saved }), courseId: signal(7), units: signal([]), close: vi.fn() } },
       { provide: CourseService, useValue: { getCourses: () => of([]), updateCourse } },
       { provide: CouponService, useValue: { list: () => of([]) } },
       { provide: HotmartService, useValue: {

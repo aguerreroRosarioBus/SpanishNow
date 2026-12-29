@@ -13,10 +13,10 @@ import { Course } from '../../../../core/models/course.model';
 describe('CourseEditModalComponent cover changes', () => {
   const course = { id: 7, title: 'Mi curso', price: 2500, currency: 'usd', isPublished: true, imageUrl: 'https://cdn.example.com/old.png', units: [{ id: 1 }], enrollmentCount: 9 } as Course;
   let api: { getCourses: ReturnType<typeof vi.fn>; updateCourse: ReturnType<typeof vi.fn> };
-  let store: { course: ReturnType<typeof signal<Course | null>>; courseId: ReturnType<typeof signal<number>>; close: ReturnType<typeof vi.fn> };
+  let store: { course: ReturnType<typeof signal<Course | null>>; courseId: ReturnType<typeof signal<number>>; units: ReturnType<typeof signal<never[]>>; close: ReturnType<typeof vi.fn> };
   beforeEach(() => {
     api = { getCourses: vi.fn(() => of([])), updateCourse: vi.fn(() => of({ ...course, imageUrl: 'https://cdn.example.com/new.png' })) };
-    store = { course: signal<Course | null>({ ...course }), courseId: signal(7), close: vi.fn() };
+    store = { course: signal<Course | null>({ ...course }), courseId: signal(7), units: signal([]), close: vi.fn() };
     TestBed.configureTestingModule({ providers: [
       { provide: CourseManageStore, useValue: store }, { provide: CourseService, useValue: api },
       { provide: CouponService, useValue: { list: () => of([]) } },
@@ -63,7 +63,7 @@ describe('Conexión propia de Hotmart en el editor de cursos', () => {
   });
   const render = (setup: object) => {
     TestBed.configureTestingModule({ providers: [
-      { provide: CourseManageStore, useValue: { course: signal<Course | null>({ ...course }), courseId: signal(7), close: vi.fn() } },
+      { provide: CourseManageStore, useValue: { course: signal<Course | null>({ ...course }), courseId: signal(7), units: signal([]), close: vi.fn() } },
       { provide: CourseService, useValue: { getCourses: () => of([]), updateCourse } },
       { provide: CouponService, useValue: { list: () => of([]) } },
       { provide: HotmartService, useValue: { setup: () => of(setup), connection, saveKey, apiStatus: () => of({ connected: false }) } },
@@ -121,11 +121,13 @@ describe('Conexión propia de Hotmart en el editor de cursos', () => {
       hotmartOwnAccount: true, hotmartProductId: 'PRODUCT-123', hotmartCheckoutUrl: 'https://pay.hotmart.com/DEMO'
     }));
   });
-  it('quien administra Hotmart ve la URL, el estado del token y los pasos', () => {
+  it('la conexión compartida y la casilla «Usar mi cuenta» ya no están, tampoco para quien administra Hotmart', () => {
     const f = render({ canManage: true, configured: false, webhookUrl: 'https://example.test/api/payments/hotmart/webhook' });
     const el = f.nativeElement as HTMLElement;
-    expect((el.querySelector('#hotmartWebhook') as HTMLInputElement).value).toBe('https://example.test/api/payments/hotmart/webhook');
-    expect(el.textContent).toContain('Conexión compartida de SpanishNow');
+    expect(el.querySelector('#hotmartWebhook')).toBeNull();
+    expect(el.querySelector('#hotmartOwnAccount')).toBeNull();
+    expect(el.textContent).not.toContain('Conexión compartida');
+    expect(el.textContent).not.toContain('Usar mi cuenta');
     expect(el.querySelector('#teacher-hotmart-key')).toBeTruthy();
   });
 });

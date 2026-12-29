@@ -15,7 +15,7 @@ const commentService = require('../services/commentService');
 const drip = require('../services/unitAvailability');
 const hotmart = require('../services/hotmartService');
 const courseHotmart = require('../services/courseHotmart');
-const { missingForSale } = require('../services/courseSales');
+const { missingForSale, platformPayments } = require('../services/courseSales');
 const { COURSE_CURRENCIES } = require('../domain/currency');
 
 const MAX_PRICE = 99999999; // minor units; fits INTEGER and any Stripe amount
@@ -102,6 +102,12 @@ router.get('/', optionalAuth, async (req, res) => {
       include: [{ model: User, as: 'teacher', attributes: ['id', 'name'] }],
       order: [['createdAt', 'DESC']]
     });
+    // Mis cursos: cuántos alumnos tiene cada uno. Solo lo ve la docente dueña.
+    if (req.user?.role === 'teacher' && courses.length) {
+      const counts = await Enrollment.count({ where: { courseId: courses.map(course => course.id) }, group: ['courseId'] });
+      const byCourse = new Map(counts.map(row => [row.courseId, Number(row.count)]));
+      return res.json(courses.map(course => ({ ...course.toJSON(), studentCount: byCourse.get(course.id) || 0 })));
+    }
     res.json(courses);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -161,8 +167,12 @@ router.get('/:id', authMiddleware, async (req, res) => {
       story.lessonStatus = published.has(story.id) ? 'published' : 'draft';
     }));
     data.enrollmentCount = await Enrollment.count({ where: { courseId: course.id } });
-    // What deleting a story or unit would take away, for the teacher's confirmation.
-    if (req.user.role === 'teacher' && course.teacherId === req.user.id) await progressCounts.attach(data.units);
+    // What deleting a story or unit would take away, for the teacher's confirmation. And whether the platform can charge by
+    // itself, so the editor knows if a priced course needs Hotmart to be published.
+    if (req.user.role === 'teacher' && course.teacherId === req.user.id) {
+      await progressCounts.attach(data.units);
+      data.platformPayments = platformPayments();
+    }
 
     // PDFs by place (course, unit, story) without their storage link, and the quiz summary of each unit.
     // The teacher also sees quizzes in draft (isPublished: false); a student only the published ones.

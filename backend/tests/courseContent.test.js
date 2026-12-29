@@ -2,6 +2,7 @@
 const { as, createWorld, createStory, standardBlocks, publishPlan, openLesson } = require('./helpers/fixtures');
 const { parseRange } = require('../src/services/salesService');
 const { Course, Order, Enrollment } = require('../src/models');
+const CourseCheckoutIntent = require('../src/models/CourseCheckoutIntent');
 
 let world;
 beforeAll(async () => { world = await createWorld(); });
@@ -84,5 +85,32 @@ describe('borrar', () => {
     expect(unit.stories.find(s => s.id === content.story.id).studentsWithProgress).toBe(1);
     const theirs = await as(world.student).get(`/api/courses/${world.course.id}`);
     expect(JSON.stringify(theirs.body)).not.toContain('studentsWithProgress');
+  });
+});
+
+describe('Mis cursos y el editor de curso', () => {
+  test('la docente ve cuántos alumnos tiene cada curso; el alumno no', async () => {
+    const mine = await as(world.teacher).get('/api/courses');
+    expect(mine.body.find(c => c.id === world.course.id).studentCount).toBe(2);
+    await Course.update({ isPublished: true }, { where: { id: world.course.id } });
+    const theirs = await as(world.student).get('/api/courses');
+    expect(JSON.stringify(theirs.body)).not.toContain('studentCount');
+  });
+
+  test('el detalle dice a la docente si la plataforma cobra por sí sola, para saber si hace falta Hotmart', async () => {
+    const saved = process.env.PAYMENTS_FAKE;
+    try {
+      process.env.PAYMENTS_FAKE = '0';
+      expect((await as(world.teacher).get(`/api/courses/${world.course.id}`)).body.platformPayments).toBe(false);
+      process.env.PAYMENTS_FAKE = '1';
+      expect((await as(world.teacher).get(`/api/courses/${world.course.id}`)).body.platformPayments).toBe(true);
+    } finally { process.env.PAYMENTS_FAKE = saved; }
+    expect((await as(world.student).get(`/api/courses/${world.course.id}`)).body).not.toHaveProperty('platformPayments');
+  });
+
+  test('un curso sin pedidos ni alumnos se borra aunque alguien haya pulsado «Comprar»', async () => {
+    const course = await Course.create({ title: 'Con intención', level: 'A1', teacherId: world.teacher.id });
+    await CourseCheckoutIntent.create({ ref: `ref-${course.id}`, courseId: course.id, productId: '123', amount: 1000, currency: 'usd' });
+    expect((await as(world.teacher).delete(`/api/courses/${course.id}`)).status).toBe(200);
   });
 });

@@ -59,7 +59,7 @@ describe('panel docente, unidades, alumnos y sala en vivo: idioma', () => {
     const i18n = TestBed.inject(I18nService); i18n.setLocale('es');
     const f = TestBed.createComponent(UnitListComponent); f.detectChanges();
     expect(text(f)).toContain('Contenido del curso'); expect(text(f)).toContain('Unidad 1'); expect(text(f)).toContain('0 historias');
-    expect(text(f)).toContain('Día 3 y desde 1 de mar de 2027'); expect(text(f)).toContain('Quiz borrador'); expect(text(f)).toContain('Agregar historia');
+    expect(text(f)).toContain('Día 3 y desde el 1 mar 2027'); expect(text(f)).toContain('Quiz borrador'); expect(text(f)).toContain('Agregar historia');
     i18n.setLocale('en'); f.detectChanges();
     expect(text(f)).toContain('Course content'); expect(text(f)).toContain('Unit 1'); expect(text(f)).toContain('0 stories');
     expect(text(f)).toContain('Day 3 and from Mar 1, 2027'); expect(text(f)).toContain('Quiz draft'); expect(text(f)).toContain('Add story');

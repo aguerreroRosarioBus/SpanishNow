@@ -50,6 +50,16 @@ export class CourseManageComponent implements OnInit {
     toastFrom(() => this.store.errorMessage() ? this.i18n.t(this.store.errorMessage()) : '');
     // Cuando llegan las unidades se consulta el quiz de cada una para los indicadores de las tarjetas
     let loaded = false;
+    // «Editar» de Mis cursos llega con ?edit=1: se abre el mismo editor de esta pantalla, una sola vez.
+    let edit = this.route.snapshot.queryParamMap.get('edit') === '1';
+    effect(() => {
+      if (!edit || this.store.course()?.id !== this.store.courseId()) return;
+      edit = false;
+      untracked(() => {
+        this.store.open({ kind: 'course-edit' });
+        this.router.navigate([], { relativeTo: this.route, queryParams: { edit: null }, queryParamsHandling: 'merge', replaceUrl: true });
+      });
+    });
     effect(() => {
       const ids = this.store.units().map(u => u.id);
       if (!loaded && ids.length) {

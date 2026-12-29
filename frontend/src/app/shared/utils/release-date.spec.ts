@@ -32,3 +32,9 @@ describe('release-date', () => {
     expect(contentLockedFrom(null)).toBeNull();
   });
 });
+
+describe('fecha corta de apertura en la gestión', () => {
+  it('en español de Argentina no lleva «de»: «30 dic 2026»', () => {
+    expect(formatAvailableDate('2026-12-30', 'es-AR', 'short')).toBe('30 dic 2026');
+  });
+});

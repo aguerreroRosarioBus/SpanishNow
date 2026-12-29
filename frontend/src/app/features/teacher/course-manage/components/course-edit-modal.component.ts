@@ -17,20 +17,65 @@ import { HotmartGuideImageComponent } from './hotmart-guide-image.component';
 import { ChosenOffer, HotmartOfferPickerComponent } from './hotmart-offer-picker.component';
 import { currencyDigits } from '../../../../shared/utils/money-input';
 import { toastFrom } from '../../../../core/services/toast.service';
+import { Router } from '@angular/router';
+import { of } from 'rxjs';
+import { ExpectationsEditorComponent } from '../../../legal/expectations-editor/expectations-editor.component';
 
-/** Edición del curso: título, descripción y datos de venta (precio, moneda, slug, publicación, texto de venta). */
+type Section = 'info' | 'sale' | 'publish';
+
+/** El editor del curso, en tres partes: información, venta (precio, cobro y expectativas) y publicación. */
 @Component({
   selector: 'app-course-edit-modal',
   standalone: true,
-  imports: [ModalFocusDirective, ReactiveFormsModule, VideoEmbedComponent, ImageSearchComponent, TranslatePipe, TeacherHotmartConnectionComponent, HotmartGuideImageComponent, HotmartOfferPickerComponent],
+  imports: [ModalFocusDirective, ReactiveFormsModule, VideoEmbedComponent, ImageSearchComponent, TranslatePipe, TeacherHotmartConnectionComponent, HotmartGuideImageComponent, HotmartOfferPickerComponent, ExpectationsEditorComponent],
   templateUrl: './course-edit-modal.component.html'
 })
 export class CourseEditModalComponent implements OnDestroy {
-  private store = inject(CourseManageStore);
+  protected store = inject(CourseManageStore);
   private courseService = inject(CourseService);
   private couponService = inject(CouponService);
   private toast = inject(ToastService);
   private i18n = inject(I18nService);
+  private router = inject(Router);
+
+  readonly sections: readonly Section[] = ['info', 'sale', 'publish'];
+  readonly levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+  readonly section = signal<Section>('info');
+  /** Las expectativas se cargan la primera vez que se abre «Venta» y después se conserva lo escrito. */
+  readonly saleVisited = signal(false);
+  readonly expectationsOpen = signal(false);
+  private readonly expectations = viewChild(ExpectationsEditorComponent);
+
+  show(section: Section): void {
+    this.section.set(section);
+    if (section === 'sale') this.saleVisited.set(true);
+  }
+
+  /** Precio 0: no hay nada que cobrar. */
+  isFree(): boolean { return !(Number(this.form.getRawValue().price) > 0); }
+
+  /** Lo que impide publicar (lo mismo que comprueba el servidor), con la parte donde se arregla. */
+  blockers(): { key: string; section: Section }[] {
+    const value = this.form.getRawValue();
+    const list: { key: string; section: Section }[] = [];
+    if (this.form.controls.title.invalid) list.push({ key: 'title', section: 'info' });
+    if (this.isFree()) return list;
+    const url = value.hotmartCheckoutUrl?.trim();
+    if (!url && this.store.course()?.platformPayments) return list;
+    if (!value.hotmartProductId?.trim()) list.push({ key: 'hotmart_product', section: 'sale' });
+    if (!url) list.push({ key: 'hotmart_link', section: 'sale' });
+    if (value.hotmartOwnAccount && !this.hotmartConnection()?.verified()) list.push({ key: 'hotmart_connection', section: 'sale' });
+    return list;
+  }
+
+  /** No impide publicar, pero la página del curso queda floja sin esto. */
+  suggestions(): string[] {
+    const list: string[] = [];
+    if (!this.store.units().some(unit => unit.stories?.some(story => story.lessonStatus === 'published'))) list.push('lesson');
+    if (!this.form.controls.description.value?.trim()) list.push('description');
+    if (!this.coverPreview()) list.push('cover');
+    return list;
+  }
 
   /** `label` es una clave I18N. */
   currencies = [
@@ -42,6 +87,7 @@ export class CourseEditModalComponent implements OnDestroy {
 
   form = inject(FormBuilder).group({
     title: ['', [Validators.required, Validators.minLength(3)]],
+    level: ['A1'],
     description: [''],
     price: [0, [Validators.required, Validators.min(0)]],
     currency: ['usd'],
@@ -63,6 +109,7 @@ export class CourseEditModalComponent implements OnDestroy {
         return { hotmartUrl: true };
       }
     }]],
+    // Ya no se elige en pantalla: un curso que venía cobrando con la cuenta compartida la conserva.
     hotmartOwnAccount: [true]
   }, { validators: group => group.value.hotmartCheckoutUrl?.trim() && !group.value.hotmartProductId?.trim()
     ? { hotmartProductMissing: true } : null });
@@ -115,6 +162,7 @@ export class CourseEditModalComponent implements OnDestroy {
     if (course) {
       this.form.patchValue({
         title: course.title,
+        level: course.level || 'A1',
         description: course.description || '',
         price: (course.price ?? 0) / 10 ** currencyDigits(course.currency || 'usd'),
         currency: course.currency || 'usd',
@@ -189,27 +237,47 @@ export class CourseEditModalComponent implements OnDestroy {
     return this.store.course()?.introVideoUrl ?? null;
   }
 
-  hasSharedHotmart(): boolean {
-    const course = this.store.course();
-    return Boolean(course?.hotmartCheckoutUrl && !course.hotmartOwnAccount);
-  }
-
   needsVerifiedHotmart(): boolean {
-    return Boolean(this.form.value.hotmartOwnAccount && this.form.value.hotmartCheckoutUrl?.trim()
+    return Boolean(!this.isFree() && this.form.value.hotmartOwnAccount && this.form.value.hotmartCheckoutUrl?.trim()
       && !this.store.course()?.hotmartOwnAccount && !this.hotmartConnection()?.verified());
   }
 
   close(): void { this.store.close(); }
 
+  /** Guarda el curso y, si se escribieron, las expectativas de venta. */
   save(): void {
+    if (this.isSaving) return;
+    this.restoreHiddenPayment();
     if (this.form.invalid || this.needsVerifiedHotmart()) {
       this.form.markAllAsTouched();
+      this.show(this.form.controls.title.invalid ? 'info' : this.form.controls.slug.invalid ? 'publish' : 'sale');
       return;
     }
+    const expectations = this.expectations();
+    this.isSaving = true;
+    (expectations?.dirty ? expectations.persist() : of(true)).subscribe(saved => {
+      if (saved) { this.persist(); return; }
+      this.isSaving = false;
+      this.expectationsOpen.set(true);
+      this.show('sale');
+    });
+  }
+
+  /** En un curso gratis el cobro no se ve: algo a medio escribir ahí no puede impedir guardar. */
+  private restoreHiddenPayment(): void {
+    if (!this.isFree()) return;
+    const { hotmartProductId, hotmartCheckoutUrl } = this.form.controls;
+    if (hotmartProductId.valid && hotmartCheckoutUrl.valid && !this.form.hasError('hotmartProductMissing')) return;
+    hotmartProductId.setValue(this.store.course()?.hotmartProductId || '');
+    hotmartCheckoutUrl.setValue(this.store.course()?.hotmartCheckoutUrl || '');
+  }
+
+  private persist(): void {
     // getRawValue: con una oferta elegida el precio y la moneda están bloqueados pero se envían igual.
     const v = this.form.getRawValue();
     const payload = {
       title: v.title!,
+      level: v.level || 'A1',
       description: v.description ?? undefined,
       // El precio se escribe en moneda y se manda en centavos
       price: Math.round((Number(v.price) || 0) * 10 ** currencyDigits(v.currency || 'usd')),
@@ -245,9 +313,7 @@ export class CourseEditModalComponent implements OnDestroy {
     }
     this.courseService.updateCourse(this.store.courseId(), data).subscribe({
       next: updated => {
-        // El PUT no devuelve las unidades ni el conteo: se conservan los que ya tenía la pantalla
-        const previous = this.store.course();
-        this.store.course.set({ ...previous, ...updated, units: previous?.units, enrollmentCount: previous?.enrollmentCount });
+        this.keep(updated);
         this.close();
         this.toast.success(this.i18n.t('teacherManage.courseEdit.updated'));
       },
@@ -257,5 +323,57 @@ export class CourseEditModalComponent implements OnDestroy {
         this.saveError.set({ error });
       }
     });
+  }
+
+  readonly deleting = signal(false);
+  /** El servidor no dejó borrarlo porque tiene ventas o alumnos: se explica y se ofrece despublicarlo. */
+  private readonly deleteBlocked = signal<{ error: unknown } | null>(null);
+  readonly deleteBlockedMessage = computed(() => {
+    const blocked = this.deleteBlocked();
+    return blocked ? this.i18n.errorMessage(blocked.error) : '';
+  });
+
+  askDelete(): void {
+    this.store.confirm('teacherManage.courseEdit.deleteTitle', 'teacherManage.courseEdit.deleteMessage', 'teacherManage.courseEdit.delete',
+      () => this.deleteCourse(), 'danger', { title: this.store.course()?.title ?? '' });
+  }
+
+  private deleteCourse(): void {
+    this.deleting.set(true);
+    this.courseService.deleteCourse(this.store.courseId()).subscribe({
+      next: () => {
+        this.close();
+        this.toast.success(this.i18n.t('teacherManage.courseEdit.deleted'));
+        this.router.navigate(['/teacher/dashboard']);
+      },
+      error: error => {
+        this.deleting.set(false);
+        if (['course_has_orders', 'course_has_students'].includes(error?.error?.code)) this.deleteBlocked.set({ error });
+        else this.toast.error(this.i18n.errorMessage(error, 'teacherManage.courseEdit.deleteError'));
+      }
+    });
+  }
+
+  unpublish(): void {
+    this.deleting.set(true);
+    this.courseService.updateCourse(this.store.courseId(), { isPublished: false }).subscribe({
+      next: updated => {
+        this.keep(updated);
+        this.form.controls.isPublished.setValue(false);
+        this.deleteBlocked.set(null);
+        this.deleting.set(false);
+        this.toast.success(this.i18n.t('teacherManage.courseEdit.unpublished'));
+      },
+      error: error => {
+        this.deleting.set(false);
+        this.toast.error(this.i18n.errorMessage(error, 'teacherManage.courseEdit.updateError'));
+      }
+    });
+  }
+
+  /** El PUT no devuelve las unidades, el conteo ni lo que solo trae el detalle: se conserva lo que había en pantalla. */
+  private keep(updated: Course): void {
+    const previous = this.store.course();
+    this.store.course.set({ ...previous, ...updated, units: previous?.units, enrollmentCount: previous?.enrollmentCount });
   }
 }
