@@ -8,6 +8,7 @@ const payments=require('../services/classPayments');
 const review=require('../services/classPaymentReview');
 const provider=require('../services/classPackageProvider');
 require('../services/classPackageJobs');
+require('../services/classSessionEmails'); // registra email.session al arrancar: tras un reinicio, los correos en cola se envían igual
 require('../services/hotmartSync');
 const {ClassPackageOrder:Order,ClassPackagePurchase:Purchase,PaymentProviderEvent:Event,OutboxJob,AuditLog}=require('../models');
 const wrap=fn=>(req,res,next)=>Promise.resolve(fn(req,res)).catch(next);
