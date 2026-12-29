@@ -132,7 +132,7 @@ describe('selling on Hotmart', () => {
       const course = await hotmartCourse();
       const before = await Order.count({ where: { courseId: course.id } });
       const anonymous = await as(null).post('/api/checkout', { courseId: course.id });
-      expect(anonymous.body).toEqual({ url: CHECKOUT });
+      expect(anonymous.body.url).toMatch(new RegExp(`^${CHECKOUT}\\?sck=crs[0-9a-f]{30}$`));
 
       const student = await createUser('student', 'hotmart-buyer');
       const logged = await as(student).post('/api/checkout', { courseId: course.id });

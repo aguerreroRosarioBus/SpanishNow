@@ -190,6 +190,8 @@ describe('course responses used by the player and the sales page', () => {
     story = (await createStory(world)).story;
     course = await publish(world.course);
     await course.update({ introVideoUrl: YT });
+    // The public page only counts what belongs to published lessons.
+    await require('../src/models').LessonPlan.create({ storyId: story.id, revision: 1, status: 'published' });
     await story.update({ videoUrl: 'https://player.vimeo.com/video/76979871' });
     const add = async fields => { const r = await upload(world.teacher, course.id, { fields }); await track(r.body.id); return r.body; };
     await add({ title: 'Del curso' });

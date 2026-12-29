@@ -145,11 +145,12 @@ const commissionFor = (amount, refundedAmount, percent) => Math.max(0, Math.floo
  * Fulfilment of an order: fixes the commission with the affiliate's percentage of today. No commission ('none') for a 100 %
  * coupon, an amount too small to give a cent, or when the buyer is the affiliate (self-referral). Runs inside fulfillOrder's transaction.
  */
-async function recordCommission(order, buyerEmail, transaction) {
+async function recordCommission(order, buyerEmails, transaction) {
   if (!order.affiliateId) return;
   const affiliate = await Affiliate.findByPk(order.affiliateId, { transaction });
   if (!affiliate) return;
-  if (normalizeEmail(affiliate.email) === normalizeEmail(buyerEmail)) {
+  // Quien pagó y la cuenta que recibe el curso pueden tener correos distintos: ninguno puede ser el del afiliado.
+  if ([].concat(buyerEmails).some(email => normalizeEmail(affiliate.email) === normalizeEmail(email))) {
     await order.update({ commissionPercent: null, commissionAmount: 0, commissionStatus: 'none' }, { transaction });
     return;
   }

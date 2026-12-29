@@ -40,4 +40,9 @@ export class PublicCatalogService {
   getCheckoutSession(sessionId: string): Observable<CheckoutSession> {
     return this.http.get<CheckoutSession>(`${this.apiUrl}/checkout/session/${encodeURIComponent(sessionId)}`);
   }
+
+  /** «Sigo esperando mi compra»: el servidor le pregunta a Hotmart. No devuelve nada. */
+  confirmPurchase(ref: string): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/checkout/confirm`, { ref });
+  }
 }

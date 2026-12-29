@@ -1,5 +1,7 @@
+import {By} from '@angular/platform-browser';
+import {LessonComposerComponent} from '../lesson-composer/lesson-composer.component';
 import {TestBed, ComponentFixture} from '@angular/core/testing';
-import {ActivatedRoute, provideRouter} from '@angular/router';
+import {ActivatedRoute, Router, provideRouter} from '@angular/router';
 import {provideHttpClient} from '@angular/common/http';
 import {provideHttpClientTesting} from '@angular/common/http/testing';
 import {of, throwError} from 'rxjs';
@@ -46,7 +48,8 @@ describe('gestión de cursos docentes: idioma', () => {
       {provide: QuizService, useValue: api.quiz}, {provide: MaterialService, useValue: api.material},
       {provide: HotmartService, useValue: {
         setup: () => of({webhookUrl: 'https://example.test/hook', configured: false, canManage: true}),
-        connection: () => of({webhookUrl: null, pending: false, verifiedAt: null})
+        connection: () => of({webhookUrl: null, pending: false, verifiedAt: null}),
+        apiStatus: () => of({connected: false})
       }},
       {provide: CouponService, useValue: {list: () => of([])}}]});
     i18n = TestBed.inject(I18nService); i18n.setLocale('es');
@@ -144,7 +147,7 @@ describe('gestión de cursos docentes: idioma', () => {
     expect(text(f)).toContain('Editar curso'); expect(text(f)).toContain('Imagen de portada'); expect(text(f)).toContain('USD (dólar)');
     const title = f.nativeElement.querySelector('#courseTitle') as HTMLInputElement;
     title.value = 'Título nuevo'; title.dispatchEvent(new Event('input'));
-    const form = f.nativeElement.querySelector('form.d-flex') as HTMLFormElement; form.dispatchEvent(new Event('submit')); f.detectChanges();
+    const saveButton = [...f.nativeElement.querySelectorAll('button')].find((b: HTMLElement) => b.textContent?.trim() === 'Guardar cambios') as HTMLButtonElement; saveButton.click(); f.detectChanges();
     expect(api.course.updateCourse).toHaveBeenCalledTimes(1);
     const es = toastText();
     i18n.setLocale('en'); f.detectChanges();
@@ -154,5 +157,43 @@ describe('gestión de cursos docentes: idioma', () => {
     expect(text(f)).toContain('Sales text (in English)');
     expect((f.nativeElement.querySelector('#courseTitle') as HTMLInputElement).value).toBe('Título nuevo');
     expect(store.modal()?.kind).toBe('course-edit'); expect(api.course.updateCourse).toHaveBeenCalledTimes(1);
+  });
+
+  it('el editor es uno solo: la gestión no tiene un botón aparte de expectativas', () => {
+    expect(f.nativeElement.querySelector('a[href$="/expectations"]')).toBeNull();
+    expect(text(f)).not.toContain('Expectativas de venta');
+  });
+
+  it('tras publicar desde el compositor la lista y el aviso quedan al día sin recargar', () => {
+    const draft = {...course, units: [{...course.units![0], stories: [{id: 11, unitId: 1, title: 'Juan en el mercado', order: 0, lessonStatus: 'draft'}]}]} as unknown as Course;
+    store.course.set(draft); store.units.set(draft.units!); f.detectChanges();
+    expect(text(f)).toContain('0 publicadas');
+    store.open({kind: 'composer', story: draft.units![0].stories![0], unit: draft.units![0]}); f.detectChanges();
+    f.debugElement.query(By.directive(LessonComposerComponent)).componentInstance.storyTextPublished.emit('Texto nuevo');
+    store.close(); f.detectChanges();
+    expect(text(f)).toContain('1 publicada');
+    expect(store.units()[0].stories![0]).toMatchObject({lessonStatus: 'published', text: 'Texto nuevo'});
+    expect(api.course.getCourse).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('«Editar» de Mis cursos', () => {
+  it('llega a la gestión con ?edit=1 y abre ahí el editor, una sola vez', () => {
+    const navigate = vi.fn(() => Promise.resolve(true));
+    TestBed.configureTestingModule({providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+      {provide: ActivatedRoute, useValue: {snapshot: {paramMap: new Map([['id', '5']]), queryParamMap: new Map([['edit', '1']])}}},
+      {provide: CourseService, useValue: {getCourse: () => of(course), getCourses: () => of([])}}, {provide: UnitService, useValue: {}}, {provide: StoryService, useValue: {}},
+      {provide: QuizService, useValue: {getForTeacher: () => throwError(() => ({status: 404}))}}, {provide: MaterialService, useValue: {list: () => of([])}},
+      {provide: HotmartService, useValue: {connection: () => of({webhookUrl: null, pending: false, verifiedAt: null}), apiStatus: () => of({connected: false})}},
+      {provide: CouponService, useValue: {list: () => of([])}}]});
+    vi.spyOn(TestBed.inject(Router), 'navigate').mockImplementation(navigate);
+    TestBed.inject(I18nService).setLocale('es');
+    const f = TestBed.createComponent(CourseManageComponent); f.detectChanges();
+    const store = f.componentInstance.store;
+    expect(store.modal()?.kind).toBe('course-edit');
+    expect(navigate).toHaveBeenCalledWith([], expect.objectContaining({queryParams: {edit: null}, replaceUrl: true}));
+    store.close(); f.detectChanges();
+    store.course.set({...course}); f.detectChanges();
+    expect(store.modal()).toBeNull();
   });
 });

@@ -42,7 +42,7 @@ export class QuizViewComponent {
   unitTitle = computed(() => unitDisplayTitle(this.nav.currentUnit()?.title));
   pending = computed(() => unansweredCount(this.answers()));
   correct = computed(() => correctCount(this.result()?.results ?? []));
-  nextLabel = computed(() => this.nav.canGoNextUnit() ? this.i18n.t('player.nextUnitButton') : this.i18n.t('player.backCourses'));
+  nextLabel = computed(() => this.i18n.t(this.nav.canGoNextUnit() ? 'player.nextUnitButton' : this.nav.courseFinished() ? 'player.finishCourse' : 'player.backCourses'));
   /** Resultado más reciente si hay uno; si no, el mejor intento previo. */
   best = computed(() => this.result()?.bestScore ?? this.quiz()?.bestAttempt?.score ?? null);
 
@@ -117,6 +117,7 @@ export class QuizViewComponent {
 
   afterQuiz(): void {
     if (this.nav.canGoNextUnit()) this.nav.goToNextUnit();
+    else if (this.nav.courseFinished()) this.nav.celebrate(() => this.router.navigate(['/student/dashboard']));
     else this.router.navigate(['/student/dashboard']);
   }
 }

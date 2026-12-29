@@ -33,9 +33,6 @@
         <button type="button" class="btn btn-secondary" (click)="store.open({ kind: 'course-edit' })">
           <app-icon name="pencil" [size]="16" />{{ 'teacherManage.page.editCourse' | t }}
         </button>
-        <a class="btn btn-secondary" [routerLink]="['/teacher/course', course.id, 'expectations']">
-          <app-icon name="file-text" [size]="16" />{{ 'sales.editor.open' | t }}
-        </a>
         @if (tab() === 'content') {
           <button type="button" class="btn btn-secondary" (click)="store.open({ kind: 'materials', unit: null })">
             <app-icon name="file-text" [size]="16" />{{ 'teacherManage.page.materials' | t }}
@@ -124,6 +121,6 @@
     [unit]="$any(modal).unit"
     [courseUnits]="store.units()"
     (closed)="store.close()"
-    (storyTextPublished)="store.setStoryText($any(modal).story.id, $event)"
+    (storyTextPublished)="store.markLessonPublished($any(modal).story.id, $event)"
   ></app-lesson-composer>
 </ng-container>

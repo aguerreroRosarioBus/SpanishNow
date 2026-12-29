@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter, ActivatedRoute, convertToParamMap } from '@angular/router';
+import { provideRouter, Router, ActivatedRoute, convertToParamMap } from '@angular/router';
+import { liveReturnUrl } from '../../../core/guards/live-auth.guard';
 import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { CourseSalesComponent } from './course-sales.component';
@@ -41,6 +42,19 @@ function setup(provider: 'hotmart' | 'site', query: Record<string, string> = {},
 }
 
 describe('CourseSalesComponent', () => {
+  it('curso de pago sin forma de cobrar: «Todavía no está a la venta» y sin botón de compra', () => {
+    const { fixture, catalog, el } = setup('site');
+    fixture.componentInstance.course.set({ ...course('site'), onSale: false });
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="not-on-sale"]')!.textContent).toContain('Not on sale yet.');
+    expect(el.textContent).not.toContain('Buy now');
+    expect(el.querySelector('.sales-buy .btn-primary')).toBeNull();
+    expect(catalog.checkout).not.toHaveBeenCalled();
+    TestBed.inject(I18nService).setLocale('es');
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Todavía no está a la venta.');
+  });
+
   it('Hotmart: muestra "Secure checkout by Hotmart", sin cupón ni email', () => {
     const { el } = setup('hotmart');
     expect(el.textContent).toContain('Secure checkout by Hotmart');
@@ -165,5 +179,54 @@ describe('CourseSalesComponent · W01 conserva borradores y errores', () => {
     expect(c.couponInput()).toBe('BORRADOR');
     expect(catalog.quote).toHaveBeenCalledTimes(1);
     expect(catalog.checkout).not.toHaveBeenCalled();
+  });
+});
+
+describe('curso gratis y portada', () => {
+  const freeSetup = (user: { role: string } | null, query: Record<string, string> = {}) => {
+    const enrollments = { getMyCourses: vi.fn(() => of([])), enroll: vi.fn(() => of({ id: 1 })) };
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ slug: 'c' }), queryParamMap: convertToParamMap(query) } } },
+        { provide: PublicCatalogService, useValue: { getCourse: () => of({ ...course('site'), price: 0, salesDescription: 'Aprende con un cuento.' }) } },
+        { provide: AffiliateService, useValue: {} },
+        { provide: EnrollmentService, useValue: enrollments },
+        { provide: AuthService, useValue: { currentUser: () => user, isAuthenticated: () => !!user, isStudent: () => user?.role === 'student' } }
+      ]
+    });
+    TestBed.inject(I18nService).setLocale('es');
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(CourseSalesComponent);
+    fixture.detectChanges();
+    return { el: fixture.nativeElement as HTMLElement, enrollments, navigate };
+  };
+
+  it('con sesión de alumno, «Empezar gratis» inscribe y abre el curso', () => {
+    const { el, enrollments, navigate } = freeSetup({ role: 'student' });
+    const button = el.querySelector<HTMLButtonElement>('.sales-buy button')!;
+    expect(button.textContent).toContain('Empezar gratis');
+    button.click();
+    expect(enrollments.enroll).toHaveBeenCalledWith(7);
+    expect(navigate).toHaveBeenCalledWith(['/student/course', 7, 'play']);
+  });
+
+  it('un visitante se registra y vuelve para quedar inscrito en ese curso', () => {
+    const { el } = freeSetup(null);
+    expect(el.querySelector('.sales-buy a')!.getAttribute('href')).toBe('/auth/register?returnUrl=%2Fcourses%2Fc%3Fstart%3D1');
+    expect(liveReturnUrl('/courses/c?start=1')).toBe('/courses/c?start=1');
+    expect(liveReturnUrl('https://malo.example/courses/c?start=1')).toBeNull();
+  });
+
+  it('al volver con ?start=1 se inscribe solo', () => {
+    const { enrollments } = freeSetup({ role: 'student' }, { start: '1' });
+    expect(enrollments.enroll).toHaveBeenCalledWith(7);
+  });
+
+  it('sin imagen muestra el título en la portada y no llama «inglés» a un texto en español', () => {
+    const { el } = freeSetup(null);
+    expect(el.querySelector('.sales-cover')!.textContent).toContain('Course');
+    expect(el.textContent).not.toContain('inglés');
+    expect(el.querySelector('.sales-text')!.getAttribute('lang')).toBeNull();
   });
 });

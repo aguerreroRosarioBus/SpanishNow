@@ -6,7 +6,6 @@ import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { HotmartGuideImageComponent } from './hotmart-guide-image.component';
 import {
   HotmartService,
-  HotmartSetup,
   TeacherHotmartConnection
 } from '../../../../core/services/hotmart.service';
 
@@ -21,14 +20,13 @@ export class TeacherHotmartConnectionComponent {
   private readonly api = inject(HotmartService);
   private readonly destroyRef = inject(DestroyRef);
   readonly connection = signal<TeacherHotmartConnection | null>(null);
-  readonly legacy = signal<HotmartSetup | null>(null);
   readonly key = new FormControl('', { nonNullable: true });
   readonly changingKey = signal(false);
   readonly checking = signal(false);
   readonly saving = signal(false);
   readonly error = signal('');
-  readonly copied = signal<'personal' | 'shared' | null>(null);
-  readonly manualCopy = signal<'personal' | 'shared' | null>(null);
+  readonly copied = signal(false);
+  readonly manualCopy = signal(false);
   readonly verified = computed(() => Boolean(this.connection()?.verifiedAt));
   readonly state = computed(() => {
     if (this.verified() && this.connection()?.pending) return 'teacherManage.courseEdit.hotmartReplacementPending';
@@ -39,10 +37,6 @@ export class TeacherHotmartConnectionComponent {
 
   constructor() {
     this.refresh();
-    this.api.setup().pipe(takeUntilDestroyed()).subscribe({
-      next: value => this.legacy.set(value),
-      error: () => this.legacy.set(null)
-    });
   }
 
   refresh(): void {
@@ -82,16 +76,16 @@ export class TeacherHotmartConnectionComponent {
     });
   }
 
-  async copy(input: HTMLInputElement, target: 'personal' | 'shared'): Promise<void> {
-    this.copied.set(null);
-    this.manualCopy.set(null);
+  async copy(input: HTMLInputElement): Promise<void> {
+    this.copied.set(false);
+    this.manualCopy.set(false);
     try {
       await navigator.clipboard.writeText(input.value);
-      this.copied.set(target);
+      this.copied.set(true);
     } catch {
       input.focus();
       input.select();
-      this.manualCopy.set(target);
+      this.manualCopy.set(true);
     }
   }
 }

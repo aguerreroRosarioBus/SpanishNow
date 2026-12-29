@@ -55,9 +55,15 @@
 
   &:hover { border-color: var(--color-ink); }
   &.is-selected { border-color: var(--color-ink); background: var(--color-ink); color: #fff; .quiz-opt__letter { background: var(--color-highlight); color: var(--color-ink); } }
-  &.is-right { border-color: var(--color-success); color: var(--color-success-text); font-weight: 700; }
-  &.is-chosen-wrong { border-color: var(--color-danger); color: var(--color-danger); }
+  // Ya corregido: fondo claro siempre (también en la opción elegida) para que el texto se lea.
+  &.is-right { border-color: var(--color-success); background: var(--color-success-soft); color: var(--color-success-text); font-weight: 700; }
+  &.is-chosen-wrong { border-color: var(--color-danger); background: var(--color-danger-soft); color: var(--color-danger); }
+  &.is-right .quiz-opt__letter { background: var(--color-success); color: #fff; }
+  &.is-chosen-wrong .quiz-opt__letter { background: var(--color-danger); color: #fff; }
 }
+
+// La respuesta elegida se dice con palabras, no solo con color.
+.quiz-opt__yours { flex: none; font-size: .8125rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
 
 fieldset:disabled .quiz-opt { cursor: default; }
 

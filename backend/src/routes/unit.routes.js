@@ -42,6 +42,8 @@ router.post('/', authMiddleware, isTeacher, async (req, res) => {
     const release = parseReleaseFields(req.body);
     if (release.error) return res.status(400).json({ error: release.error });
 
+    if (typeof title !== 'string' || !title.trim()) return res.status(400).json({ error: 'title is required', code: 'title_required', params: {} });
+
     const course = await Course.findByPk(courseId);
     if (!course) {
       return res.status(404).json({ error: 'Course not found' });
@@ -81,7 +83,10 @@ router.put('/:id', authMiddleware, isTeacher, async (req, res) => {
     const release = parseReleaseFields(req.body);
     if (release.error) return res.status(400).json({ error: release.error });
     const updateData = { ...release.values };
-    if (title !== undefined) updateData.title = title;
+    if (title !== undefined) {
+      if (typeof title !== 'string' || !title.trim()) return res.status(400).json({ error: 'title is required', code: 'title_required', params: {} });
+      updateData.title = title;
+    }
     if (description !== undefined) updateData.description = description;
     if (order !== undefined) updateData.order = order;
 

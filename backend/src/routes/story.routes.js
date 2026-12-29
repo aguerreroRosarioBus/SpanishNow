@@ -48,7 +48,7 @@ router.post('/', authMiddleware, isTeacher, upload.fields([
 
     // Validate required fields
     // text is optional: the lesson composer writes the story fragment by fragment (published text is rebuilt from the keyframes)
-    if (!unitId || !title) {
+    if (!unitId || typeof title !== 'string' || !title.trim()) {
       return res.status(400).json({
         error: 'Missing required fields: unitId, title',
         received: { unitId, title }
@@ -226,7 +226,10 @@ router.put('/:id', authMiddleware, isTeacher, upload.fields([
 
     const { order } = req.body;
     const updateData = {};
-    if (title !== undefined) updateData.title = title;
+    if (title !== undefined) {
+      if (typeof title !== 'string' || !title.trim()) return res.status(400).json({ error: 'title is required', code: 'title_required', params: {} });
+      updateData.title = title;
+    }
     if (text !== undefined) updateData.text = text;
     if (audioSlowUrl !== undefined) updateData.audioSlowUrl = audioSlowUrl;
     if (audioNormalUrl !== undefined) updateData.audioNormalUrl = audioNormalUrl;

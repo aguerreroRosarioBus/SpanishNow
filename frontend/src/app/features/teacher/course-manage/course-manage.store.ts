@@ -138,6 +138,10 @@ export class CourseManageStore {
     this.units.update(list => list.map(u => ({ ...u, stories: (u.stories || []).map(s => s.id === storyId ? change(s) : s) })));
   }
   setStoryText(storyId: number, text: string): void { this.patchStory(storyId, s => ({ ...s, text })); }
+  /** Lección publicada desde el compositor: la lista y los avisos lo muestran sin recargar. */
+  markLessonPublished(storyId: number, text: string): void {
+    this.patchStory(storyId, s => ({ ...s, text, hasLessonPlan: true, lessonStatus: 'published' }));
+  }
   setStoryQuestions(storyId: number, questions: Question[]): void {
     this.patchStory(storyId, s => ({ ...s, questions }));
   }
@@ -145,8 +149,10 @@ export class CourseManageStore {
   // ===== Borrados con confirmación =====
 
   deleteUnit(unitId: number): void {
-    const title = this.units().find(u => u.id === unitId)?.title;
-    this.confirm('teacherManage.store.deleteUnitTitle', title ? 'teacherManage.store.deleteUnitMessage' : 'teacherManage.store.deleteUnitUntitled', 'teacherManage.store.deleteUnitConfirm', () => {
+    const unit = this.units().find(u => u.id === unitId);
+    const title = unit?.title;
+    const students = unit?.studentsWithProgress ?? 0;
+    this.confirm('teacherManage.store.deleteUnitTitle', students ? 'teacherManage.store.deleteUnitProgress' : title ? 'teacherManage.store.deleteUnitMessage' : 'teacherManage.store.deleteUnitUntitled', 'teacherManage.store.deleteUnitConfirm', () => {
       this.unitService.deleteUnit(unitId).subscribe({
         next: () => {
           this.units.update(list => list.filter(u => u.id !== unitId));
@@ -157,12 +163,14 @@ export class CourseManageStore {
           this.toast.error(this.i18n.t('teacherManage.store.unitDeleteError'));
         }
       });
-    }, 'danger', { title: title ?? '' });
+    }, 'danger', { title: title ?? '', count: students });
   }
 
   deleteStory(unitId: number, storyId: number): void {
-    const title = this.units().find(u => u.id === unitId)?.stories?.find(s => s.id === storyId)?.title;
-    this.confirm('teacherManage.store.deleteStoryTitle', title ? 'teacherManage.store.deleteStoryMessage' : 'teacherManage.store.deleteStoryUntitled', 'teacherManage.store.deleteStoryConfirm', () => {
+    const story = this.units().find(u => u.id === unitId)?.stories?.find(s => s.id === storyId);
+    const title = story?.title;
+    const students = story?.studentsWithProgress ?? 0;
+    this.confirm('teacherManage.store.deleteStoryTitle', students ? 'teacherManage.store.deleteStoryProgress' : title ? 'teacherManage.store.deleteStoryMessage' : 'teacherManage.store.deleteStoryUntitled', 'teacherManage.store.deleteStoryConfirm', () => {
       this.storyService.deleteStory(storyId).subscribe({
         next: () => {
           this.units.update(list => list.map(u => u.id === unitId ? { ...u, stories: (u.stories || []).filter(s => s.id !== storyId) } : u));
@@ -173,7 +181,7 @@ export class CourseManageStore {
           this.toast.error(this.i18n.t('teacherManage.store.storyDeleteError'));
         }
       });
-    }, 'danger', { title: title ?? '' });
+    }, 'danger', { title: title ?? '', count: students });
   }
 
   // ===== Reordenamiento (drag & drop) =====

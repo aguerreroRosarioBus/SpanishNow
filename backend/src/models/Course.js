@@ -88,13 +88,22 @@ const Course = sequelize.define('Course', {
     type: DataTypes.BOOLEAN,
     allowNull: false,
     defaultValue: false
-  }
+  },
+  // Oferta elegida desde la cuenta de Hotmart (de ahí salen precio, moneda y enlace) y última comprobación contra Hotmart.
+  hotmartOfferCode: { type: DataTypes.STRING(40), allowNull: true },
+  // Desde cuándo está vinculado al producto actual: antes de esa fecha no se recuperan compras directas.
+  hotmartLinkedAt: { type: DataTypes.DATE, allowNull: true },
+  hotmartCheck: { type: DataTypes.JSON, allowNull: true }
 }, {
   timestamps: true,
   tableName: 'courses',
   hooks: {
     // A course always ends up with a slug once saved, so publishing never leaves a page without URL.
-    beforeSave: async (course) => {
+    beforeSave: async (course, options) => {
+      if (course.changed('hotmartProductId')) {
+        course.hotmartLinkedAt = course.hotmartProductId ? new Date() : null;
+        if (options.fields && !options.fields.includes('hotmartLinkedAt')) options.fields.push('hotmartLinkedAt');
+      }
       if (course.slug || !course.title) return;
       const { Op } = require('sequelize');
       const base = slugify(course.title);

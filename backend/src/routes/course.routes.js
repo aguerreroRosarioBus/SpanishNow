@@ -1,8 +1,10 @@
 const express = require('express');
+const { Op } = require('sequelize');
 const router = express.Router();
 const { authMiddleware, optionalAuth, isTeacher } = require('../middlewares/auth.middleware');
 const { UniqueConstraintError } = require('sequelize');
 const { Course, Unit, User, Story, Question, RepetitionActivity, LessonPlan, Enrollment, Order, Material, Coupon } = require('../models');
+const progressCounts = require('../services/progressCounts');
 const { canReadCourse } = require('../utils/courseAccess');
 const { SLUG_PATTERN, MAX_LENGTH: MAX_SLUG } = require('../utils/slug');
 const cloudinary = require('../config/cloudinary');
@@ -13,11 +15,14 @@ const quizService = require('../services/quizService');
 const commentService = require('../services/commentService');
 const drip = require('../services/unitAvailability');
 const hotmart = require('../services/hotmartService');
+const courseHotmart = require('../services/courseHotmart');
+const { missingForSale, platformPayments } = require('../services/courseSales');
+const { COURSE_CURRENCIES } = require('../domain/currency');
 
-const MAX_PRICE = 99999999; // cents; fits INTEGER and any Stripe amount
+const MAX_PRICE = 99999999; // minor units; fits INTEGER and any Stripe amount
 
 // Sales fields of the body (JSON or multipart strings). Returns { values } with the valid ones, or { error }.
-function parseSalesFields(body = {}) {
+function parseSalesFields(body = {}, course = {}) {
   const values = {};
   const has = key => body[key] !== undefined;
   if (has('price')) {
@@ -27,7 +32,8 @@ function parseSalesFields(body = {}) {
   }
   if (has('currency')) {
     const currency = String(body.currency).trim().toLowerCase();
-    if (!/^[a-z]{3}$/.test(currency)) return { error: 'currency must be a 3-letter code such as usd' };
+    // La que el curso ya tenía (por ejemplo, la de una oferta de Hotmart) se puede reenviar sin cambios.
+    if (currency !== course.currency && !COURSE_CURRENCIES.includes(currency)) return { error: `currency must be one of ${COURSE_CURRENCIES.join(', ')}` };
     values.currency = currency;
   }
   if (has('isPublished')) {
@@ -88,6 +94,9 @@ async function parseSeriesFields(body, course) {
   return { values: { nextCourseId: nextId, nextCourseCouponId: couponId } };
 }
 
+// El usuario de prueba de Hotmart no cuenta como alumno.
+const students = { source: { [Op.ne]: 'reviewer' } };
+
 // Courses: students and anonymous callers see the published ones; a teacher sees their own (published or not).
 router.get('/', optionalAuth, async (req, res) => {
   try {
@@ -97,6 +106,12 @@ router.get('/', optionalAuth, async (req, res) => {
       include: [{ model: User, as: 'teacher', attributes: ['id', 'name'] }],
       order: [['createdAt', 'DESC']]
     });
+    // Mis cursos: cuántos alumnos tiene cada uno. Solo lo ve la docente dueña.
+    if (req.user?.role === 'teacher' && courses.length) {
+      const counts = await Enrollment.count({ where: { courseId: courses.map(course => course.id), ...students }, group: ['courseId'] });
+      const byCourse = new Map(counts.map(row => [row.courseId, Number(row.count)]));
+      return res.json(courses.map(course => ({ ...course.toJSON(), studentCount: byCourse.get(course.id) || 0 })));
+    }
     res.json(courses);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -155,7 +170,13 @@ router.get('/:id', authMiddleware, async (req, res) => {
       // Estado que ve el profesor en la gestión del curso: Publicada si tiene alguna revisión publicada.
       story.lessonStatus = published.has(story.id) ? 'published' : 'draft';
     }));
-    data.enrollmentCount = await Enrollment.count({ where: { courseId: course.id } });
+    data.enrollmentCount = await Enrollment.count({ where: { courseId: course.id, ...students } });
+    // What deleting a story or unit would take away, for the teacher's confirmation. And whether the platform can charge by
+    // itself, so the editor knows if a priced course needs Hotmart to be published.
+    if (req.user.role === 'teacher' && course.teacherId === req.user.id) {
+      await progressCounts.attach(data.units);
+      data.platformPayments = platformPayments();
+    }
 
     // PDFs by place (course, unit, story) without their storage link, and the quiz summary of each unit.
     // The teacher also sees quizzes in draft (isPublished: false); a student only the published ones.
@@ -174,8 +195,9 @@ router.get('/:id', authMiddleware, async (req, res) => {
     // per unit, and the stories of a closed unit keep only their title and order (no text, audio, video, questions, PDFs or quiz).
     const commentCounts = await commentService.countByStory(storyIds, { includeHidden: isOwner });
     const enrollment = isOwner ? null : await Enrollment.findOne({ where: { studentId: req.user.id, courseId: course.id } });
+    const zone = isOwner ? undefined : await drip.zoneOfCourse(course.id);
     data.units.forEach(unit => {
-      const state = isOwner ? { locked: false, availableAt: null } : drip.unitAvailability(unit, enrollment);
+      const state = isOwner ? { locked: false, availableAt: null } : drip.unitAvailability(unit, enrollment, new Date(), zone);
       Object.assign(unit, drip.present(state));
       unit.stories.forEach(story => { story.commentCount = commentCounts.get(story.id) || 0; });
       if (state.locked) {
@@ -194,10 +216,25 @@ router.get('/:id', authMiddleware, async (req, res) => {
   }
 });
 
+const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+
+/** Título obligatorio y nivel de la lista; en una edición solo se mira lo que viene. Devuelve el error de la respuesta o null. */
+function invalidBasics({ title, level }, { create }) {
+  if ((create || title !== undefined) && !(typeof title === 'string' && title.trim() && title.trim().length <= 200)) {
+    return { error: 'title is required (at most 200 characters)', code: 'course_title_required', params: {} };
+  }
+  if ((create || level !== undefined) && !LEVELS.includes(level)) {
+    return { error: `level must be one of ${LEVELS.join(', ')}`, code: 'course_level_invalid', params: {} };
+  }
+  return null;
+}
+
 // Create course (teachers only)
 router.post('/', authMiddleware, isTeacher, upload.single('image'), async (req, res) => {
   try {
     const { title, description, level } = req.body;
+    const basics = invalidBasics(req.body, { create: true });
+    if (basics) return res.status(400).json(basics);
     let imageUrl = null;
 
     if (req.file) {
@@ -239,16 +276,37 @@ router.put('/:id', authMiddleware, isTeacher, upload.single('image'), async (req
     }
 
     const { title, description, level } = req.body;
+    const basics = invalidBasics(req.body || {}, { create: false });
+    if (basics) return res.status(400).json(basics);
     let imageUrl = course.imageUrl;
 
-    const sales = parseSalesFields(req.body);
+    const offer = await courseHotmart.parseOffer(req.body || {}, course);
+    if (offer.error) return res.status(offer.status).json({ error: offer.error, code: offer.code, params: {} });
+    const sales = parseSalesFields(offer.body, course);
     if (sales.error) return res.status(400).json({ error: sales.error });
     const intro = parseVideoField(req.body, 'introVideoUrl');
     if (intro.error) return res.status(400).json({ error: intro.error });
     const series = await parseSeriesFields(req.body || {}, course);
     if (series.error) return res.status(400).json({ error: series.error });
-    const hotmartFields = await hotmart.parseCourseFields(req.body || {}, course);
+    const hotmartFields = await hotmart.parseCourseFields(offer.body, course);
     if (hotmartFields.error) return res.status(hotmartFields.status || 400).json({ error: hotmartFields.error, ...(hotmartFields.code ? { code: hotmartFields.code } : {}) });
+
+    // No se publica un curso de pago que no se pueda cobrar, ni se le quita el cobro a uno publicado. Uno que ya quedó
+    // así se puede seguir editando y despublicar.
+    const current = course.get ? course.get({ plain: true }) : { ...course };
+    const next = { ...current, ...sales.values, ...hotmartFields.values, ...offer.values };
+    if (next.isPublished && next.price > 0) {
+      const missing = await missingForSale(next);
+      // Solo al publicar o cambiar de producto: un curso ya a la venta se puede seguir editando.
+      if (!(current.isPublished && current.price > 0 && current.hotmartProductId === next.hotmartProductId)) {
+        missing.push(...await courseHotmart.publishBlockers(next));
+      }
+      if (missing.length && !(current.isPublished && current.price > 0 && (await missingForSale(current)).length)) {
+        return res.status(409).json({
+          error: 'Connect the payment of this course before publishing it', code: 'course_sales_not_ready', params: { missing }
+        });
+      }
+    }
 
     if (req.file) {
       if (!cloudinary.canUpload()) return res.status(503).json({ error: 'El almacenamiento de imágenes no está configurado.' });
@@ -262,7 +320,7 @@ router.put('/:id', authMiddleware, isTeacher, upload.single('image'), async (req
     }
 
     try {
-      await hotmart.saveCourseFields(course, { title, description, level, imageUrl, ...sales.values, ...series.values, ...hotmartFields.values, ...(intro.skip ? {} : { introVideoUrl: intro.value }) });
+      await hotmart.saveCourseFields(course, { title, description, level, imageUrl, ...sales.values, ...series.values, ...hotmartFields.values, ...offer.values, ...(intro.skip ? {} : { introVideoUrl: intro.value }) });
     } catch (error) {
       if (error instanceof UniqueConstraintError) return res.status(409).json({ error: 'That slug is already used by another course' });
       if (error.statusCode) return res.status(error.statusCode).json({ error: error.message, code: error.code, params: {} });
@@ -289,10 +347,15 @@ router.delete('/:id', authMiddleware, isTeacher, async (req, res) => {
     }
 
     if (await Order.count({ where: { courseId: course.id } })) {
-      return res.status(409).json({ error: 'This course has orders and cannot be deleted. Unpublish it instead.' });
+      return res.status(409).json({ error: 'This course has orders and cannot be deleted. Unpublish it instead.', code: 'course_has_orders', params: {} });
+    }
+    // Deleting takes the students' progress and certificates with it: an enrolled course is unpublished, never deleted.
+    if (await Enrollment.count({ where: { courseId: course.id, ...students } })) {
+      return res.status(409).json({ error: 'This course has students and cannot be deleted. Unpublish it instead.', code: 'course_has_students', params: {} });
     }
 
     await materialService.removeFilesWhere({ courseId: course.id });
+    await Enrollment.destroy({ where: { courseId: course.id, source: 'reviewer' } });
     await course.destroy();
 
     res.json({ message: 'Course deleted successfully' });

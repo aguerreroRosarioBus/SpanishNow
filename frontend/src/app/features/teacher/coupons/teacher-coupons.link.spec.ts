@@ -55,3 +55,17 @@ describe('D-07: cupones sin selector incrustado y con un solo estado', () => {
     expect((row.textContent!.match(/Vencido/g) ?? []).length).toBe(1);
   });
 });
+
+describe('Cupones que Hotmart no aplica', () => {
+  it('marca el cupón parcial y explica en el formulario que en Hotmart solo vale el 100 %', () => {
+    TestBed.configureTestingModule({ providers: [
+      { provide: CouponService, useValue: { list: () => of([coupon({ id: 1, courseId: 3, notOnHotmart: true })]) } },
+      { provide: CourseService, useValue: { getCourses: () => of([{ id: 3, title: 'Curso', slug: 'curso', price: 9000, currency: 'usd', isPublished: true, hotmartCheckoutUrl: 'https://pay.hotmart.com/X' }]) } },
+      { provide: UserPreferencesService, useValue: { preferences: () => ({ timeZone: 'UTC' }) } }] });
+    TestBed.inject(I18nService).setLocale('es');
+    const f = TestBed.createComponent(TeacherCouponsComponent); f.detectChanges();
+    expect(f.nativeElement.querySelector('[data-testid="coupon-not-hotmart"]').textContent).toContain('No se aplica en Hotmart');
+    f.componentInstance.openCreate(); f.componentInstance.form.controls.courseId.setValue(3); f.detectChanges();
+    expect(f.nativeElement.querySelector('[data-testid="coupon-hotmart-help"]').textContent).toContain('solo sirve un cupón del 100 %');
+  });
+});

@@ -99,9 +99,10 @@ describe('teacher access to course students', () => {
       expect(first.status).toBe(201);
       expect(first.body).toMatchObject({ user: { name: 'Manual Student', email }, source: 'manual', progress: { completedStories: 0 }, created: true, invited: true });
       const [mail] = mailsTo(email);
-      expect(mail.subject).toMatch(/has moved your course to SpanishNow/);
+      expect(mail.subject).toContain(`added you to "${course.title}"`);
       expect(mail.text).toContain(course.title);
-      expect(mail.text).toContain('Your purchase on Hotmart is still valid');
+      // Alta a mano: no es la mudanza desde Hotmart (esa invitación es solo de la importación).
+      expect(mail.text).not.toContain('Hotmart');
       expect(mail.text).toContain('Set your password');
 
       const again = await as(world.teacher).post(url, { email });

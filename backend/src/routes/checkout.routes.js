@@ -8,9 +8,7 @@ const { priceFor, quoteShape, CouponError } = require('../services/couponService
 const { resolveCode } = require('../services/affiliateService');
 const hotmart = require('../services/hotmartService');
 const evidence = require('../services/courseCheckoutEvidence');
-
-// Courses sold on Hotmart only take 100 % coupons here (gifts); other discounts are Hotmart's.
-const hotmartDiscount = () => new CouponError('coupon_not_applicable', 'Discounts for this course are applied at the Hotmart checkout');
+const { missingForSale } = require('../services/courseSales');
 
 const validId = value => /^[1-9]\d{0,9}$/.test(String(value)) && Number(value) <= 2147483647;
 
@@ -29,7 +27,6 @@ router.post('/quote', async (req, res) => {
     if (course.price <= 0) return res.status(400).json({ error: 'This course is free: enroll instead of buying it' });
 
     const pricing = await priceFor(course, couponCode);
-    if (hotmart.isHotmartCourse(course) && pricing.amount > 0) throw hotmartDiscount();
     res.json(quoteShape(pricing));
   } catch (error) {
     if (error instanceof CouponError) return couponFailure(res, error);
@@ -58,14 +55,19 @@ router.post('/', optionalAuth, async (req, res) => {
     // W02: validate what the buyer saw and accepted first; it is stored only once the checkout can no longer fail.
     const prepared = await evidence.prepare(course.id, req.body);
     const pricing = await priceFor(course, couponCode);
-    if (hotmart.isHotmartCourse(course) && pricing.amount > 0) {
-      if (pricing.coupon) throw hotmartDiscount();
-      // Hotmart charges and tells us through its webhook: no order until then (reconciliation with the evidence is pending, AC19).
-      await evidence.record(req.user, prepared);
-      return res.json({ url: hotmart.checkoutUrlFor(course, req.user) });
+    const byHotmart = hotmart.isHotmartCourse(course) && pricing.amount > 0;
+    if (pricing.amount > 0 && (await missingForSale(course)).length) {
+      return res.status(409).json({ error: 'This course is not on sale yet', code: 'course_not_on_sale', params: {} });
     }
     // Attribution (last click, kept by the web app): a code that is invalid, inactive or another teacher's is ignored, never an error.
     const affiliate = await resolveCode(affiliateCode, course);
+    if (byHotmart) {
+      // Hotmart charges and tells us through its webhook: no order until then. The intent's reference travels in the link
+      // and brings back who pressed "Buy", the affiliate and what was accepted.
+      const snapshot = await evidence.record(req.user, prepared);
+      const intent = await hotmart.createIntent(course, { user: req.user, affiliate, snapshot });
+      return res.json({ url: hotmart.checkoutUrlFor(course, req.user, intent.ref) });
+    }
     const { url } = await createCheckout({ course, user: req.user, fakeEmail: email, pricing, affiliate, recordEvidence: orderId => evidence.record(req.user, prepared, { orderId }) });
     res.json({ url });
   } catch (error) {
@@ -74,6 +76,17 @@ router.post('/', optionalAuth, async (req, res) => {
     if (error instanceof PaymentError) return res.status(error.status).json({ error: error.message, ...error.extra });
     res.status(500).json({ error: error.message });
   }
+});
+
+// La página de «Gracias» avisa que alguien sigue esperando: se le pregunta a Hotmart por esa compra. Siempre responde
+// igual, haya o no venta, para no contarle nada a quien pruebe referencias.
+router.post('/confirm', async (req, res) => {
+  const ref = req.body?.ref;
+  if (typeof ref === 'string' && /^crs[0-9a-f]{30}$/.test(ref)) {
+    try { await require('../services/hotmartSync').confirmPurchase(ref); }
+    catch (error) { if (error.statusCode !== 429) console.error('Could not confirm a purchase with Hotmart:', error.name); }
+  }
+  res.status(204).end();
 });
 
 // State of a purchase, for the success page. The session id (unguessable) is the only credential.

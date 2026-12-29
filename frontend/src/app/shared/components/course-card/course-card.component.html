@@ -4,7 +4,7 @@
       <img [src]="imageUrl()" alt="" loading="lazy" (error)="onImageError()">
     } @else {
       <div class="course-card__placeholder" aria-hidden="true">
-        <span class="course-card__initials">{{ initials() }}</span>
+        <span class="course-card__cover-title">{{ title() }}</span>
       </div>
     }
   </div>

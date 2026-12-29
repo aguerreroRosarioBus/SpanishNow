@@ -64,6 +64,7 @@ export class LessonViewComponent {
     if (!this.isLast()) return this.i18n.t('player.continue');
     if (!this.session.narrativeCompleted()) return this.i18n.t('player.completeReading');
     const after = this.nav.afterLesson();
+    if (after === 'courses' && this.nav.courseFinished()) return this.i18n.t('player.finishCourse');
     return after === 'story' ? this.i18n.t('player.nextStory') : after === 'quiz' ? this.i18n.t('player.takeQuiz') : after === 'unit' ? this.i18n.t('player.nextUnitButton') : this.i18n.t('player.backCourses');
   });
 
@@ -85,6 +86,7 @@ export class LessonViewComponent {
     const after = this.nav.afterLesson();
     if (after === 'story' || after === 'quiz') this.nav.goToNext();
     else if (after === 'unit') this.nav.goToNextUnit();
+    else if (this.nav.courseFinished()) this.nav.celebrate(() => this.router.navigate(['/student/dashboard']));
     else this.router.navigate(['/student/dashboard']);
   }
 }

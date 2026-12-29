@@ -75,7 +75,7 @@ router.get('/:id/quiz/student', authMiddleware, async (req, res) => {
     if (!unit) return;
     if (!(await canReadCourse(req.user, unit.course))) return res.status(403).json({ error: 'Not authorized' });
     const enrollment = req.user.role === 'student'
-      ? await Enrollment.findOne({ where: { studentId: req.user.id, courseId: unit.courseId }, attributes: ['id', 'createdAt'] })
+      ? await Enrollment.findOne({ where: { studentId: req.user.id, courseId: unit.courseId }, attributes: ['id', 'createdAt', 'source'] })
       : null;
     await assertUnitOpen(req.user, unit, { enrollment }); // drip content
     const quiz = await UnitQuiz.findOne({ where: { unitId: unit.id, isPublished: true } });

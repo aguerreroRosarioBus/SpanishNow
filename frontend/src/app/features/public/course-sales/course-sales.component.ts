@@ -1,5 +1,5 @@
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { EnrollmentService } from '../../../core/services/enrollment.service';
 import { AffiliateService } from '../../../core/services/affiliate.service';
@@ -16,6 +16,7 @@ import { LegalConsentComponent } from '../../legal/legal-consent/legal-consent.c
 import { CheckoutEvidence } from '../../legal/legal.model';
 import { consentFor, contractual, LegalService } from '../../legal/legal.service';
 import { toastFrom } from '../../../core/services/toast.service';
+import { rememberPendingPurchase } from '../../../shared/utils/pending-purchase';
 
 /** Página de venta de un curso: descripción, índice, precio y botón de compra. */
 @Component({
@@ -31,6 +32,7 @@ export class CourseSalesComponent implements OnInit {
     toastFrom(() => this.loadError() ? this.i18n.t('publicCourse.loadError') : '');
   }
   private route = inject(ActivatedRoute);
+  private router = inject(Router);
   private catalog = inject(PublicCatalogService);
   private affiliates = inject(AffiliateService);
   private enrollments = inject(EnrollmentService);
@@ -45,6 +47,10 @@ export class CourseSalesComponent implements OnInit {
   enrolledCourseId = signal<number | null>(null);
   alreadyEnrolled = signal(false);
   isBuying = signal(false);
+  /** La portada no cargó: se muestra el título en su lugar. */
+  coverFailed = signal(false);
+  /** A dónde volver tras crear la cuenta o entrar desde un curso gratis. */
+  startUrl = computed(() => { const c = this.course(); return c && this.isFree() ? `/courses/${c.slug}?start=1` : null; });
   private buyFailure = signal<unknown>(null);
   buyError = computed(() => {
     const failure = this.buyFailure();
@@ -68,6 +74,8 @@ export class CourseSalesComponent implements OnInit {
   /** Se cobra en el checkout de Hotmart: sin campo de email y sin cupones parciales (solo ?coupon= del 100 %). */
   isHotmart = computed(() => this.course()?.checkoutProvider === 'hotmart');
   isFree = computed(() => (this.course()?.price ?? 0) === 0);
+  /** false cuando el curso es de pago y todavía no se puede cobrar. */
+  onSale = computed(() => this.course()?.onSale !== false);
   /** Un cupón del 100 % no pasa por Stripe: sin sesión hay que pedir el email para crear la cuenta. */
   needsEmail = computed(() => !this.isFree() && !!this.price()?.isFree && !this.currentUser());
   buyerEmail = signal('');
@@ -115,6 +123,7 @@ export class CourseSalesComponent implements OnInit {
         this.course.set(course);
         this.isLoading.set(false);
         this.checkEnrollment(course.id);
+        if (this.route.snapshot.queryParamMap.get('start') === '1' && course.price === 0 && this.auth.isAuthenticated() && this.auth.isStudent()) this.startFree();
         // ?coupon=CODE se aplica solo
         const fromUrl = normalizeCouponCode(this.route.snapshot.queryParamMap.get('coupon'));
         if (fromUrl && course.price > 0) {
@@ -128,6 +137,20 @@ export class CourseSalesComponent implements OnInit {
         else this.loadError.set(true);
         this.isLoading.set(false);
       }
+    });
+  }
+
+  /** Curso gratis con sesión: inscribe y abre el reproductor. */
+  startFree(): void {
+    const course = this.course();
+    if (!course || this.isBuying()) return;
+    this.isBuying.set(true);
+    this.buyFailure.set(null);
+    const open = () => void this.router.navigate(['/student/course', course.id, 'play']);
+    this.enrollments.enroll(course.id).subscribe({
+      next: open,
+      // 400: ya estaba inscrito.
+      error: error => { if (error?.status === 400) return open(); this.isBuying.set(false); this.buyFailure.set(error); }
     });
   }
 
@@ -221,6 +244,7 @@ export class CourseSalesComponent implements OnInit {
     this.buyFailure.set(null);
     this.catalog.checkout(course.id, this.quote()?.coupon.code, email, this.affiliateCode(), evidence).subscribe({
       next: ({ url }) => {
+        if (this.isHotmart()) rememberPendingPurchase(course.id, URL.canParse(url) ? new URL(url).searchParams.get('sck') : null);
         this.redirect(url);
       },
       error: error => {

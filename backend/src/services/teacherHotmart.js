@@ -14,13 +14,22 @@ const packageFields = { active:'classActiveDigest', pending:'classPendingDigest'
 const fieldsFor = classPackages => classPackages ? packageFields : courseFields;
 
 const read = teacherId => TeacherHotmartConnection.findByPk(teacherId);
+// Cursos y paquetes comparten la cuenta de Hotmart del docente: probada en una pantalla, sirve para las dos.
+const slots = [courseFields, packageFields];
+const otherThan = fields => slots.find(slot => slot !== fields);
+
+async function verified(teacherId, { transaction } = {}) {
+  const connection = await TeacherHotmartConnection.findByPk(teacherId, { transaction });
+  return Boolean(connection?.verifiedAt || connection?.classVerifiedAt);
+}
 
 function present(connection, req, { classPackages = false } = {}) {
   const fields = fieldsFor(classPackages);
-  const url = connection && (connection[fields.active] || connection[fields.pending])
+  const other = otherThan(fields);
+  const url = connection && [fields, other].some(slot => connection[slot.active] || connection[slot.pending])
     ? `${hotmart.webhookUrl(req, { trustedProtocol: true })}/teachers/${connection.publicId}` : null;
   return {
-    verifiedAt: connection?.[fields.verified] ?? null,
+    verifiedAt: connection?.[fields.verified] ?? connection?.[other.verified] ?? null,
     pending: Boolean(connection?.[fields.pending]),
     webhookUrl: url && classPackages ? `${url}/class-packages` : url
   };
@@ -36,6 +45,19 @@ async function stage(teacherId, token, { classPackages = false } = {}) {
   return connection;
 }
 
+// La clave recién probada reemplaza a la anterior. Si las dos pantallas usaban esa misma clave, cambian juntas; si cada
+// una tenía la suya, la otra no se toca y sigue aceptando pagos.
+async function promote(connection, slot, incoming) {
+  const other = otherThan(slot);
+  const [changed] = await TeacherHotmartConnection.update({ [slot.active]: incoming, [slot.pending]: null, [slot.verified]: new Date() },
+    { where: { teacherId: connection.teacherId, [slot.pending]: incoming } });
+  const previous = connection[slot.active];
+  if (changed && previous && previous === connection[other.active]) {
+    await TeacherHotmartConnection.update({ [other.active]: incoming, [other.verified]: new Date() },
+      { where: { teacherId: connection.teacherId, [other.active]: previous } });
+  }
+}
+
 async function receive(publicId, headerToken, body, { classPackages = false } = {}) {
   const fields = fieldsFor(classPackages);
   if (!publicIdPattern.test(publicId)) return { status: 404 };
@@ -45,25 +67,22 @@ async function receive(publicId, headerToken, body, { classPackages = false } = 
   const token = headerToken || body?.hottok;
   if (typeof token !== 'string' || !tokenPattern.test(token)) return { status: 401 };
   const incoming = digest(publicId, token);
-  const active = matches(incoming, connection[fields.active]);
-  const pending = matches(incoming, connection[fields.pending]);
+  // Las dos direcciones aceptan las dos claves y procesan cursos y paquetes: en Hotmart basta con configurar una.
+  const active = slots.some(slot => matches(incoming, connection[slot.active]));
+  const pending = [fields, otherThan(fields)].find(slot => matches(incoming, connection[slot.pending]));
   if (!active && !pending) return { status: 401 };
 
   // El evento de prueba entra por la misma dirección que los avisos de compra.
   // Solo registramos la fecha y nunca guardamos el contenido del carrito.
   if (body?.event === testEvent) {
-    if (pending) {
-      await TeacherHotmartConnection.update({ [fields.active]: incoming, [fields.pending]: null, [fields.verified]: new Date() },
-        { where: { teacherId: connection.teacherId, [fields.pending]: incoming } });
-    }
+    if (pending) await promote(connection, pending, incoming);
     return { test: true };
   }
 
   if (!active) return { status: 503 };
-  if (classPackages) {
-    return require('./classPayments').handleEvent(body, { connectionId: publicId, teacherId: connection.teacherId });
-  }
+  const classResult = await require('./classPayments').handleEvent(body, { connectionId: publicId, teacherId: connection.teacherId });
+  if (classResult.handled) return classResult;
   return hotmart.handleCourseEvent(body, connection.teacherId);
 }
 
-module.exports = { read, present, stage, receive, tokenPattern };
+module.exports = { read, verified, present, stage, receive, tokenPattern };

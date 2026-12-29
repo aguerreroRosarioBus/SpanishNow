@@ -36,8 +36,12 @@
   color: var(--color-ink);
 }
 
-.course-card__initials {
-  font: 600 2rem/1 var(--font-heading);
+.course-card__cover-title {
+  font: 600 1.25rem/1.25 var(--font-heading);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .course-card__body {

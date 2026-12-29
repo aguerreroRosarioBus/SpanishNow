@@ -35,10 +35,12 @@ test('creating a course persists the selected image from its in-memory buffer', 
   expect(cloudinary.uploadFromBuffer).toHaveBeenCalledWith(PNG, { folder: 'spanishnow/courses', resource_type: 'image' });
 });
 test('replacing a cover preserves sales, video and series fields sent as multipart', async () => {
+  process.env.STRIPE_SECRET_KEY = 'sk_test_jest'; // publicar con precio exige una forma de cobrar
   const res = await cover(request(app).put('/courses/1').field('title', 'Mi curso').field('price', '2500').field('currency', 'usd').field('isPublished', 'true').field('introVideoUrl', '').field('nextCourseId', '').field('nextCourseCouponId', ''));
   expect(res.status).toBe(200);
   expect(course.update).toHaveBeenCalledWith(expect.objectContaining({ imageUrl: URL, price: 2500, currency: 'usd', isPublished: true, introVideoUrl: null, nextCourseId: null, nextCourseCouponId: null }));
   expect(cloudinary.uploadFromBuffer.mock.calls[0][0]).toEqual(PNG);
+  delete process.env.STRIPE_SECRET_KEY;
 });
 test('other teachers cannot replace a cover; invalid sales data uploads nothing', async () => {
   expect((await cover(request(app).put('/courses/1').set('x-user', '8'))).status).toBe(403);
@@ -47,7 +49,7 @@ test('other teachers cannot replace a cover; invalid sales data uploads nothing'
 });
 test('unconfigured storage and failed uploads cannot silently discard course images', async () => {
   cloudinary.canUpload.mockReturnValue(false);
-  expect((await cover(request(app).post('/courses').field('title', 'Curso'))).status).toBe(503);
+  expect((await cover(request(app).post('/courses').field('title', 'Curso').field('level', 'A1'))).status).toBe(503);
   cloudinary.canUpload.mockReturnValue(true); cloudinary.uploadFromBuffer.mockRejectedValue(new Error('provider private error'));
   expect((await cover(request(app).put('/courses/1'))).status).toBe(502);
   expect(Course.create).not.toHaveBeenCalled(); expect(course.update).not.toHaveBeenCalled();

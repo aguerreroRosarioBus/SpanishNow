@@ -3,6 +3,16 @@ const { User } = require('../models');
 const { hasPermission } = require('../config/permissions');
 const { secret } = require('../services/authUser');
 
+// El usuario de prueba de Hotmart solo recorre cursos: fuera de su avance, no escribe nada (ni compra, ni comenta, ni
+// reserva, ni cambia la contraseña que Hotmart tiene guardada).
+const REVIEWER_WRITES = [
+  /^\/api\/lesson-plans\/progress\/\d+\//, /^\/api\/units\/\d+\/quiz\/attempts\/?$/,
+  /^\/api\/enrollments\/\d+\/reset-progress\/?$/, /^\/api\/me\/preferences(\/|$)/
+];
+const reviewerBlocked = (req, user) => Boolean(user.reviewerForTeacherId) && !['GET', 'HEAD', 'OPTIONS'].includes(req.method)
+  && !REVIEWER_WRITES.some(route => route.test(req.originalUrl.split('?')[0]));
+const readOnly = res => res.status(403).json({ error: 'This test account can only browse the courses', code: 'reviewer_read_only', params: {} });
+
 const authMiddleware = async (req, res, next) => {
   try {
     const token = req.header('Authorization')?.replace('Bearer ', '');
@@ -21,6 +31,7 @@ const authMiddleware = async (req, res, next) => {
     if (user.suspendedAt) {
       return res.status(401).json({ error: 'Account suspended', code: 'account_suspended', params: {} });
     }
+    if (reviewerBlocked(req, user)) return readOnly(res);
 
     req.user = user;
     if (decoded.impersonatedBy) req.impersonatedBy = decoded.impersonatedBy;
@@ -38,6 +49,7 @@ const optionalAuth = async (req, res, next) => {
       const decoded = jwt.verify(token, secret());
       const user = await User.findByPk(decoded.id);
       if (user && !user.suspendedAt) {
+        if (reviewerBlocked(req, user)) return readOnly(res);
         req.user = user;
         if (decoded.impersonatedBy) req.impersonatedBy = decoded.impersonatedBy;
       }

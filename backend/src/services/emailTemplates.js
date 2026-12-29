@@ -1,18 +1,19 @@
 // Emails propios EN/ES según preferencia del destinatario. HTML escapado y texto plano.
 const { frontendUrl } = require('../config/payments');
 const { emailLocale, emailText } = require('./emailMessages');
+const { toNumber, decimalString } = require('../domain/currency');
 
 const escapeHtml = value => String(value ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
-/** Cursos existentes expresados en centavos; código de moneda explícito en ambos idiomas. */
-function formatMoney(cents, currency, locale = 'en') {
+/** Importe en la unidad mínima de su moneda (centavos en USD, guaraníes enteros en PYG); código de moneda explícito. */
+function formatMoney(minor, currency, locale = 'en') {
   try {
     return new Intl.NumberFormat(emailLocale(locale) === 'es' ? 'es-AR' : 'en-US', {
       style: 'currency', currency: String(currency).toUpperCase(), currencyDisplay: 'code'
-    }).format(cents / 100);
+    }).format(toNumber(minor, currency));
   } catch (error) {
-    return `${(cents / 100).toFixed(2)} ${String(currency).toUpperCase()}`;
+    return `${decimalString(minor, currency)} ${String(currency).toUpperCase()}`;
   }
 }
 
@@ -75,28 +76,44 @@ function purchaseConfirmation({ name, course, amount, currency, inviteToken, loc
 }
 
 /**
- * Invitation for students moved from Hotmart (import) or added by hand. `hasAccount` is true for people who already
- * chose a password: they get a sign-in link instead of a set-password link.
+ * Invitation to a course. `moved`: the person bought it on Hotmart before (CSV import); otherwise the teacher added them by
+ * hand. `hasAccount` is true for people who already chose a password: they get a sign-in link instead of a set-password link.
  */
-function invitation({ name, course, teacherName, inviteToken, hasAccount, locale }) {
+function invitation({ name, course, teacherName, inviteToken, hasAccount, locale, moved = true }) {
   const lang = emailLocale(locale);
   const t = (key, params) => emailText(lang, key, params);
   const teacher = teacherName || t('email.defaultTeacher');
   const paragraphs = [
     t('email.greeting', { name: name || t('email.defaultName') }),
-    t('email.courseMoved', { teacher, course: course.title }),
-    t('email.hotmartValid')
+    ...(moved ? [t('email.courseMoved', { teacher, course: course.title }), t('email.hotmartValid')]
+      : [t('email.addedBody', { teacher, course: course.title })])
   ];
   if (hasAccount) paragraphs.push(t('email.usualAccount'));
   else paragraphs.push(t('email.accountCreated'));
-  return build(t('email.inviteSubject', { teacher }), {
+  return build(t(moved ? 'email.inviteSubject' : 'email.addedSubject', { teacher, course: course.title }), {
     lang,
-    title: t('email.inviteTitle', { course: course.title }),
+    title: t(moved ? 'email.inviteTitle' : 'email.addedTitle', { course: course.title }),
     paragraphs,
     button: hasAccount
       ? { label: t('email.startLearning'), url: courseUrl(course) }
       : { label: t('email.setPassword'), url: passwordUrl(inviteToken, { invite: true }) },
     footer: hasAccount ? undefined : t('email.inviteExpiry')
+  });
+}
+
+/** Aviso al alumno de que su compra se reembolsó y ya no tiene el curso. */
+function purchaseRefunded({ name, course, amount, currency, locale }) {
+  const lang = emailLocale(locale);
+  const t = (key, params) => emailText(lang, key, params);
+  return build(t('email.refundSubject', { course: course.title }), {
+    lang,
+    title: t('email.refundTitle'),
+    paragraphs: [
+      t('email.greeting', { name: name || t('email.defaultName') }),
+      t('email.refundBody', { course: course.title, amount: formatMoney(amount, currency, lang) }),
+      t('email.refundNext')
+    ],
+    button: { label: t('email.refundButton'), url: `${frontendUrl()}/student/dashboard` }
   });
 }
 
@@ -221,4 +238,39 @@ function withdrawalNotice({ code, email, detail, createdAt }) {
   });
 }
 
-module.exports = { withdrawalReceipt, withdrawalNotice, classSession, packageSold, purchaseConfirmation, invitation, passwordReset, newQuestion, teacherReplied, chatUnread, formatMoney, passwordUrl, courseUrl };
+const ordersUrl = () => `${frontendUrl()}/teacher/orders`;
+const manageUrl = course => `${frontendUrl()}/teacher/course/${course.id}/manage`;
+
+/** Aviso a la docente dueña: una venta quedó registrada pero alguien tiene que mirarla. */
+function saleReview({ teacherName, course, reason, amount, currency, buyerEmail, locale }) {
+  const lang = emailLocale(locale);
+  const t = (key, params) => emailText(lang, key, params);
+  return build(t('email.review.subject', { course: course.title }), {
+    lang,
+    title: t('email.review.title'),
+    paragraphs: [
+      t('email.greeting', { name: teacherName || t('email.defaultName') }),
+      t('email.review.sale', { course: course.title, amount: formatMoney(amount, currency, lang), email: buyerEmail || '—' }),
+      t(`email.review.${reason}`)
+    ],
+    button: { label: t('email.review.button'), url: ordersUrl() }
+  });
+}
+
+/** Aviso a la docente: el producto de Hotmart de un curso ya no coincide con lo que muestra SpanishNow. */
+function courseCheck({ teacherName, course, issues, locale }) {
+  const lang = emailLocale(locale);
+  const t = (key, params) => emailText(lang, key, params);
+  return build(t('email.courseCheck.subject', { course: course.title }), {
+    lang,
+    title: t('email.courseCheck.title'),
+    paragraphs: [
+      t('email.greeting', { name: teacherName || t('email.defaultName') }),
+      t('email.courseCheck.body', { course: course.title }),
+      ...issues.map(issue => t(`email.courseCheck.${issue}`))
+    ],
+    button: { label: t('email.courseCheck.button'), url: manageUrl(course) }
+  });
+}
+
+module.exports = { saleReview, courseCheck, withdrawalReceipt, withdrawalNotice, classSession, packageSold, purchaseConfirmation, purchaseRefunded, invitation, passwordReset, newQuestion, teacherReplied, chatUnread, formatMoney, passwordUrl, courseUrl };

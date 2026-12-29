@@ -58,7 +58,7 @@ router.get('/:id/students', async (req, res) => {
     const course = await ownCourse(req, res);
     if (!course) return;
     const enrollments = await Enrollment.findAll({
-      where: { courseId: course.id },
+      where: { courseId: course.id, source: { [Op.ne]: 'reviewer' } },
       include: [{ model: User, as: 'student', attributes: ['id', 'name', 'email'] }],
       order: [['createdAt', 'DESC'], ['id', 'DESC']]
     });
@@ -83,7 +83,7 @@ router.post('/:id/students', async (req, res) => {
     let invited = false;
     if (result.enrollmentCreated) {
       try {
-        await sendInvitation({ course, teacherName: req.user.name.split(/\s+/)[0], user: result.user, userCreated: result.userCreated });
+        await sendInvitation({ course, teacherName: req.user.name.split(/\s+/)[0], user: result.user, userCreated: result.userCreated, moved: false });
         invited = true;
       } catch (error) {
         console.error(`Invitation to ${result.user.email} failed:`, error.message);

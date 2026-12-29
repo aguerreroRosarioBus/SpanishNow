@@ -1,3 +1,4 @@
+import { UserPreferencesService } from '../../../core/services/user-preferences.service';
 import { EmptyStateComponent } from '../../../shared/components/empty-state/empty-state.component';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
@@ -31,6 +32,7 @@ export class TeacherSalesComponent implements OnInit {
   i18n = inject(I18nService);
   number(value: number): string { return this.i18n.formatNumber(value); }
   private service = inject(SalesService);
+  private preferences = inject(UserPreferencesService);
 
   readonly chartW = CHART_W;
   readonly chartH = CHART_H;
@@ -87,7 +89,7 @@ export class TeacherSalesComponent implements OnInit {
   load(): void {
     this.isLoading.set(true);
     this.errorMessageFailure.set(null);
-    const { from, to } = periodRange(this.period());
+    const { from, to } = periodRange(this.period(), new Date(), this.preferences.preferences()?.timeZone || undefined);
     this.service.summary(from, to).subscribe({
       next: summary => { this.summary.set(summary); this.isLoading.set(false); },
       error: error => { this.errorMessageFailure.set({key: 'teacherCommerce.salesError', error}); this.isLoading.set(false); }

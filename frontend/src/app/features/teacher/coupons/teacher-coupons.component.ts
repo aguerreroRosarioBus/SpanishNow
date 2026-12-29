@@ -35,7 +35,8 @@ export class TeacherCouponsComponent implements OnInit {
   readonly currencies = [
     { code: 'usd', label: 'USD' },
     { code: 'eur', label: 'EUR' },
-    { code: 'gbp', label: 'GBP' }
+    { code: 'gbp', label: 'GBP' },
+    { code: 'ars', label: 'ARS' }
   ];
 
   coupons = signal<Coupon[]>([]);
@@ -86,6 +87,8 @@ export class TeacherCouponsComponent implements OnInit {
   });
   private formVersion = signal(0);
   private formCourseId = computed(() => { this.formVersion(); return this.form.controls.courseId.value; });
+  /** El curso elegido se cobra en Hotmart: allí no valen los descuentos parciales de SpanishNow. */
+  hotmartSelected = computed(() => Boolean(this.courses().find(c => c.id === this.formCourseId())?.hotmartCheckoutUrl));
   private currentRule() {
     this.formVersion();
     const v = this.form.getRawValue();

@@ -200,7 +200,7 @@ async function deleteTestUsers(userIds) {
     // Other test accounts on those courses go with them; anyone else is a real user.
     const notTest = { [Op.notIn]: literal('(SELECT id FROM users WHERE isTestAccount = 1)') };
     const realData = await Promise.all([
-      C.length ? Enrollment.count({ where: { courseId: C, studentId: notTest }, transaction }) : 0,
+      C.length ? Enrollment.count({ where: { courseId: C, studentId: notTest, source: { [Op.ne]: 'reviewer' } }, transaction }) : 0,
       Order.count({ where: { [Op.and]: [orderScope, { [Op.or]: [{ userId: { [Op.is]: null } }, { userId: notTest }] }] }, transaction }),
       L.length ? LiveClassMember.count({ where: { liveClassId: L, userId: notTest }, transaction }) : 0,
       C.length ? Coupon.count({ where: { courseId: C, teacherId: notTest }, transaction }) : 0,

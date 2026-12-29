@@ -15,12 +15,6 @@ export class CourseCardComponent {
 
   private imageFailed = signal(false);
   showImage = computed(() => !!this.imageUrl() && !this.imageFailed());
-  /** Iniciales del título para la portada sin imagen */
-  initials = computed(() => {
-    const words = this.title().replace(/[^\p{L}\p{N}\s]/gu, ' ').split(/\s+/).filter(Boolean);
-    return (words[0]?.[0] ?? '') + (words[1]?.[0] ?? '');
-  });
-
   onImageError(): void {
     this.imageFailed.set(true);
   }

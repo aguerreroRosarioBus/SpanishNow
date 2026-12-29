@@ -10,6 +10,7 @@ const payments = require('../src/services/classPayments');
 const review = require('../src/services/classPaymentReview');
 const sync = require('../src/services/hotmartSync');
 const outbox = require('../src/services/outbox');
+const sequelize = require('../src/config/database');
 const fake = require('../src/services/hotmartApiFake');
 
 const base = '/api/teacher/class-packages';
@@ -220,7 +221,7 @@ describe('recuperar pagos sin aviso', () => {
 describe('trabajo periódico', () => {
   const jobs = teacher => OutboxJob.findAll({ where: { topic: sync.TOPIC, aggregateId: teacher.id }, order: [['id', 'ASC']] });
 
-  test('conectar deja un solo trabajo por hora y cada corrida programa la siguiente', async () => {
+  test('conectar deja un solo trabajo por tramo de 10 minutos y cada corrida programa la siguiente', async () => {
     const w = await world();
     await as(w.teacher).put(`${base}/hotmart/api`, keys);
     const [first, ...rest] = await jobs(w.teacher);
@@ -233,11 +234,30 @@ describe('trabajo periódico', () => {
     expect(all.find(job => job.status === 'pending').runAt.getTime()).toBeGreaterThan(Date.now());
   });
 
+  test('un fallo que dura no apila reintentos y los trabajos viejos se limpian', async () => {
+    const w = await world();
+    await OutboxJob.destroy({ where: { topic: sync.TOPIC } });
+    await sync.schedule(w.teacher.id, new Date(Date.now() - 2 * 3600000));
+    const [job] = await jobs(w.teacher);
+    expect(job.maxAttempts).toBe(2);
+    const old = await OutboxJob.create({ topic: sync.TOPIC, aggregateType: 'users', aggregateId: w.teacher.id, dedupeKey: `viejo:${randomUUID()}`, status: 'failed', runAt: new Date(0) });
+    await sequelize.query('UPDATE outbox_jobs SET updatedAt = ? WHERE id = ?', { replacements: [new Date(Date.now() - 72 * 3600000), old.id] });
+    await outbox.runOnce({ limit: 1 });
+    expect(await OutboxJob.findByPk(old.id)).toBeNull();
+  });
+
   test('desconectada corta la cadena; claves rechazadas quedan visibles sin reintentos inútiles', async () => {
     const w = await world();
     await OutboxJob.update({ status: 'cancelled' }, { where: { status: 'pending' } });
     fake.reset({ revoked: true });
-    await sync.schedule(w.teacher.id, new Date(Date.now() - 2 * 3600000));
+    // El trabajo que cae en punto compara productos y precios: es el que nota las claves rechazadas.
+    const onTheHour = hoursAgo => new Date(Math.floor(Date.now() / 3600000) * 3600000 - hoursAgo * 3600000 - 1);
+    await sync.schedule(w.teacher.id, onTheHour(1));
+    expect(await outbox.runOnce({ limit: 1 })).toMatchObject({ done: 1 });
+    expect((await as(w.teacher).get(`${base}/hotmart/api`)).body.status).toBe('rejected');
+    // Las vueltas intermedias no la vuelven a dar por buena.
+    await OutboxJob.destroy({ where: { topic: sync.TOPIC } });
+    await sync.schedule(w.teacher.id, new Date(onTheHour(2).getTime() + sync.EVERY));
     expect(await outbox.runOnce({ limit: 1 })).toMatchObject({ done: 1 });
     expect((await as(w.teacher).get(`${base}/hotmart/api`)).body.status).toBe('rejected');
     await as(w.teacher).delete(`${base}/hotmart/api`);

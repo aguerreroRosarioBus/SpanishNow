@@ -69,3 +69,31 @@ describe('AuthService admin', () => {
     expect(auth.getToken()).toBeNull();
   });
 });
+
+describe('AuthService: sesión vencida', () => {
+  const run = (path: string) => {
+    localStorage.setItem('token', 'viejo');
+    localStorage.setItem('user', JSON.stringify(testStudent));
+    const navigate = vi.fn().mockResolvedValue(true);
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), { provide: Router, useValue: { navigate } }] });
+    window.history.replaceState(null, '', path);
+    const auth = TestBed.inject(AuthService);
+    auth.refreshMe();
+    TestBed.inject(HttpTestingController).expectOne(r => r.url.endsWith('/auth/me')).flush({}, { status: 401, statusText: 'Unauthorized' });
+    return { auth, navigate };
+  };
+  afterEach(() => { localStorage.clear(); window.history.replaceState(null, '', '/'); });
+
+  it('en una página pública cierra la sesión y se queda ahí', () => {
+    for (const path of ['/courses/mi-curso', '/certificates/ABC', '/checkout/thanks']) {
+      const { auth, navigate } = run(path);
+      expect(auth.currentUser()).toBeNull();
+      expect(navigate).not.toHaveBeenCalled();
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('en una página privada lleva a iniciar sesión', () => {
+    expect(run('/student/dashboard').navigate).toHaveBeenCalledWith(['/auth/login']);
+  });
+});

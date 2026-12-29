@@ -1,6 +1,7 @@
 import { Component, OnDestroy, OnInit, effect, signal, inject, untracked } from '@angular/core';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { CourseCompleteComponent } from '../../../shared/components/course-complete/course-complete.component';
 import { AuthService } from '../../../core/services/auth.service';
 import { LessonAudioService } from './lesson-audio.service';
 import { LessonNavigationStore } from './lesson-navigation.store';
@@ -16,7 +17,7 @@ import { toastFrom } from '../../../core/services/toast.service';
 @Component({
   selector: 'app-story-player',
   standalone: true,
-  imports: [TranslatePipe, PlayerSidebarComponent, LessonViewComponent, IntroViewComponent, QuizViewComponent, UnitLockedViewComponent],
+  imports: [TranslatePipe, RouterLink, CourseCompleteComponent, PlayerSidebarComponent, LessonViewComponent, IntroViewComponent, QuizViewComponent, UnitLockedViewComponent],
   providers: [LessonNavigationStore, LessonSessionStore, LessonAudioService],
   templateUrl: './story-player.component.html',
   styleUrl: './story-player.component.scss'

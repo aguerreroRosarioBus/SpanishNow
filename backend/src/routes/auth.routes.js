@@ -12,6 +12,7 @@ const { signToken, serializeAuthUser } = require('../services/authUser');
 const attempts = require('../services/signInLimit');
 const { sendRateLimited } = require('../services/rateLimit');
 const { enrollInTrialCourse } = require('../services/trialEnrollment');
+const reviewer = require('../services/hotmartReviewer');
 
 // Register
 router.post('/register',
@@ -89,6 +90,9 @@ router.post('/login',
       if (user.suspendedAt) {
         return res.status(403).json({ error: 'This account is suspended', code: 'account_suspended', params: {} });
       }
+
+      // Los cursos creados después de entregarle el usuario a Hotmart aparecen al entrar.
+      if (user.reviewerForTeacherId) await reviewer.enroll(user);
 
       res.json({ user: serializeAuthUser(user), token: signToken(user) });
     } catch (error) {
@@ -172,7 +176,7 @@ router.post('/forgot-password',
     res.json({ message: 'If that email has an account, we sent a link to reset the password' });
     try {
       const user = await User.findOne({ where: { email } });
-      if (!user) return;
+      if (!user || user.reviewerForTeacherId) return;
       const token = await createToken(user, 'reset');
       await sendMail({ to: user.email, ...passwordReset({ name: user.name, token, locale: user.locale }) });
     } catch (error) {

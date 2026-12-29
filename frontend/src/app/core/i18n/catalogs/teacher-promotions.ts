@@ -1,6 +1,8 @@
 import { TranslationCatalog } from '../i18n.types';
 
 export const TEACHER_PROMOTIONS_EN = {
+  "teacherPromotions.notOnHotmart": "Not applied on Hotmart",
+  "teacherPromotions.hotmartOnlyFull": "This course is sold on Hotmart: only a 100 % coupon works here. Other discounts are set up in Hotmart.",
   "teacherPromotions.coupons": "Coupons",
   "teacherPromotions.couponSummary": "Discounts for your courses. A 100% coupon grants access without payment.",
   "teacherPromotions.newCoupon": "New coupon",
@@ -171,6 +173,8 @@ export const TEACHER_PROMOTIONS_EN = {
 } as const satisfies TranslationCatalog;
 
 export const TEACHER_PROMOTIONS_ES = {
+  "teacherPromotions.notOnHotmart": "No se aplica en Hotmart",
+  "teacherPromotions.hotmartOnlyFull": "Este curso se vende en Hotmart: aquí solo sirve un cupón del 100 %. Los demás descuentos se configuran en Hotmart.",
   "teacherPromotions.coupons": "Cupones",
   "teacherPromotions.couponSummary": "Descuentos para tus cursos. Un cupón del 100 % da acceso sin pasar por el pago.",
   "teacherPromotions.newCoupon": "Nuevo cupón",

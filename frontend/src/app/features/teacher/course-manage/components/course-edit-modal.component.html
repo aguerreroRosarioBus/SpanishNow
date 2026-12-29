@@ -1,167 +1,282 @@
 <div appModalFocus (modalDismiss)="close()" role="dialog" aria-modal="true" aria-labelledby="course-editTitle" class="modal fade show" style="display: block" tabindex="-1">
-  <div class="modal-dialog modal-dialog-scrollable">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="course-editTitle">{{ 'teacherManage.courseEdit.title' | t }}</h5>
         <button type="button" class="btn-close" (click)="close()" [attr.aria-label]="'teacherManage.common.close' | t"></button>
       </div>
-      <form [formGroup]="form" (ngSubmit)="save()" class="d-flex flex-column overflow-hidden">
-        <div class="modal-body">
-          <div class="mb-3">
-            <label for="courseTitle" class="form-label">{{ 'teacherManage.courseEdit.titleLabel' | t }}</label>
-            <input type="text" class="form-control" id="courseTitle" formControlName="title" [attr.placeholder]="'teacherManage.courseEdit.titlePlaceholder' | t" />
-          </div>
-          <div class="mb-3">
-            <label for="courseDescription" class="form-label">{{ 'teacherManage.courseEdit.description' | t }}</label>
-            <textarea class="form-control" id="courseDescription" formControlName="description" rows="3" [attr.placeholder]="'teacherManage.courseEdit.descriptionPlaceholder' | t"></textarea>
-          </div>
-
-          <div class="mb-3">
-            <label for="courseCover" class="form-label">{{ 'teacherManage.courseEdit.cover' | t }}</label>
-            <input id="courseCover" type="file" class="form-control" [accept]="imageAccept" [disabled]="isSaving" (change)="onImageFile($event)">
-            <app-image-search [initialQuery]="form.controls.title.value || ''" [disabled]="isSaving" (imageSelected)="selectImage($event)" />
-            @if (coverPreview(); as cover) {
-              <img [src]="cover" [attr.alt]="'teacherManage.courseEdit.coverAlt' | t" class="img-thumbnail mt-2" style="max-height: 160px">
-            }
-            @if (imageFile) {
-              <button type="button" class="btn btn-sm btn-link" [disabled]="isSaving" (click)="selectImage(null)">{{ 'teacherManage.courseEdit.discardImage' | t }}</button>
-            }
-          </div>
-          <div class="mb-3">
-            <label for="courseIntroVideo" class="form-label">{{ 'teacherManage.courseEdit.introVideo' | t }}</label>
-            <input type="url" class="form-control" id="courseIntroVideo" formControlName="introVideoUrl"
-                   placeholder="https://www.youtube.com/watch?v=…" aria-describedby="courseIntroVideoHelp" />
-            <div class="form-text" id="courseIntroVideoHelp">{{ 'teacherManage.courseEdit.introVideoHelp' | t }}</div>
-            @if (savedIntroVideo(); as video) {
-              <div class="mt-2"><app-video-embed [url]="video" [title]="'teacherManage.courseEdit.introVideoPreview' | t" /></div>
-            }
-          </div>
-
-          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-4 mb-3">
-            <h6 class="eyebrow m-0">{{ 'teacherManage.courseEdit.sales' | t }}</h6>
-            <button type="button" class="btn btn-sm btn-link p-0"
-                    (click)="hotmartSection.focus({ preventScroll: true }); hotmartSection.scrollIntoView({ block: 'start' })">
-              {{ 'teacherManage.courseEdit.hotmartTitle' | t }}
-            </button>
-          </div>
-          <div class="row g-3 mb-3">
-            <div class="col-7">
-              <label for="coursePrice" class="form-label">{{ 'teacherManage.courseEdit.price' | t }}</label>
-              <input type="number" class="form-control" id="coursePrice" formControlName="price" min="0" step="0.01"
-                     [class.is-invalid]="form.controls.price.invalid && form.controls.price.touched" />
-              <div class="form-text">{{ 'teacherManage.courseEdit.priceHelp' | t }}</div>
-            </div>
-            <div class="col-5">
-              <label for="courseCurrency" class="form-label">{{ 'teacherManage.courseEdit.currency' | t }}</label>
-              <select class="form-select" id="courseCurrency" formControlName="currency">
-                @for (c of currencies; track c.code) {
-                  <option [value]="c.code">{{ c.label | t }}</option>
-                }
-              </select>
-            </div>
-          </div>
-          <div class="mb-3">
-            <label for="courseSlug" class="form-label">{{ 'teacherManage.courseEdit.slug' | t }}</label>
-            <input type="text" class="form-control" id="courseSlug" formControlName="slug" [attr.placeholder]="'teacherManage.courseEdit.slugPlaceholder' | t"
-                   [class.is-invalid]="form.controls.slug.invalid" />
-            @if (form.controls.slug.invalid) {
-              <div class="invalid-feedback">{{ 'teacherManage.courseEdit.slugInvalid' | t }}</div>
-            } @else {
-              <div class="form-text">{{ 'teacherManage.courseEdit.slugHelp' | t }}</div>
-            }
-            @if (savedSlug(); as slug) {
-              @if (savedPublished()) {
-                <a class="d-inline-block mt-1 small" [href]="'/courses/' + slug" target="_blank" rel="noopener">{{ 'teacherManage.courseEdit.viewSalesPage' | t }}</a>
-              } @else { <small class="d-block mt-1 text-secondary-ui">{{ 'teacherManage.courseEdit.salesPageAfterPublish' | t }}</small> }
-            }
-          </div>
-          <div class="mb-3">
-            <label for="courseSales" class="form-label">{{ 'teacherManage.courseEdit.salesText' | t }}</label>
-            <textarea class="form-control" id="courseSales" formControlName="salesDescription" rows="5"
-                      placeholder="What students will learn, who it's for…"></textarea>
-          </div>
-          <div class="form-check form-switch mb-3">
-            <input class="form-check-input" type="checkbox" role="switch" id="coursePublished" formControlName="isPublished" />
-            <label class="form-check-label" for="coursePublished">{{ 'teacherManage.courseEdit.published' | t }}</label>
-          </div>
-
-          <h6 class="eyebrow mt-4 mb-3">{{ 'teacherManage.courseEdit.series' | t }}</h6>
-          <div class="mb-3">
-            <label for="courseNext" class="form-label">{{ 'teacherManage.courseEdit.nextCourse' | t }}</label>
-            <select class="form-select" id="courseNext" formControlName="nextCourseId" aria-describedby="courseNextHelp">
-              <option [ngValue]="null">{{ 'teacherManage.courseEdit.none' | t }}</option>
-              @for (c of otherCourses(); track c.id) {
-                <option [ngValue]="c.id">{{ c.title }}</option>
-              }
-            </select>
-            <div class="form-text" id="courseNextHelp">{{ 'teacherManage.courseEdit.nextCourseHelp' | t }}</div>
-          </div>
-          @if (form.controls.nextCourseId.value != null) {
+      <nav class="filter-chips px-3 pt-3" [attr.aria-label]="'teacherManage.courseEdit.parts' | t">
+        @for (part of sections; track part) {
+          <button type="button" class="filter-chip" [class.is-active]="section() === part" [attr.aria-pressed]="section() === part"
+                  [attr.data-part]="part" (click)="show(part)">{{ 'teacherManage.courseEdit.part.' + part | t }}</button>
+        }
+      </nav>
+      <div class="modal-body">
+        <div [formGroup]="form" [hidden]="section() !== 'info'" data-section="info">
             <div class="mb-3">
-              <label for="courseNextCoupon" class="form-label">{{ 'teacherManage.courseEdit.coupon' | t }}</label>
-              <select class="form-select" id="courseNextCoupon" formControlName="nextCourseCouponId" aria-describedby="courseNextCouponHelp">
-                <option [ngValue]="null">{{ 'teacherManage.courseEdit.noCoupon' | t }}</option>
-                @for (c of offerCoupons(); track c.id) {
-                  <option [ngValue]="c.id">{{ c.code }}</option>
+              <label for="courseTitle" class="form-label">{{ 'teacherManage.courseEdit.titleLabel' | t }}</label>
+              <input type="text" class="form-control" id="courseTitle" formControlName="title" [class.is-invalid]="form.controls.title.invalid && form.controls.title.touched" [attr.placeholder]="'teacherManage.courseEdit.titlePlaceholder' | t" />
+              @if (form.controls.title.invalid && form.controls.title.touched) {
+                <div class="invalid-feedback">{{ 'teacherManage.courseEdit.titleInvalid' | t }}</div>
+              }
+            </div>
+            <div class="mb-3">
+              <label for="courseLevel" class="form-label">{{ 'teacherManage.courseEdit.level' | t }}</label>
+              <select class="form-select" id="courseLevel" formControlName="level">
+                @for (level of levels; track level) {
+                  <option [value]="level">{{ level }}</option>
                 }
               </select>
-              <div class="form-text" id="courseNextCouponHelp">{{ 'teacherManage.courseEdit.couponHelp' | t }}</div>
+            </div>
+            <div class="mb-3">
+              <label for="courseDescription" class="form-label">{{ 'teacherManage.courseEdit.description' | t }}</label>
+              <textarea class="form-control" id="courseDescription" formControlName="description" rows="3" [attr.placeholder]="'teacherManage.courseEdit.descriptionPlaceholder' | t"></textarea>
+            </div>
+            <div class="mb-3">
+              <label for="courseCover" class="form-label">{{ 'teacherManage.courseEdit.cover' | t }}</label>
+              <input id="courseCover" type="file" class="form-control" [accept]="imageAccept" [disabled]="isSaving" (change)="onImageFile($event)">
+              <app-image-search [initialQuery]="form.controls.title.value || ''" [disabled]="isSaving" (imageSelected)="selectImage($event)" />
+              @if (coverPreview(); as cover) {
+                <img [src]="cover" [attr.alt]="'teacherManage.courseEdit.coverAlt' | t" class="img-thumbnail mt-2" style="max-height: 160px">
+              }
+              @if (imageFile) {
+                <button type="button" class="btn btn-sm btn-link" [disabled]="isSaving" (click)="selectImage(null)">{{ 'teacherManage.courseEdit.discardImage' | t }}</button>
+              }
+            </div>
+            <div class="mb-3">
+              <label for="courseIntroVideo" class="form-label">{{ 'teacherManage.courseEdit.introVideo' | t }}</label>
+              <input type="url" class="form-control" id="courseIntroVideo" formControlName="introVideoUrl"
+                     placeholder="https://www.youtube.com/watch?v=…" aria-describedby="courseIntroVideoHelp" />
+              <div class="form-text" id="courseIntroVideoHelp">{{ 'teacherManage.courseEdit.introVideoHelp' | t }}</div>
+              @if (savedIntroVideo(); as video) {
+                <div class="mt-2"><app-video-embed [url]="video" [title]="'teacherManage.courseEdit.introVideoPreview' | t" /></div>
+              }
+            </div>
+        </div>
+
+        <div [formGroup]="form" [hidden]="section() !== 'sale'" data-section="sale">
+          <fieldset class="mb-3">
+            <legend class="form-label">{{ 'teacherManage.courseEdit.charge' | t }}</legend>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="radio" name="courseCharge" id="courseFree" [checked]="!paid()" (change)="setPaid(false)" />
+              <label class="form-check-label" for="courseFree">{{ 'teacherManage.courseEdit.chargeFree' | t }}</label>
+            </div>
+            <div class="form-check form-check-inline">
+              <input class="form-check-input" type="radio" name="courseCharge" id="coursePaid" [checked]="paid()" (change)="setPaid(true)" />
+              <label class="form-check-label" for="coursePaid">{{ 'teacherManage.courseEdit.chargePaid' | t }}</label>
+            </div>
+          </fieldset>
+          @if (isFree()) {
+            <p class="notice" data-testid="free-course">{{ 'teacherManage.courseEdit.freeCourse' | t }}</p>
+          } @else {
+            <div data-testid="course-payment">
+              @if (store.course()?.platformPayments) {
+                <p class="form-text mt-0">{{ 'teacherManage.courseEdit.platformCharges' | t }}</p>
+              }
+              <h6 class="eyebrow mt-3 mb-2">{{ 'teacherManage.courseEdit.hotmartTitle' | t }}</h6>
+              @if (checkIssues().length) {
+                <div class="alert alert-warning py-2" role="status" data-testid="hotmart-check">
+                  <strong class="d-block">{{ 'teacherManage.courseEdit.checkTitle' | t }}</strong>
+                  @for (issue of checkIssues(); track issue) { <span class="d-block small">{{ 'teacherManage.courseEdit.check.' + issue | t }}</span> }
+                </div>
+              }
+
+              <section class="border rounded p-3 mb-3" data-step="create">
+                <h6 class="mb-2">{{ 'teacherManage.courseEdit.stepCreate' | t }}</h6>
+                @if (saleVisited()) {
+                  <app-hotmart-course-setup [courseId]="store.courseId()" [title]="form.controls.title.value || ''" />
+                }
+              </section>
+
+              <section class="border rounded p-3 mb-3" data-step="choose">
+                <h6 class="mb-2">{{ 'teacherManage.courseEdit.stepChoose' | t }}</h6>
+                <app-hotmart-offer-picker [productId]="form.controls.hotmartProductId.value || ''" [offerCode]="offerCode()"
+                                          (chosen)="chooseOffer($event)" (connection)="apiConnected.set($event)" (productChange)="pickProduct($event)" />
+                @if (apiConnected() === false) {
+                  <p class="form-text mt-0" data-testid="no-api">{{ 'teacherManage.courseEdit.noApi' | t }}</p>
+                }
+                @if (offerCode()) {
+                  <p class="mb-2" data-testid="offer-price">{{ 'teacherManage.courseEdit.offerDerived' | t: { price: priceLabel() } }}</p>
+                } @else if (manual() || store.course()?.platformPayments) {
+                  <div class="row g-3 mb-3">
+                    <div class="col-7">
+                      <label for="coursePrice" class="form-label">{{ 'teacherManage.courseEdit.price' | t }}</label>
+                      <input type="number" class="form-control" id="coursePrice" formControlName="price" min="0" step="0.01"
+                             [class.is-invalid]="form.controls.price.invalid && form.controls.price.touched" />
+                      <div class="form-text">{{ 'teacherManage.courseEdit.priceHelp' | t }}</div>
+                    </div>
+                    <div class="col-5">
+                      <label for="courseCurrency" class="form-label">{{ 'teacherManage.courseEdit.currency' | t }}</label>
+                      <select class="form-select" id="courseCurrency" formControlName="currency">
+                        @for (c of currencies; track c.code) {
+                          <option [value]="c.code">{{ c.label | t }}</option>
+                        }
+                      </select>
+                    </div>
+                  </div>
+                } @else {
+                  <p class="form-text mt-0">{{ 'teacherManage.courseEdit.priceFromOffer' | t }}</p>
+                }
+                @if (manual()) {
+                  <div class="mb-3">
+                    <label for="hotmartProduct" class="form-label">{{ 'teacherManage.courseEdit.hotmartProduct' | t }}</label>
+                    <input class="form-control" id="hotmartProduct" formControlName="hotmartProductId" maxlength="40" autocomplete="off"
+                           aria-describedby="hotmartProductHelp"
+                           [class.is-invalid]="form.hasError('hotmartProductMissing') ||
+                             (form.controls.hotmartProductId.invalid && form.controls.hotmartProductId.touched)" />
+                    @if (form.controls.hotmartProductId.invalid && form.controls.hotmartProductId.touched) {
+                      <div class="invalid-feedback">{{ 'teacherManage.courseEdit.hotmartProductInvalid' | t }}</div>
+                    } @else if (form.hasError('hotmartProductMissing')) {
+                      <div class="invalid-feedback">{{ 'teacherManage.courseEdit.hotmartProductMissing' | t }}</div>
+                    }
+                    <div class="form-text" id="hotmartProductHelp">{{ 'teacherManage.courseEdit.hotmartProductHelp' | t }}</div>
+                    <app-hotmart-guide-image file="product-id" label="teacherManage.courseEdit.hotmartImageProduct" />
+                  </div>
+                }
+                @if (manual() || needsLink()) {
+                  <div class="mb-2">
+                    <label for="hotmartUrl" class="form-label">{{ 'teacherManage.courseEdit.hotmartUrl' | t }}</label>
+                    <input class="form-control" id="hotmartUrl" type="url" formControlName="hotmartCheckoutUrl" maxlength="500" autocomplete="off"
+                           placeholder="https://pay.hotmart.com/…" aria-describedby="hotmartUrlHelp"
+                           [class.is-invalid]="form.controls.hotmartCheckoutUrl.invalid && form.controls.hotmartCheckoutUrl.touched" />
+                    @if (form.controls.hotmartCheckoutUrl.invalid && form.controls.hotmartCheckoutUrl.touched) {
+                      <div class="invalid-feedback">{{ 'teacherManage.courseEdit.hotmartUrlInvalid' | t }}</div>
+                    }
+                    <div class="form-text" id="hotmartUrlHelp">{{ 'teacherManage.courseEdit.hotmartUrlHelp' | t }}</div>
+                    <app-hotmart-guide-image file="checkout" label="teacherManage.courseEdit.hotmartImageCheckout" />
+                  </div>
+                } @else if (apiConnected()) {
+                  <button type="button" class="btn btn-sm btn-link ps-0" data-testid="write-by-hand" (click)="manualOpen.set(true)">
+                    {{ 'teacherManage.courseEdit.writeByHand' | t }}
+                  </button>
+                }
+              </section>
+
+              <section class="border rounded p-3 mb-3" data-step="ready">
+                <h6 class="mb-2">{{ 'teacherManage.courseEdit.stepReady' | t }}</h6>
+                <ul class="list-unstyled small" data-testid="sale-checklist">
+                  @for (item of checklist(); track item.key) {
+                    <li [attr.data-done]="item.done">
+                      <span aria-hidden="true">{{ item.done ? '✓' : '○' }}</span>
+                      {{ 'teacherManage.courseEdit.ready.' + item.key | t }}
+                      <span class="visually-hidden">{{ (item.done ? 'teacherManage.courseEdit.ready.done' : 'teacherManage.courseEdit.ready.pending') | t }}</span>
+                    </li>
+                  }
+                </ul>
+                <app-teacher-hotmart-connection />
+                <p class="small mb-0">{{ 'teacherManage.courseEdit.allProducts' | t }}</p>
+                @if (needsVerifiedHotmart()) {
+                  <p class="form-text text-danger mb-0">{{ 'teacherManage.courseEdit.hotmartVerifyFirst' | t }}</p>
+                }
+              </section>
             </div>
           }
+            <div class="mb-3">
+              <label for="courseSales" class="form-label">{{ 'teacherManage.courseEdit.salesText' | t }}</label>
+              <textarea class="form-control" id="courseSales" formControlName="salesDescription" rows="5"
+                        placeholder="What students will learn, who it's for…"></textarea>
+            </div>
+            <h6 class="eyebrow mt-4 mb-3">{{ 'teacherManage.courseEdit.series' | t }}</h6>
+            <div class="mb-3">
+              <label for="courseNext" class="form-label">{{ 'teacherManage.courseEdit.nextCourse' | t }}</label>
+              <select class="form-select" id="courseNext" formControlName="nextCourseId" aria-describedby="courseNextHelp">
+                <option [ngValue]="null">{{ 'teacherManage.courseEdit.none' | t }}</option>
+                @for (c of otherCourses(); track c.id) {
+                  <option [ngValue]="c.id">{{ c.title }}</option>
+                }
+              </select>
+              <div class="form-text" id="courseNextHelp">{{ 'teacherManage.courseEdit.nextCourseHelp' | t }}</div>
+            </div>
+            @if (form.controls.nextCourseId.value != null) {
+              <div class="mb-3">
+                <label for="courseNextCoupon" class="form-label">{{ 'teacherManage.courseEdit.coupon' | t }}</label>
+                <select class="form-select" id="courseNextCoupon" formControlName="nextCourseCouponId" aria-describedby="courseNextCouponHelp">
+                  <option [ngValue]="null">{{ 'teacherManage.courseEdit.noCoupon' | t }}</option>
+                  @for (c of offerCoupons(); track c.id) {
+                    <option [ngValue]="c.id">{{ c.code }}</option>
+                  }
+                </select>
+                <div class="form-text" id="courseNextCouponHelp">{{ 'teacherManage.courseEdit.couponHelp' | t }}</div>
+              </div>
+            }
+        </div>
 
-          <h6 #hotmartSection tabindex="-1" class="eyebrow mt-4 mb-2">{{ 'teacherManage.courseEdit.hotmartTitle' | t }}</h6>
-          <p class="form-text mt-0">{{ 'teacherManage.courseEdit.hotmartIntro' | t }}</p>
-          <app-teacher-hotmart-connection />
+        @if (saleVisited()) {
+          <details class="border rounded p-3 mb-3" data-testid="course-expectations" [hidden]="section() !== 'sale'"
+                   [open]="expectationsOpen()" (toggle)="expectationsOpen.set($any($event.target).open)">
+            <summary class="fw-semibold">{{ 'sales.editor.title' | t }}</summary>
+            <app-expectations-editor [course]="store.courseId()" [embedded]="true" />
+          </details>
+        }
 
-          @if (hasSharedHotmart() && !hotmartConnection()?.verified()) {
-            <p class="form-text">{{ 'teacherManage.courseEdit.hotmartLegacyCourse' | t }}</p>
+        <div [formGroup]="form" [hidden]="section() !== 'publish'" data-section="publish">
+          @if (blockers().length) {
+            <div class="alert alert-warning py-2" role="status" data-testid="publish-blockers">
+              <strong class="d-block">{{ 'teacherManage.courseEdit.blockersTitle' | t }}</strong>
+              <ul class="mb-0 ps-3">
+                @for (item of blockers(); track item.key) {
+                  <li>
+                    <button type="button" class="btn btn-sm btn-link p-0 text-start" (click)="show(item.section)">{{ 'teacherManage.courseEdit.missing.' + item.key | t }}</button>
+                  </li>
+                }
+              </ul>
+            </div>
+          } @else {
+            <p class="notice" data-testid="publish-ready">{{ 'teacherManage.courseEdit.readyToPublish' | t }}</p>
           }
-          @if ((hasSharedHotmart() && hotmartConnection()?.verified()) || hotmartConnection()?.legacy()?.canManage) {
-            <div class="form-check mb-3">
-              <input type="checkbox" class="form-check-input" id="hotmartOwnAccount" formControlName="hotmartOwnAccount"
-                     aria-describedby="hotmartOwnAccountHelp" />
-              <label class="form-check-label" for="hotmartOwnAccount">{{ 'teacherManage.courseEdit.hotmartUseOwn' | t }}</label>
-              <div class="form-text" id="hotmartOwnAccountHelp">{{ 'teacherManage.courseEdit.hotmartUseOwnHelp' | t }}</div>
+          @if (suggestions().length) {
+            <div class="mb-3" data-testid="publish-suggestions">
+              <span class="d-block fw-semibold small">{{ 'teacherManage.courseEdit.suggestionsTitle' | t }}</span>
+              <ul class="small mb-0 ps-3">
+                @for (item of suggestions(); track item) { <li>{{ 'teacherManage.courseEdit.suggestion.' + item | t }}</li> }
+              </ul>
             </div>
           }
-          <div class="small fw-semibold mb-2">{{ 'teacherManage.courseEdit.hotmartLinkProduct' | t }}</div>
-          <p class="small mb-2">{{ 'teacherManage.courseEdit.hotmartSameProduct' | t }}</p>
-          <a class="btn btn-sm btn-outline-secondary text-wrap mb-3" href="https://app.hotmart.com/products/producer"
-             target="_blank" rel="noopener noreferrer">{{ 'teacherManage.courseEdit.hotmartOpenProducts' | t }}</a>
-          <div class="mb-3">
-            <label for="hotmartProduct" class="form-label">{{ 'teacherManage.courseEdit.hotmartProduct' | t }}</label>
-            <input class="form-control" id="hotmartProduct" formControlName="hotmartProductId" maxlength="40" autocomplete="off"
-                   aria-describedby="hotmartProductHelp"
-                   [class.is-invalid]="form.hasError('hotmartProductMissing') ||
-                     (form.controls.hotmartProductId.invalid && form.controls.hotmartProductId.touched)" />
-            @if (form.controls.hotmartProductId.invalid && form.controls.hotmartProductId.touched) {
-              <div class="invalid-feedback">{{ 'teacherManage.courseEdit.hotmartProductInvalid' | t }}</div>
-            } @else if (form.hasError('hotmartProductMissing')) {
-              <div class="invalid-feedback">{{ 'teacherManage.courseEdit.hotmartProductMissing' | t }}</div>
-            }
-            <div class="form-text" id="hotmartProductHelp">{{ 'teacherManage.courseEdit.hotmartProductHelp' | t }}</div>
-            <app-hotmart-guide-image file="product-id" label="teacherManage.courseEdit.hotmartImageProduct" />
-          </div>
-          <div class="mb-3">
-            <label for="hotmartUrl" class="form-label">{{ 'teacherManage.courseEdit.hotmartUrl' | t }}</label>
-            <input class="form-control" id="hotmartUrl" type="url" formControlName="hotmartCheckoutUrl" maxlength="500" autocomplete="off"
-                   placeholder="https://pay.hotmart.com/…" aria-describedby="hotmartUrlHelp"
-                   [class.is-invalid]="form.controls.hotmartCheckoutUrl.invalid && form.controls.hotmartCheckoutUrl.touched" />
-            @if (form.controls.hotmartCheckoutUrl.invalid && form.controls.hotmartCheckoutUrl.touched) {
-              <div class="invalid-feedback">{{ 'teacherManage.courseEdit.hotmartUrlInvalid' | t }}</div>
-            }
-            <div class="form-text" id="hotmartUrlHelp">{{ 'teacherManage.courseEdit.hotmartUrlHelp' | t }}</div>
-            <app-hotmart-guide-image file="checkout" label="teacherManage.courseEdit.hotmartImageCheckout" />
-            @if (needsVerifiedHotmart()) {
-              <p class="form-text text-danger mb-0">{{ 'teacherManage.courseEdit.hotmartVerifyFirst' | t }}</p>
+            <div class="form-check form-switch mb-3">
+              <input class="form-check-input" type="checkbox" role="switch" id="coursePublished" formControlName="isPublished" />
+              <label class="form-check-label" for="coursePublished">{{ 'teacherManage.courseEdit.published' | t }}</label>
+            </div>
+            <div class="mb-3">
+              <label for="courseSlug" class="form-label">{{ 'teacherManage.courseEdit.slug' | t }}</label>
+              <input type="text" class="form-control" id="courseSlug" formControlName="slug" [attr.placeholder]="'teacherManage.courseEdit.slugPlaceholder' | t"
+                     [class.is-invalid]="form.controls.slug.invalid" />
+              @if (form.controls.slug.invalid) {
+                <div class="invalid-feedback">{{ 'teacherManage.courseEdit.slugInvalid' | t }}</div>
+              } @else {
+                <div class="form-text">{{ 'teacherManage.courseEdit.slugHelp' | t }}</div>
+              }
+              @if (savedSlug(); as slug) {
+                @if (savedPublished()) {
+                  <a class="d-inline-block mt-1 small" [href]="'/courses/' + slug" target="_blank" rel="noopener">{{ 'teacherManage.courseEdit.viewSalesPage' | t }}</a>
+                } @else { <small class="d-block mt-1 text-secondary-ui">{{ 'teacherManage.courseEdit.salesPageAfterPublish' | t }}</small> }
+              }
+            </div>
+
+          <hr>
+          <div data-testid="course-delete">
+            <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="deleting()" (click)="askDelete()">
+              {{ 'teacherManage.courseEdit.delete' | t }}
+            </button>
+            <p class="form-text mb-0">{{ 'teacherManage.courseEdit.deleteHelp' | t }}</p>
+            @if (deleteBlockedMessage()) {
+              <div class="alert alert-warning mt-2 mb-0" role="alert" data-testid="delete-blocked">
+                <span class="d-block">{{ deleteBlockedMessage() }}</span>
+                @if (savedPublished()) {
+                  <button type="button" class="btn btn-sm btn-secondary mt-2" [disabled]="deleting()" (click)="unpublish()">
+                    {{ 'teacherManage.courseEdit.unpublish' | t }}
+                  </button>
+                } @else {
+                  <span class="d-block small mt-1">{{ 'teacherManage.courseEdit.alreadyUnpublished' | t }}</span>
+                }
+              </div>
             }
           </div>
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" (click)="close()">{{ 'teacherManage.common.cancel' | t }}</button>
-          <button type="submit" class="btn btn-primary" [disabled]="form.invalid || needsVerifiedHotmart() || isSaving">{{ 'teacherManage.courseEdit.save' | t }}</button>
-        </div>
-      </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="close()">{{ 'teacherManage.common.cancel' | t }}</button>
+        <button type="button" class="btn btn-primary" [disabled]="isSaving" (click)="save()">{{ 'teacherManage.courseEdit.save' | t }}</button>
+      </div>
     </div>
   </div>
 </div>

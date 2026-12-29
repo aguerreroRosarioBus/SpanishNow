@@ -16,5 +16,7 @@ module.exports = sequelize.define('TeacherHotmartConnection', {
   apiTokenExpiresAt: D.DATE,
   apiStatus: D.STRING(20),
   apiAccount: D.STRING(254),
-  apiCheckedAt: D.DATE
+  apiCheckedAt: D.DATE,
+  // Contraseña (cifrada) del usuario de prueba que la docente entrega a Hotmart.
+  reviewerPassword: D.TEXT
 }, { tableName: 'teacher_hotmart_connections', timestamps: true });

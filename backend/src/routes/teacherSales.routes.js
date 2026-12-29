@@ -5,6 +5,7 @@ const { authMiddleware, isTeacher } = require('../middlewares/auth.middleware');
 const { Order, Course, User, Coupon, Affiliate } = require('../models');
 const sales = require('../services/salesService');
 const { registerRefund } = require('../services/orderService');
+const { zoneOf, dayIn } = require('../domain/teacherZone');
 const hotmart = require('../services/hotmartService');
 const teacherHotmart = require('../services/teacherHotmart');
 const { hasPermission } = require('../config/permissions');
@@ -13,7 +14,7 @@ for (const prefix of ['/sales', '/orders', '/hotmart']) router.use(prefix, authM
 
 router.get('/sales/summary', async (req, res) => {
   try {
-    const range = sales.parseRange(req.query);
+    const range = sales.parseRange(req.query, new Date(), zoneOf(req.user));
     if (range.error) return res.status(400).json({ error: range.error });
     res.json(await sales.summary(req.user.id, range));
   } catch (error) {
@@ -40,15 +41,15 @@ router.get('/orders/export.csv', async (req, res) => {
         started = true;
         res.status(200);
         res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-        res.setHeader('Content-Disposition', `attachment; filename="ventas-${new Date().toISOString().slice(0, 10)}.csv"`);
+        res.setHeader('Content-Disposition', `attachment; filename="ventas-${dayIn(new Date(), zoneOf(req.user))}.csv"`);
         res.write(`﻿${sales.csvHeader()}`); // BOM: Excel opens it as UTF-8
       }
-      res.write(rows.map(sales.csvLine).join(''));
+      res.write(rows.map(row => sales.csvLine(row, zoneOf(req.user))).join(''));
     });
     if (result.error) return res.status(400).json({ error: result.error });
     if (!started) {
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-      res.setHeader('Content-Disposition', `attachment; filename="ventas-${new Date().toISOString().slice(0, 10)}.csv"`);
+      res.setHeader('Content-Disposition', `attachment; filename="ventas-${dayIn(new Date(), zoneOf(req.user))}.csv"`);
       res.write(`﻿${sales.csvHeader()}`);
     }
     res.end();
@@ -113,6 +114,25 @@ router.get('/hotmart', (req, res) => {
   res.json({ canManage, configured: hotmart.configured(), ...(canManage ? { webhookUrl: hotmart.webhookUrl(req) } : {}) });
 });
 
+// Productos y ofertas de la cuenta de Hotmart (la misma conexión con la API que usan los paquetes). Solo consulta.
+const fromHotmart = work => async (req, res) => {
+  try {
+    res.set('Cache-Control', 'no-store').json(await work(req));
+  } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ error: error.message, code: error.code, params: {} });
+    console.error('Could not read Hotmart:', error.name);
+    res.status(500).json({ code: 'hotmart_api_unavailable' });
+  }
+};
+router.get('/hotmart/api', fromHotmart(req => require('../services/hotmartApiConnection').read(req.user.id)));
+router.get('/hotmart/api/products', fromHotmart(req => require('../services/hotmartOfferCheck').courseProducts(req.user.id)));
+router.get('/hotmart/api/products/:productId/offers', fromHotmart(req => {
+  if (!/^[A-Za-z0-9-]{1,40}$/.test(req.params.productId)) return Promise.reject(Object.assign(new Error('not_found'), { statusCode: 404, code: 'not_found' }));
+  return require('../services/hotmartOfferCheck').offers(req.user.id, req.params.productId);
+}));
+
+// Usuario y contraseña que la docente pega en Hotmart para que revisen el curso. Se crea solo la primera vez.
+router.get('/hotmart/reviewer', fromHotmart(req => require('../services/hotmartReviewer').credentials(req.user.id)));
 router.get('/hotmart/connection', async (req, res) => {
   res.set('Cache-Control', 'no-store');
   try {

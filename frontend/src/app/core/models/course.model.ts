@@ -25,6 +25,10 @@ export interface Course {
   salesDescription?: string | null;
   /** Solo en el detalle del curso (GET /courses/:id) */
   enrollmentCount?: number;
+  /** Solo en la lista de cursos de la docente. */
+  studentCount?: number;
+  /** Detalle para la docente: la plataforma cobra por sí sola (sin Hotmart). */
+  platformPayments?: boolean;
   /** Video de bienvenida (URL de embed normalizada por el servidor) o null. */
   introVideoUrl?: string | null;
   /** Curso siguiente de la serie y cupón para ofrecerlo (solo lo ve el docente). */
@@ -34,6 +38,10 @@ export interface Course {
   hotmartProductId?: string | null;
   hotmartCheckoutUrl?: string | null;
   hotmartOwnAccount?: boolean;
+  /** Oferta elegida desde la cuenta de Hotmart: de ella salen precio, moneda y enlace. */
+  hotmartOfferCode?: string | null;
+  /** Última comparación contra Hotmart (solo docente). */
+  hotmartCheck?: { issues: string[]; checkedAt: string } | null;
   /** Materiales generales del curso (sin unidad ni historia). Del alumno: sin fileUrl. */
   materials?: Material[];
 }
@@ -56,6 +64,10 @@ export interface Unit {
   /** Del alumno: la unidad sigue bloqueada y, si se sabe, desde cuándo está disponible. */
   locked?: boolean;
   availableAt?: string | null;
+  /** Fecha elegida por la docente ('YYYY-MM-DD') cuando es la que mantiene cerrada la unidad. */
+  availableOn?: string | null;
+  /** Alumnos con progreso (solo docente): lo que se perdería al borrarla. */
+  studentsWithProgress?: number;
 }
 
 /** PDF descargable. El link real nunca viaja: la descarga pasa por GET /materials/:id/download-url. */
@@ -87,6 +99,8 @@ export interface Story {
   hasLessonPlan?: boolean;
   /** Publicada si alguna revisión de su lección está publicada; Borrador en otro caso (solo en el detalle del curso). */
   lessonStatus?: 'draft' | 'published';
+  /** Alumnos con progreso en la historia (solo docente). */
+  studentsWithProgress?: number;
   order: number;
   questions?: Question[];
   repetitionActivities?: RepetitionActivity[];

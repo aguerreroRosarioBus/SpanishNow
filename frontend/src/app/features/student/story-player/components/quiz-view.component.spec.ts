@@ -32,3 +32,22 @@ it('quiz: conserva selección/borrador y error sin recargar ni reenviar al alter
   expect(f.nativeElement.textContent).not.toContain('PRIVATE_INTERNAL'); expect(toastText()).not.toContain('PRIVATE_INTERNAL');
   expect(c.answers()).toBe(answers); expect(api.submitAttempt).toHaveBeenCalledTimes(1);
 });
+
+it('quiz corregido: la opción elegida dice «Tu respuesta» y la correcta e incorrecta se marcan con icono y texto', () => {
+  const quiz = {id: 9, title: 'Q', passingScore: 70, questions: [{id: 1, prompt: '¿Dónde?', options: ['Córdoba', 'Madrid']}], bestAttempt: null};
+  const attempt = {score: 0, passed: false, bestScore: 0, results: [{questionId: 1, correct: false, correctIndex: 0}]};
+  TestBed.configureTestingModule({providers: [provideRouter([]),
+    {provide: QuizService, useValue: {getForStudent: () => of(quiz), submitAttempt: () => of(attempt)}},
+    {provide: LessonNavigationStore, useValue: {currentItem: signal({id: 'quiz-1', unit: {id: 1}}), currentUnit: () => ({id: 1}), unitNumber: () => 1, canGoNextUnit: () => false, canGoPrevious: () => true, courseFinished: () => false, nextCourse: () => null, handleLocked: () => false, quizResults: () => ({}), setQuizResult: () => {}}}
+  ]});
+  TestBed.inject(I18nService).setLocale('es');
+  const f = TestBed.createComponent(QuizViewComponent); f.detectChanges();
+  f.componentInstance.choose(0, 1); f.componentInstance.submit(); f.detectChanges();
+  const [right, chosen] = Array.from(f.nativeElement.querySelectorAll('.quiz-opt')) as HTMLElement[];
+  expect(right.classList).toContain('is-right');
+  expect(right.textContent).toContain('Correcta');
+  expect(right.textContent).not.toContain('Tu respuesta');
+  expect(chosen.classList).toContain('is-chosen-wrong');
+  expect(chosen.textContent).toContain('Tu respuesta');
+  expect(chosen.textContent).toContain('Incorrecta');
+});

@@ -27,9 +27,9 @@ describe('unitAvailability (the rule)', () => {
   });
 
   test('releaseAt: opens at that instant for everybody, whatever the enrolment date', () => {
-    const unit = at(null, { releaseAt: '2026-04-01' }); // a calendar date: opens at 00:00 UTC
-    expect(unitAvailability(unit, enrolledAt('2020-01-01T00:00:00Z'), T0)).toEqual({ locked: true, availableAt: new Date('2026-04-01T00:00:00.000Z') });
-    expect(unitAvailability(unit, enrolledAt('2026-02-01T00:00:00Z'), new Date('2026-04-01T00:00:00.000Z')).locked).toBe(false);
+    const unit = at(null, { releaseAt: '2026-04-01' }); // a calendar date: opens at 00:00 of the teacher (Argentina by default)
+    expect(unitAvailability(unit, enrolledAt('2020-01-01T00:00:00Z'), T0)).toEqual({ locked: true, availableAt: new Date('2026-04-01T03:00:00.000Z'), availableOn: '2026-04-01' });
+    expect(unitAvailability(unit, enrolledAt('2026-02-01T00:00:00Z'), new Date('2026-04-01T03:00:00.000Z')).locked).toBe(false);
   });
 
   test('both rules: it opens when BOTH are met (the later one)', () => {
@@ -38,8 +38,8 @@ describe('unitAvailability (the rule)', () => {
     const daysFirst = at(null, { releaseAfterDays: 2, releaseAt: '2026-03-20' });
     expect(unitAvailability(dateFirst, enrollment, new Date('2026-03-06T00:00:00Z'))).toEqual({ locked: true, availableAt: new Date('2026-03-11T10:00:00Z') });
     expect(unitAvailability(dateFirst, enrollment, new Date('2026-03-11T10:00:00Z')).locked).toBe(false);
-    expect(unitAvailability(daysFirst, enrollment, new Date('2026-03-10T00:00:00Z'))).toEqual({ locked: true, availableAt: new Date('2026-03-20T00:00:00Z') });
-    expect(unitAvailability(daysFirst, enrollment, new Date('2026-03-20T00:00:00Z')).locked).toBe(false);
+    expect(unitAvailability(daysFirst, enrollment, new Date('2026-03-10T00:00:00Z'))).toEqual({ locked: true, availableAt: new Date('2026-03-20T03:00:00Z'), availableOn: '2026-03-20' });
+    expect(unitAvailability(daysFirst, enrollment, new Date('2026-03-20T03:00:00Z')).locked).toBe(false);
   });
 
   test('a days rule without an enrolment fails closed', () => {
@@ -50,7 +50,7 @@ describe('unitAvailability (the rule)', () => {
     const closed = { courseId: 1, releaseAt: new Date(Date.now() + 10 * DAY_MS).toISOString().slice(0, 10) };
     await expect(assertUnitOpen({ id: 1, role: 'teacher' }, closed)).resolves.toBeUndefined();
     await expect(assertUnitOpen({ id: 2, role: 'student' }, closed, { enrollment: enrolledAt('2026-01-01T00:00:00Z') })).rejects.toMatchObject({
-      status: 403, code: 'content_locked', availableAt: new Date(`${closed.releaseAt}T00:00:00.000Z`).toISOString()
+      status: 403, code: 'content_locked', availableAt: new Date(`${closed.releaseAt}T03:00:00.000Z`).toISOString(), availableOn: closed.releaseAt
     });
     expect(new ContentLockedError(null).availableAt).toBeNull();
   });
@@ -68,12 +68,24 @@ describe('unitAvailability (the rule)', () => {
   });
 });
 
+describe('releaseAt follows the teacher\'s time zone and shows the chosen date everywhere', () => {
+  const unit = at(null, { releaseAt: '2026-04-01' });
+  const student = enrolledAt('2020-01-01T00:00:00Z');
+  test('Argentina by default, the zone the teacher chose otherwise', () => {
+    expect(unitAvailability(unit, student, new Date('2026-04-01T00:30:00Z')).locked).toBe(true); // still March 31 in Buenos Aires
+    expect(unitAvailability(unit, student, new Date('2026-04-01T03:00:00Z')).locked).toBe(false);
+    expect(unitAvailability(unit, student, new Date('2026-03-31T23:00:00Z'), 'Europe/Madrid')).toEqual({ locked: false, availableAt: null });
+    expect(unitAvailability(unit, student, new Date('2026-03-31T20:00:00Z'), 'Europe/Madrid'))
+      .toEqual({ locked: true, availableAt: new Date('2026-03-31T22:00:00Z'), availableOn: '2026-04-01' });
+  });
+});
+
 describe('drip content over HTTP', () => {
   let world; let lesson; let story; let q1; let keys; let unitMaterial; let storyMaterial; let courseMaterial; let quizUrl; let tooltip; let comment;
   const ymd = date => date.toISOString().slice(0, 10);
-  // releaseAt is a calendar date: the unit opens at 00:00 UTC of that day
+  // releaseAt is a calendar date: the unit opens at 00:00 of the teacher's day (no zone chosen: Argentina)
   const future = () => ymd(new Date(Date.now() + 5 * DAY_MS));
-  const startOf = day => new Date(`${day}T00:00:00.000Z`);
+  const startOf = day => new Date(`${day}T03:00:00.000Z`);
   const lockUnit = values => world.unit.update({ releaseAfterDays: null, releaseAt: null, ...values });
   const setEnrolledAt = (enrollment, date) => require('../src/config/database').query('UPDATE enrollments SET createdAt = ? WHERE id = ?', { replacements: [date, enrollment.id] });
   const lockedBody = res => ({ status: res.status, code: res.body.code, availableAt: res.body.availableAt });

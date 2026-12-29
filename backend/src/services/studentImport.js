@@ -146,12 +146,12 @@ async function grantAccess({ course, email, name, source }) {
  * Builds and sends the invitation. Accounts created now, or created earlier and still without a chosen password,
  * get a set-password link; the rest a sign-in link.
  */
-async function sendInvitation({ course, teacherName, user, userCreated = false }) {
+async function sendInvitation({ course, teacherName, user, userCreated = false, moved = true }) {
   const needsPassword = userCreated || await hasPendingInvite(user.id);
   const inviteToken = needsPassword ? await createToken(user, 'invite') : null;
   await sendMail({
     to: user.email,
-    ...templates.invitation({ name: user.name, course, teacherName, inviteToken, hasAccount: !needsPassword, locale: user.locale })
+    ...templates.invitation({ name: user.name, course, teacherName, inviteToken, hasAccount: !needsPassword, locale: user.locale, moved })
   });
 }
 

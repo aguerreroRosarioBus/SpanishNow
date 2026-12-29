@@ -54,7 +54,8 @@
           @for (o of rows(); track o.id) {
             <tr>
               <td [attr.data-label]="'teacherCommerce.date' | t">{{ date(o.paidAt ?? o.createdAt) }}</td>
-              <td [attr.data-label]="'teacherCommerce.buyer' | t">{{ o.buyer.name }}<small class="d-block text-secondary-ui">{{ o.buyer.email }}</small></td>
+              <td [attr.data-label]="'teacherCommerce.buyer' | t">{{ o.buyer.name }}<small class="d-block text-secondary-ui">{{ o.buyer.email }}</small>
+                @if (o.paidWithEmail) { <small class="d-block text-secondary-ui">{{ 'teacherCommerce.paidWith' | t: {email: o.paidWithEmail} }}</small> }</td>
               <td [attr.data-label]="'teacherCommerce.course' | t">{{ o.course.title }}</td>
               <td class="num" [attr.data-label]="'teacherCommerce.amount' | t">
                 {{ money(o.amount, o.currency) }}
@@ -68,6 +69,10 @@
               <td [attr.data-label]="'teacherCommerce.status' | t">
                 <span class="badge-status" [class.badge-status--published]="badge(o) === 'paid'" [class.badge-status--draft]="badge(o) !== 'paid' && badge(o) !== 'refunded' && badge(o) !== 'partial'"
                       [class.badge-status--warn]="badge(o) === 'partial'" [class.badge-status--danger]="badge(o) === 'refunded' || badge(o) === 'failed'">{{ badgeLabel(o) }}</span>
+                @if (o.reviewReason && o.status === 'paid') {
+                  <span class="badge-status badge-status--warn mt-1" data-testid="order-review">{{ 'teacherCommerce.review' | t }}</span>
+                  <small class="d-block order-review">{{ 'teacherCommerce.review.' + o.reviewReason | t }}</small>
+                }
               </td>
               <td><div ngbDropdown container="body" placement="bottom-end"><button type="button" class="btn btn-ghost btn-sm" ngbDropdownToggle [attr.aria-label]="('refine.details'|t)+' — '+o.buyer.name">{{'refine.details'|t}}</button><div ngbDropdownMenu>
                 <div class="order-menu-detail"><strong>{{o.course.title}}</strong><p>{{'teacherCommerce.provider'|t}}: {{providerLabel(o.provider)}}</p>

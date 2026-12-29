@@ -40,6 +40,11 @@ const User = sequelize.define('User', {
     allowNull: false,
     defaultValue: false
   },
+  // Usuario de prueba de Hotmart de esta docente (services/hotmartReviewer.js); null en las cuentas normales.
+  reviewerForTeacherId: {
+    type: DataTypes.INTEGER,
+    allowNull: true
+  },
   // Suspended accounts cannot sign in and their tokens stop working.
   suspendedAt: {
     type: DataTypes.DATE,

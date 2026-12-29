@@ -66,9 +66,12 @@ describe('meses y monedas', () => {
   });
   it('monthLabel', () => { expect(monthLabel('2026-03')).toBe('mar 2026'); });
   it('periodRange', () => {
-    const today = new Date(2026, 5, 15);
+    const today = new Date('2026-06-15T15:00:00Z');
     expect(periodRange('30d', today)).toEqual({ from: '2026-05-16', to: '2026-06-15' });
     expect(periodRange('12m', today)).toEqual({ from: '2025-06-15', to: '2026-06-15' });
     expect(periodRange('all', today)).toEqual({});
+    // 22:00 del 15 en Argentina ya es 16 en UTC: sigue siendo el 15.
+    expect(periodRange('30d', new Date('2026-06-16T01:00:00Z'))).toEqual({ from: '2026-05-16', to: '2026-06-15' });
+    expect(periodRange('30d', new Date('2026-06-16T01:00:00Z'), 'Europe/Madrid').to).toBe('2026-06-16');
   });
 });

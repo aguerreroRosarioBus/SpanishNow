@@ -1,24 +1,28 @@
-<div class="page-container">
-  <nav class="breadcrumb-nav" [attr.aria-label]="'sales.editor.back' | t">
-    <a [routerLink]="['/teacher/course', courseId, 'manage']">{{ 'sales.editor.back' | t }}</a>
-  </nav>
-
-  <div class="page-header">
-    <div class="page-header__main">
-      <h1 class="page-title">{{ 'sales.editor.title' | t }}</h1>
-      <p class="page-summary">{{ 'sales.editor.summary' | t }}</p>
-      <p class="page-summary">
-        @if (version() > 0) { {{ 'sales.editor.version' | t : { version: version() } }} } @else { {{ 'sales.editor.notSet' | t }} }
-      </p>
+<div [class.page-container]="!embedded()">
+  @if (!embedded()) {
+    <nav class="breadcrumb-nav" [attr.aria-label]="'sales.editor.back' | t">
+      <a [routerLink]="['/teacher/course', courseId, 'manage']">{{ 'sales.editor.back' | t }}</a>
+    </nav>
+  
+    <div class="page-header">
+      <div class="page-header__main">
+        <h1 class="page-title">{{ 'sales.editor.title' | t }}</h1>
+        <p class="page-summary">{{ 'sales.editor.summary' | t }}</p>
+        <p class="page-summary">
+          @if (version() > 0) { {{ 'sales.editor.version' | t : { version: version() } }} } @else { {{ 'sales.editor.notSet' | t }} }
+        </p>
+      </div>
     </div>
-  </div>
+  }
+
+  @if (embedded()) { <p class="form-text mt-0">{{ 'sales.editor.summary' | t }}</p> }
 
   @if (state() === 'loading') {
     <div class="text-center py-5" role="status"><div class="spinner-border text-primary" aria-hidden="true"></div></div>
   } @else if (state() === 'error') {
     <div class="state-box state-box--error" role="status"><span>{{ 'sales.editor.loadError' | t }}</span></div>
   } @else {
-    <form class="sheet" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <form [class.sheet]="!embedded()" [formGroup]="form" (ngSubmit)="save()" novalidate>
       <div class="row g-4">
         @for (locale of locales; track locale) {
           <fieldset class="col-12 col-lg-6" [formGroupName]="locale" [attr.lang]="locale">
@@ -41,13 +45,15 @@
       @if (missing()) {
         <div class="alert alert-danger" role="alert">{{ 'sales.editor.required' | t }}</div>
       }
-      <button type="submit" class="btn btn-primary" [disabled]="saving()">
-        @if (saving()) { <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> }
-        {{ 'sales.editor.save' | t }}
-      </button>
+      @if (!embedded()) {
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) { <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> }
+          {{ 'sales.editor.save' | t }}
+        </button>
+      }
     </form>
 
-    @if (preview(); as p) {
+    @if (!embedded() && preview(); as p) {
       <section class="mt-5" aria-labelledby="exp-preview">
         <h2 id="exp-preview" class="h5">{{ 'legal.admin.preview' | t }} · {{ 'sales.expectations.title' | t }}</h2>
         <app-expectations-view [expectations]="p" />

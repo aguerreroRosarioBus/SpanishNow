@@ -24,8 +24,15 @@
     <div class="card-grid">
       @for (course of courses(); track course.id) {
         <app-course-card [title]="course.title" [level]="course.level" [description]="course.description" [imageUrl]="course.imageUrl">
+          <div card-meta class="d-flex flex-wrap align-items-center gap-2 small mt-auto" data-testid="course-meta">
+            <span class="badge-status badge-status--dot" [class.badge-status--published]="course.isPublished" [class.badge-status--draft]="!course.isPublished">
+              {{ (course.isPublished ? 'teacherDashboard.published' : 'teacherDashboard.draft') | t }}
+            </span>
+            <span class="fw-semibold">{{ priceLabel(course) }}</span>
+            <span class="text-secondary-ui">{{ 'teacherDashboard.studentCount' | t:{ count: course.studentCount ?? 0 } }}</span>
+          </div>
           <a [routerLink]="['/teacher/course', course.id, 'manage']" class="btn btn-secondary flex-grow-1">{{ 'teacherDashboard.manageContent' | t }}</a>
-          <button type="button" class="btn btn-secondary" (click)="openEditModal(course)">{{ 'teacherDashboard.edit' | t }}</button>
+          <a [routerLink]="['/teacher/course', course.id, 'manage']" [queryParams]="{ edit: 1 }" class="btn btn-secondary">{{ 'teacherDashboard.edit' | t }}</a>
         </app-course-card>
       }
     </div>
@@ -132,121 +139,6 @@
         >
           <span *ngIf="isCreating()" class="spinner-border spinner-border-sm me-2"></span>
           {{ (isCreating() ? 'teacherDashboard.creating' : 'teacherDashboard.create') | t }}
-        </button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- Modal para editar curso -->
-<div *ngIf="showEditModal()" class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="editCourseTitle" appModalFocus (modalDismiss)="closeEditModal()" style="background-color: rgba(0,0,0,0.5);">
-  <div class="modal-dialog modal-dialog-centered modal-lg">
-    <div class="modal-content">
-      <!-- Header -->
-      <div class="modal-header">
-        <h5 class="modal-title" id="editCourseTitle">{{ 'teacherDashboard.editTitle' | t }}</h5>
-        <button type="button" class="btn-close" (click)="closeEditModal()" [attr.aria-label]="'teacherDashboard.close' | t"></button>
-      </div>
-
-      <!-- Body con formulario -->
-      <div class="modal-body">
-        <form [formGroup]="editCourseForm" (ngSubmit)="updateCourse()">
-          <!-- Título -->
-          <div class="mb-3">
-            <label for="edit-title" class="form-label">{{ 'teacherDashboard.courseTitleLabel' | t }}</label>
-            <input
-              type="text"
-              class="form-control"
-              id="edit-title"
-              formControlName="title"
-              [class.is-invalid]="hasEditError('title')"
-              [placeholder]="'teacherDashboard.courseTitlePlaceholder' | t"
-            >
-            <div *ngIf="hasEditError('title')" class="invalid-feedback">
-              {{ getEditErrorMessage('title') }}
-            </div>
-          </div>
-
-          <!-- Descripción -->
-          <div class="mb-3">
-            <label for="edit-description" class="form-label">{{ 'teacherDashboard.descriptionLabel' | t }}</label>
-            <textarea
-              class="form-control"
-              id="edit-description"
-              formControlName="description"
-              [class.is-invalid]="hasEditError('description')"
-              rows="4"
-              [placeholder]="'teacherDashboard.descriptionPlaceholder' | t"
-            ></textarea>
-            <div *ngIf="hasEditError('description')" class="invalid-feedback">
-              {{ getEditErrorMessage('description') }}
-            </div>
-          </div>
-
-          <!-- Nivel -->
-          <div class="mb-3">
-            <label for="edit-level" class="form-label">{{ 'teacherDashboard.levelLabel' | t }}</label>
-            <select
-              class="form-select"
-              id="edit-level"
-              formControlName="level"
-              [class.is-invalid]="hasEditError('level')"
-            >
-              <option *ngFor="let level of levels" [value]="level">{{ level }}</option>
-            </select>
-            <small class="form-text text-muted">
-              {{ 'teacherDashboard.levelHint' | t }}
-            </small>
-            <div *ngIf="hasEditError('level')" class="invalid-feedback">
-              {{ getEditErrorMessage('level') }}
-            </div>
-          </div>
-
-          <!-- Imagen actual -->
-          <div *ngIf="editingCourse()?.imageUrl" class="mb-3">
-            <label class="form-label">{{ 'teacherDashboard.currentImage' | t }}</label>
-            <div>
-              <img [src]="editingCourse()?.imageUrl" [alt]="'teacherDashboard.currentImageAlt' | t" class="img-thumbnail" style="max-height: 150px;">
-            </div>
-          </div>
-
-          <!-- Nueva imagen -->
-          <div class="mb-3">
-            <label for="edit-image" class="form-label">{{ 'teacherDashboard.imageChange' | t }}</label>
-            <input
-              type="file"
-              class="form-control"
-              id="edit-image"
-              [accept]="imageAccept"
-              (change)="onEditImageSelected($event)"
-            >
-            <app-image-search [initialQuery]="editCourseForm.get('title')?.value || ''" [disabled]="isUpdating()" (imageSelected)="selectSearchImage($event, true)" />
-            <small class="form-text text-muted">
-              {{ 'teacherDashboard.imageFormatsKeep' | t }}
-            </small>
-
-            <!-- Preview de la nueva imagen -->
-            <div *ngIf="editImagePreview" class="mt-3">
-              <p class="small text-muted mb-2">{{ 'teacherDashboard.newImage' | t }}</p>
-              <img [src]="editImagePreview" [alt]="'teacherDashboard.previewAlt' | t" class="img-thumbnail" style="max-height: 200px;">
-            </div>
-          </div>
-        </form>
-      </div>
-
-      <!-- Footer -->
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" (click)="closeEditModal()" [disabled]="isUpdating()">
-          {{ 'teacherDashboard.cancel' | t }}
-        </button>
-        <button
-          type="button"
-          class="btn btn-primary"
-          (click)="updateCourse()"
-          [disabled]="editCourseForm.invalid || isUpdating()"
-        >
-          <span *ngIf="isUpdating()" class="spinner-border spinner-border-sm me-2"></span>
-          {{ (isUpdating() ? 'teacherDashboard.saving' : 'teacherDashboard.save') | t }}
         </button>
       </div>
     </div>

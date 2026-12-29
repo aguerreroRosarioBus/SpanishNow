@@ -50,26 +50,12 @@ export class TeacherDashboardComponent implements OnInit {
   selectedImageFile: File | null = null;
   imagePreview: string | null = null;
 
-  // Edit modal state
-  showEditModal = signal<boolean>(false);
-  editingCourse = signal<Course | null>(null);
-  isUpdating = signal<boolean>(false);
-  editCourseForm: FormGroup;
-  selectedEditImageFile: File | null = null;
-  editImagePreview: string | null = null;
-
   // Niveles CEFR para el selector
   levels = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 
   constructor() {
     toastFrom(() => this.errorMessage());
     this.courseForm = this.fb.group({
-      title: ['', [Validators.required, Validators.minLength(3)]],
-      description: ['', [Validators.required, Validators.minLength(10)]],
-      level: ['A1', [Validators.required]]
-    });
-
-    this.editCourseForm = this.fb.group({
       title: ['', [Validators.required, Validators.minLength(3)]],
       description: ['', [Validators.required, Validators.minLength(10)]],
       level: ['A1', [Validators.required]]
@@ -125,16 +111,12 @@ export class TeacherDashboardComponent implements OnInit {
     if (file) this.selectSearchImage(file);
   }
 
-  selectSearchImage(file: File, editing = false): void {
+  selectSearchImage(file: File): void {
     const invalid = imageFileErrorKey(file);
     if (invalid) { this.toastService.warning(this.i18n.t(invalid)); return; }
-    if (editing) this.selectedEditImageFile = file;
-    else this.selectedImageFile = file;
+    this.selectedImageFile = file;
     const reader = new FileReader();
-    reader.onload = () => {
-      if (editing) this.editImagePreview = reader.result as string;
-      else this.imagePreview = reader.result as string;
-    };
+    reader.onload = () => { this.imagePreview = reader.result as string; };
     reader.readAsDataURL(file);
   }
 
@@ -159,17 +141,11 @@ export class TeacherDashboardComponent implements OnInit {
 
     this.courseService.createCourse(formData).subscribe({
       next: (newCourse) => {
-        console.log('Curso creado:', newCourse);
-
-        // Agregar el nuevo curso a la lista
-        this.courses.update(current => [...current, newCourse]);
-
-        // Mostrar toast de éxito
         this.toastService.success(this.i18n.t('teacherDashboard.created'));
-
-        // Cerrar modal y resetear
         this.closeCreateModal();
         this.isCreating.set(false);
+        // Un curso recién creado está vacío: se sigue en su gestión.
+        this.router.navigate(['/teacher/course', newCourse.id, 'manage']);
       },
       error: (error) => {
         console.error('Error creating course:', error);
@@ -195,10 +171,7 @@ export class TeacherDashboardComponent implements OnInit {
   }
 
   getErrorMessage(field: string): string {
-    return this.fieldError(this.courseForm.get(field), field);
-  }
-
-  private fieldError(control: AbstractControl | null, field: string): string {
+    const control: AbstractControl | null = this.courseForm.get(field);
     if (control?.hasError('required')) {
       const keys: Record<string, string> = {
         title: 'teacherDashboard.requiredTitle',
@@ -215,94 +188,9 @@ export class TeacherDashboardComponent implements OnInit {
     return '';
   }
 
-  // Edit modal methods
-  openEditModal(course: Course): void {
-    this.editingCourse.set(course);
-    this.editCourseForm.patchValue({
-      title: course.title,
-      description: course.description,
-      level: course.level
-    });
-    this.selectedEditImageFile = null;
-    this.editImagePreview = null;
-    this.showEditModal.set(true);
-  }
-
-  closeEditModal(): void {
-    this.showEditModal.set(false);
-    this.editingCourse.set(null);
-    this.editCourseForm.reset();
-    this.selectedEditImageFile = null;
-    this.editImagePreview = null;
-  }
-
-  onEditImageSelected(event: Event): void {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (file) this.selectSearchImage(file, true);
-  }
-
-  updateCourse(): void {
-    if (this.editCourseForm.invalid || !this.editingCourse()) {
-      this.editCourseForm.markAllAsTouched();
-      return;
-    }
-
-    this.isUpdating.set(true);
-    this.failure.set(null);
-
-    // Crear FormData para enviar al backend
-    const formData = new FormData();
-    formData.append('title', this.editCourseForm.get('title')?.value);
-    formData.append('description', this.editCourseForm.get('description')?.value);
-    formData.append('level', this.editCourseForm.get('level')?.value);
-
-    if (this.selectedEditImageFile) {
-      formData.append('image', this.selectedEditImageFile);
-    }
-
-    const courseId = this.editingCourse()!.id;
-
-    this.courseService.updateCourse(courseId, formData).subscribe({
-      next: (updatedCourse) => {
-        console.log('Curso actualizado:', updatedCourse);
-
-        // Actualizar el curso en la lista
-        this.courses.update(current =>
-          current.map(c => c.id === courseId ? updatedCourse : c)
-        );
-
-        // Mostrar toast de éxito
-        this.toastService.success(this.i18n.t('teacherDashboard.updated'));
-
-        // Cerrar modal y resetear
-        this.closeEditModal();
-        this.isUpdating.set(false);
-      },
-      error: (error) => {
-        console.error('Error updating course:', error);
-
-        // Manejar errores de autenticación
-        if (error.status === 401 || error.status === 403) {
-          this.toastService.error(this.i18n.t('teacherDashboard.sessionExpired'));
-          this.authService.logout();
-          this.router.navigate(['/auth/login']);
-          return;
-        }
-
-        this.failure.set({ key: 'teacherDashboard.updateError', error });
-        this.toastService.error(this.i18n.t('teacherDashboard.updateErrorToast'));
-        this.isUpdating.set(false);
-      }
-    });
-  }
-
-  hasEditError(field: string): boolean {
-    const control = this.editCourseForm.get(field);
-    return !!(control && control.invalid && control.touched);
-  }
-
-  getEditErrorMessage(field: string): string {
-    return this.fieldError(this.editCourseForm.get(field), field);
+  /** «Gratis» o el precio en la moneda del curso. */
+  priceLabel(course: Course): string {
+    return course.price && course.price > 0 ? this.i18n.formatMoney(course.price, course.currency || 'usd') : this.i18n.t('teacherDashboard.free');
   }
 
   logout(): void {

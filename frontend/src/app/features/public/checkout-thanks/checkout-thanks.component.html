@@ -2,8 +2,18 @@
   <div class="auth-card success-card">
     <header class="auth-card__head">
       <h1 class="auth-card__title">{{ 'checkout.thanksTitle' | t }}</h1>
-      <p class="auth-card__subtitle">{{ 'checkout.thanksBody' | t }}</p>
+      @switch (state()) {
+        @case ('anonymous') { <p class="auth-card__subtitle">{{ 'checkout.thanksBody' | t }}</p> }
+        @case ('waiting') { <p class="auth-card__subtitle" role="status">{{ (asking() ? 'checkout.askingHotmart' : 'checkout.thanksConfirming') | t }}</p> }
+        @case ('ready') { <p class="auth-card__subtitle" role="status">{{ 'checkout.ready' | t }}</p> }
+        @case ('later') { <p class="auth-card__subtitle" role="status">{{ 'checkout.later' | t }}</p> }
+      }
     </header>
-    <p class="auth-card__alt">{{ 'auth.haveAccount' | t }} <a routerLink="/auth/login">{{ 'auth.signIn' | t }}</a></p>
+    @switch (state()) {
+      @case ('anonymous') { <p class="auth-card__alt">{{ 'auth.haveAccount' | t }} <a routerLink="/auth/login">{{ 'auth.signIn' | t }}</a></p> }
+      @case ('waiting') { <div class="text-center"><span class="spinner-border text-primary" aria-hidden="true"></span></div> }
+      @case ('ready') { <a class="btn btn-primary btn-lg w-100" [routerLink]="['/student/course', courseId(), 'play']">{{ 'checkout.goCourse' | t }}</a> }
+      @case ('later') { <a class="btn btn-primary btn-lg w-100" routerLink="/student/dashboard">{{ 'checkout.myCourses' | t }}</a> }
+    }
   </div>
 </div>
