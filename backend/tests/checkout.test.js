@@ -102,12 +102,13 @@ describe('selling courses', () => {
       expect((await as({ token: 'garbage' }).post('/api/checkout', { courseId: paid.id })).status).toBe(200);
     });
 
-    test('unknown session is 404; without fake mode and without Stripe keys checkout is 503', async () => {
+    test('unknown session is 404; without fake mode and without any way to charge, the course is not on sale', async () => {
       expect((await as(null).get('/api/checkout/session/fake_nope')).status).toBe(404);
       process.env.PAYMENTS_FAKE = '0';
       const course = await publish(await newCourse(world.teacher));
       const res = await as(null).post('/api/checkout', { courseId: course.id });
-      expect(res.status).toBe(503);
+      expect(res.status).toBe(409);
+      expect(res.body.code).toBe('course_not_on_sale');
     });
   });
 

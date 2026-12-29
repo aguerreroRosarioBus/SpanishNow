@@ -3,6 +3,7 @@ const router = express.Router();
 const { Op } = require('sequelize');
 const { Course, Unit, Story, User, Material, UnitQuiz, Certificate } = require('../models');
 const certificates = require('../services/certificateService');
+const { missingForSale } = require('../services/courseSales');
 const { SLUG_PATTERN } = require('../utils/slug');
 
 const summary = course => ({
@@ -65,6 +66,8 @@ router.get('/courses/:slug', async (req, res) => {
       salesDescription: course.salesDescription,
       introVideoUrl: course.introVideoUrl,
       checkoutProvider: course.hotmartCheckoutUrl ? 'hotmart' : 'site',
+      // false: el curso es de pago pero todavía no se puede cobrar; la página no ofrece «Comprar».
+      onSale: (await missingForSale(course)).length === 0,
       materialsCount: await Material.count({ where: { courseId: course.id } }),
       units: course.units.map(unit => ({
         id: unit.id, title: unit.title, order: unit.order, releaseAfterDays: unit.releaseAfterDays, hasQuiz: withQuiz.has(unit.id),

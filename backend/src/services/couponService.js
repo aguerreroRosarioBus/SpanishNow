@@ -1,5 +1,6 @@
 // Coupons: price calculation (always in integer cents), eligibility checks and validation of what a teacher submits.
 const { Coupon } = require('../models');
+const { COURSE_CURRENCIES } = require('../domain/currency');
 
 // Stripe refuses a charge below this amount (50 cents in USD/EUR). A final price between 1 and MIN_CHARGE - 1 cannot be charged.
 const MIN_CHARGE = 50;
@@ -41,6 +42,10 @@ function applyToCourse(coupon, course, now = new Date()) {
   const originalAmount = course.price;
   const discountAmount = discountFor(coupon, originalAmount);
   const amount = originalAmount - discountAmount;
+  // Hotmart cobra por su cuenta: aquí solo sirve el cupón que regala el curso.
+  if (amount > 0 && course.hotmartCheckoutUrl) {
+    throw new CouponError('coupon_not_applicable', 'Discounts for this course are applied at the Hotmart checkout');
+  }
   if (amount > 0 && amount < MIN_CHARGE) {
     throw new CouponError('coupon_not_applicable', 'With this coupon the price would be below the minimum that can be charged');
   }
@@ -69,8 +74,15 @@ const quoteShape = pricing => ({
   coupon: pricing.coupon ? { code: pricing.coupon.code, percentOff: pricing.coupon.percentOff, amountOff: pricing.coupon.amountOff } : null
 });
 
-/** Coupon as the teacher sees it. `course` is the loaded Course (or null/undefined for "all courses"). */
-const present = (coupon, course) => ({
+/** Does this discount leave something to pay on `course`? (without a course: on some course) */
+const isPartial = (coupon, course) => (coupon.percentOff != null ? coupon.percentOff < 100 : !course || coupon.amountOff < course.price);
+
+/**
+ * Coupon as the teacher sees it. `course` is the loaded Course (or null/undefined for "all courses"). `sellsOnHotmart`:
+ * the teacher has courses sold on Hotmart, where a partial discount is not applied.
+ */
+const present = (coupon, course, { sellsOnHotmart = false } = {}) => ({
+  notOnHotmart: isPartial(coupon, course) && (course ? Boolean(course.hotmartCheckoutUrl) : sellsOnHotmart),
   id: coupon.id,
   code: coupon.code,
   percentOff: coupon.percentOff,
@@ -134,7 +146,7 @@ function parseInput(body = {}, current = null) {
   if (values.amountOff != null) {
     if (has('currency') && !isBlank(body.currency)) {
       const currency = String(body.currency).trim().toLowerCase();
-      if (!/^[a-z]{3}$/.test(currency)) return { error: 'currency must be a 3-letter code such as usd' };
+      if (currency !== base.currency && !COURSE_CURRENCIES.includes(currency)) return { error: `currency must be one of ${COURSE_CURRENCIES.join(', ')}` };
       values.currency = currency;
     }
     if (!values.currency) return { error: 'currency is required with amountOff' };
@@ -166,5 +178,5 @@ function parseInput(body = {}, current = null) {
 }
 
 module.exports = {
-  MIN_CHARGE, CouponError, normalizeCode, discountFor, applyToCourse, priceFor, quoteShape, present, parseInput, isExpired, isExhausted
+  MIN_CHARGE, CouponError, normalizeCode, discountFor, isPartial, applyToCourse, priceFor, quoteShape, present, parseInput, isExpired, isExhausted
 };

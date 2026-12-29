@@ -41,6 +41,19 @@ function setup(provider: 'hotmart' | 'site', query: Record<string, string> = {},
 }
 
 describe('CourseSalesComponent', () => {
+  it('curso de pago sin forma de cobrar: «Todavía no está a la venta» y sin botón de compra', () => {
+    const { fixture, catalog, el } = setup('site');
+    fixture.componentInstance.course.set({ ...course('site'), onSale: false });
+    fixture.detectChanges();
+    expect(el.querySelector('[data-testid="not-on-sale"]')!.textContent).toContain('Not on sale yet.');
+    expect(el.textContent).not.toContain('Buy now');
+    expect(el.querySelector('.sales-buy .btn-primary')).toBeNull();
+    expect(catalog.checkout).not.toHaveBeenCalled();
+    TestBed.inject(I18nService).setLocale('es');
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Todavía no está a la venta.');
+  });
+
   it('Hotmart: muestra "Secure checkout by Hotmart", sin cupón ni email', () => {
     const { el } = setup('hotmart');
     expect(el.textContent).toContain('Secure checkout by Hotmart');

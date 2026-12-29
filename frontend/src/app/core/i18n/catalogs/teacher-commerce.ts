@@ -1,6 +1,21 @@
 import { TranslationCatalog } from '../i18n.types';
 
 export const TEACHER_COMMERCE_EN = {
+  "teacherCommerce.paidWith": "Paid with {email}",
+  "teacherCommerce.review": "Check this sale",
+  "teacherCommerce.review.buyer_is_teacher": "Paid with a teacher's email: nobody got access.",
+  "teacherCommerce.review.duplicate_purchase": "This person had already paid for this course.",
+  "teacherCommerce.review.amount_differs": "The amount charged is not the price shown on SpanishNow.",
+  "teacherCommerce.review.partial_refund": "Hotmart reported a partial refund. The access stays.",
+  "errors.course_sales_not_ready": "Connect the payment of this course before publishing it.",
+  "errors.course_not_on_sale": "This course is not on sale yet.",
+  "errors.coupon_hotmart_only_full": "A course sold on Hotmart only takes 100 % coupons here. Other discounts are set up in Hotmart.",
+  "errors.hotmart_offer_missing": "That offer no longer exists in Hotmart. Choose another one.",
+  "errors.hotmart_offer_price": "Hotmart does not report a price for that offer. Choose another one.",
+  "errors.hotmart_link_required": "Paste the payment link of this product and save again.",
+  "errors.hotmart_api_not_connected": "Your Hotmart account is not connected for reading products.",
+  "errors.hotmart_api_credentials_rejected": "Hotmart no longer accepts the account keys. Connect it again in Class packages.",
+  "errors.hotmart_api_unavailable": "Hotmart is not responding. Try again in a few minutes.",
   "teacherCommerce.title": "Sales",
   "teacherCommerce.summary": "Net revenue (sales minus refunds), grouped by currency.",
   "teacherCommerce.period": "Period",
@@ -77,6 +92,21 @@ export const TEACHER_COMMERCE_EN = {
 } as const satisfies TranslationCatalog;
 
 export const TEACHER_COMMERCE_ES = {
+  "teacherCommerce.paidWith": "Pagó con {email}",
+  "teacherCommerce.review": "Revisa esta venta",
+  "teacherCommerce.review.buyer_is_teacher": "Se pagó con el correo de un profesor: nadie recibió acceso.",
+  "teacherCommerce.review.duplicate_purchase": "Esta persona ya había pagado este curso.",
+  "teacherCommerce.review.amount_differs": "El importe cobrado no es el precio que muestra SpanishNow.",
+  "teacherCommerce.review.partial_refund": "Hotmart avisó de una devolución parcial. El acceso se mantiene.",
+  "errors.course_sales_not_ready": "Conecta el cobro de este curso antes de publicarlo.",
+  "errors.course_not_on_sale": "Este curso todavía no está a la venta.",
+  "errors.coupon_hotmart_only_full": "Un curso que se vende en Hotmart solo admite aquí cupones del 100 %. Los demás descuentos se configuran en Hotmart.",
+  "errors.hotmart_offer_missing": "Esa oferta ya no existe en Hotmart. Elige otra.",
+  "errors.hotmart_offer_price": "Hotmart no informa el precio de esa oferta. Elige otra.",
+  "errors.hotmart_link_required": "Pega el enlace de pago de este producto y vuelve a guardar.",
+  "errors.hotmart_api_not_connected": "Tu cuenta de Hotmart no está conectada para leer productos.",
+  "errors.hotmart_api_credentials_rejected": "Hotmart ya no acepta las claves de la cuenta. Vuelve a conectarla en Paquetes de clases.",
+  "errors.hotmart_api_unavailable": "Hotmart no responde. Vuelve a intentarlo en unos minutos.",
   "teacherCommerce.title": "Ventas",
   "teacherCommerce.summary": "Ingresos netos (ventas menos reembolsos), agrupados por moneda.",
   "teacherCommerce.period": "Período",

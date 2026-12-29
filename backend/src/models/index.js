@@ -59,6 +59,7 @@ const CourseCheckoutSnapshot = require('./CourseCheckoutSnapshot');
 const ClassPackageProviderVerification = require('./ClassPackageProviderVerification');
 const AuditLog = require('./AuditLog');
 const ZoomWebhookReceipt = require('./ZoomWebhookReceipt');
+const CourseCheckoutIntent = require('./CourseCheckoutIntent');
 const WithdrawalRequest = require('./WithdrawalRequest');
 
 // Define associations
@@ -238,6 +239,8 @@ ExternalSyncRef.belongsTo(ClassSession, { foreignKey: 'sessionId', as: 'session'
 ExternalSyncRef.belongsTo(ExternalConnection, { foreignKey: 'connectionId', as: 'connection' });
 ExternalConnection.hasMany(ExternalCalendarChannel, { foreignKey: 'connectionId', as: 'calendarChannels' });
 
+CourseCheckoutIntent.belongsTo(Course, { foreignKey: 'courseId', as: 'course' });
+
 LegalAcceptance.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 AuditLog.belongsTo(User, { foreignKey: 'actorId', as: 'actor' });
 
@@ -302,5 +305,6 @@ module.exports = {
   ClassPackageProviderVerification,
   AuditLog,
   ZoomWebhookReceipt,
-  WithdrawalRequest
+  WithdrawalRequest,
+  CourseCheckoutIntent
 };

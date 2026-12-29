@@ -2,6 +2,7 @@
 const { Op, QueryTypes } = require('sequelize');
 const sequelize = require('../config/database');
 const { Order, Course, User, Coupon, Affiliate } = require('../models');
+const { decimalString } = require('../domain/currency');
 
 const PAID_STATUSES = ['paid', 'refunded'];
 const FILTER_STATUSES = ['paid', 'refunded', 'pending', 'failed', 'partially_refunded'];
@@ -120,6 +121,9 @@ const present = order => ({
   provider: order.provider,
   receiptUrl: order.receiptUrl,
   affiliate: order.affiliate ? { id: order.affiliate.id, name: order.affiliate.name, code: order.affiliate.code } : null,
+  reviewReason: order.reviewReason || null,
+  // Correo con el que se pagó, cuando no es el de la cuenta que recibió el curso.
+  paidWithEmail: order.user && order.email && order.email.toLowerCase() !== String(order.user.email).toLowerCase() ? order.email : null,
   commissionAmount: order.commissionAmount,
   commissionStatus: order.commissionStatus
 });
@@ -172,8 +176,8 @@ function csvCell(value) {
   return /[",;\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
-/** 1999 -> "19.99" (integer arithmetic). */
-const decimal = cents => `${Math.trunc(cents / 100)}.${String(Math.abs(cents) % 100).padStart(2, '0')}`;
+/** 1999 usd -> "19.99"; guaraníes without decimals (integer arithmetic). */
+const decimal = decimalString;
 const iso = date => (date ? new Date(date).toISOString() : '');
 
 const csvRow = cells => `${cells.map(csvCell).join(',')}\r\n`;
@@ -183,9 +187,9 @@ function csvLine(order) {
   const status = order.status === 'paid' && order.refundedAmount > 0 ? 'Reembolso parcial' : STATUS_LABELS[order.status] || order.status;
   return csvRow([
     order.id, iso(order.createdAt), iso(order.paidAt), order.course.title, order.buyer.name, order.buyer.email,
-    decimal(order.originalAmount), decimal(order.discountAmount), decimal(order.amount), String(order.currency).toUpperCase(),
-    status, decimal(order.refundedAmount), order.coupon ? order.coupon.code : '', PROVIDER_LABELS[order.provider] || order.provider, order.receiptUrl,
-    order.affiliate ? `${order.affiliate.name} (${order.affiliate.code})` : '', decimal(order.commissionAmount)
+    decimal(order.originalAmount, order.currency), decimal(order.discountAmount, order.currency), decimal(order.amount, order.currency), String(order.currency).toUpperCase(),
+    status, decimal(order.refundedAmount, order.currency), order.coupon ? order.coupon.code : '', PROVIDER_LABELS[order.provider] || order.provider, order.receiptUrl,
+    order.affiliate ? `${order.affiliate.name} (${order.affiliate.code})` : '', decimal(order.commissionAmount, order.currency)
   ]);
 }
 

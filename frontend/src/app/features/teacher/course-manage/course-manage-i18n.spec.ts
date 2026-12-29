@@ -46,7 +46,8 @@ describe('gestión de cursos docentes: idioma', () => {
       {provide: QuizService, useValue: api.quiz}, {provide: MaterialService, useValue: api.material},
       {provide: HotmartService, useValue: {
         setup: () => of({webhookUrl: 'https://example.test/hook', configured: false, canManage: true}),
-        connection: () => of({webhookUrl: null, pending: false, verifiedAt: null})
+        connection: () => of({webhookUrl: null, pending: false, verifiedAt: null}),
+        apiStatus: () => of({connected: false})
       }},
       {provide: CouponService, useValue: {list: () => of([])}}]});
     i18n = TestBed.inject(I18nService); i18n.setLocale('es');

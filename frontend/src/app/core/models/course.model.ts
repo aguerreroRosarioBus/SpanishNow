@@ -34,6 +34,10 @@ export interface Course {
   hotmartProductId?: string | null;
   hotmartCheckoutUrl?: string | null;
   hotmartOwnAccount?: boolean;
+  /** Oferta elegida desde la cuenta de Hotmart: de ella salen precio, moneda y enlace. */
+  hotmartOfferCode?: string | null;
+  /** Última comparación contra Hotmart (solo docente). */
+  hotmartCheck?: { issues: string[]; checkedAt: string } | null;
   /** Materiales generales del curso (sin unidad ni historia). Del alumno: sin fileUrl. */
   materials?: Material[];
 }

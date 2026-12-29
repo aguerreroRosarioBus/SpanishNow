@@ -20,6 +20,7 @@ describe('CourseEditModalComponent cover changes', () => {
     TestBed.configureTestingModule({ providers: [
       { provide: CourseManageStore, useValue: store }, { provide: CourseService, useValue: api },
       { provide: CouponService, useValue: { list: () => of([]) } },
+      { provide: HotmartService, useValue: { setup: () => of({ canManage: false, configured: false }), connection: () => of({ webhookUrl: null, pending: false, verifiedAt: null }), apiStatus: () => of({ connected: false }) } },
       { provide: ToastService, useValue: { success: vi.fn(), warning: vi.fn(), show: vi.fn() } }
     ] });
     vi.stubGlobal('URL', class extends URL {
@@ -65,7 +66,7 @@ describe('Conexión propia de Hotmart en el editor de cursos', () => {
       { provide: CourseManageStore, useValue: { course: signal<Course | null>({ ...course }), courseId: signal(7), close: vi.fn() } },
       { provide: CourseService, useValue: { getCourses: () => of([]), updateCourse } },
       { provide: CouponService, useValue: { list: () => of([]) } },
-      { provide: HotmartService, useValue: { setup: () => of(setup), connection, saveKey } },
+      { provide: HotmartService, useValue: { setup: () => of(setup), connection, saveKey, apiStatus: () => of({ connected: false }) } },
       { provide: ToastService, useValue: { success: vi.fn(), warning: vi.fn(), show: vi.fn() } }
     ] });
     TestBed.inject(I18nService).setLocale('es');

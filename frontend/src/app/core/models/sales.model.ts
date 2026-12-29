@@ -16,6 +16,8 @@ export interface PublicCourse {
 export interface PublicCourseDetail extends PublicCourse {
   /** Dónde se cobra: Hotmart (checkout externo) o el propio sitio. */
   checkoutProvider?: 'hotmart' | 'site';
+  /** false: curso de pago que todavía no se puede cobrar. */
+  onSale?: boolean;
   salesDescription?: string | null;
   /** Video de bienvenida (URL de embed normalizada). */
   introVideoUrl?: string | null;
@@ -97,6 +99,8 @@ export interface CheckoutQuote {
 }
 
 export interface Coupon {
+  /** Descuento parcial que no se aplica en cursos vendidos en Hotmart. */
+  notOnHotmart?: boolean;
   id: number;
   code: string;
   percentOff: number | null;
@@ -148,6 +152,10 @@ export interface TeacherOrder {
   /** Fase 4: afiliado al que se atribuyó la venta y su comisión (centavos, misma moneda). */
   affiliate?: { id: number; name: string; code: string } | null;
   commissionAmount?: number;
+  /** Venta que hay que mirar: buyer_is_teacher, duplicate_purchase, amount_differs o partial_refund. */
+  reviewReason?: string | null;
+  /** Correo con el que se pagó, si no es el de la cuenta que recibió el curso. */
+  paidWithEmail?: string | null;
 }
 
 export interface OrdersPage { rows: TeacherOrder[]; total: number; }

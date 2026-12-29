@@ -315,6 +315,7 @@ describe('sales management', () => {
         id: expect.any(Number), createdAt: expect.any(String), paidAt: expect.any(String), course: { id: c1.id, title: c1.title },
         buyer: { id: buyerA.id, name: buyerA.name, email: buyerA.email }, amount: 2400, originalAmount: 3000, discountAmount: 600, currency: 'usd',
         status: 'paid', refundedAmount: 0, coupon: { code: expect.stringMatching(/^LIST-/) }, provider: 'stripe', receiptUrl: 'https://pay.stripe.com/receipts/r1',
+        reviewReason: null, paidWithEmail: null,
         affiliate: null, commissionAmount: 0, commissionStatus: 'none'
       });
       expect(res.body.rows[0]).toMatchObject({ amount: 1500, originalAmount: 1500, discountAmount: 0, refundedAmount: 500, coupon: null, receiptUrl: null });

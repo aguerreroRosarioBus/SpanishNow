@@ -33,7 +33,7 @@ afterEach(async()=>{
   await Verification.destroy({where:{}});
 });
 
-test('la conexión de cursos no vale como prueba de paquetes y la prueba no habilita cobros',async()=>{
+test('la cuenta probada en cursos sirve para paquetes y la prueba no habilita cobros',async()=>{
   const teacher=await createUser('teacher','w22-docente');
   const student=await createUser('student','w22-alumno');
   process.env.PAYMENTS_FAKE='0';
@@ -41,13 +41,15 @@ test('la conexión de cursos no vale como prueba de paquetes y la prueba no habi
   expect((await stage(student)).status).toBe(403);
   const course=await as(teacher).put('/api/teacher/hotmart/connection',{hottok:key});
   expect((await send(webhook(course.body),testEvent)).status).toBe(200);
-  expect((await check(teacher)).body).toMatchObject({verifiedAt:null,webhookUrl:null,pending:false,approval:'blocked'});
+  // Misma cuenta de Hotmart: no hay que volver a pegar la clave ni repetir la prueba en la pantalla de paquetes.
+  expect((await check(teacher)).body).toMatchObject({verifiedAt:expect.any(String),webhookUrl:expect.stringMatching(/\/class-packages$/),pending:false,approval:'blocked'});
   const staged=await stage(teacher);
   expect(staged.status).toBe(200);
   expect(staged.text).not.toContain(key);
   expect(webhook(staged.body)).toMatch(/\/class-packages$/);
   expect((await send(webhook(staged.body),testEvent,otherKey)).status).toBe(401);
-  expect((await send(webhook(staged.body),{event:'PURCHASE_APPROVED'})).status).toBe(503);
+  // La clave ya probada en cursos se acepta aquí sin esperar otra prueba.
+  expect((await send(webhook(staged.body),{event:'PURCHASE_APPROVED'})).body).toEqual({received:true,ignored:true});
   expect((await send(webhook(staged.body),testEvent)).body).toMatchObject({test:true});
   expect((await check(teacher)).body).toMatchObject({verifiedAt:expect.any(String),pending:false,approval:'blocked'});
   await expect(provider.assertSelling({teacherId:teacher.id})).rejects.toMatchObject({code:'package_provider_verification_required'});

@@ -17,6 +17,12 @@ const Order = sequelize.define('Order', {
   provider: { type: DataTypes.ENUM('stripe', 'fake', 'coupon', 'hotmart'), allowNull: false },
   providerSessionId: { type: DataTypes.STRING(255), allowNull: false, unique: true },
   providerPaymentId: { type: DataTypes.STRING(255), allowNull: true },
+  // Venta que la docente tiene que mirar: buyer_is_teacher, duplicate_purchase, amount_differs o partial_refund.
+  reviewReason: { type: DataTypes.STRING(40), allowNull: true },
+  // Producto de Hotmart de la venta, para volver a consultarla aunque el curso cambie de producto.
+  hotmartProductId: { type: DataTypes.STRING(40), allowNull: true },
+  // La migración 20261229 ajustó sus importes a la unidad mínima de la moneda.
+  amountRescaled: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
   paidAt: { type: DataTypes.DATE, allowNull: true },
   couponId: { type: DataTypes.INTEGER, allowNull: true, references: { model: 'coupons', key: 'id' } },
   // Price of the course before the coupon, in cents (null in orders that predate coupons). amount = originalAmount - discountAmount.

@@ -1,9 +1,12 @@
 // Revisión periódica por docente con la API conectada: recupera pagos y reembolsos cuyo aviso no llegó y vuelve a comparar
-// los paquetes con Hotmart. No acredita por su cuenta: arma el mismo aviso que habría mandado Hotmart y lo pasa por
-// classPayments.handleEvent, así un pago recuperado y su aviso tardío nunca acreditan dos veces.
+// paquetes y cursos con Hotmart. No acredita por su cuenta: arma el mismo aviso que habría mandado Hotmart y lo pasa por
+// classPayments.handleEvent (paquetes) o hotmartService.handleCourseEvent (cursos), así un pago recuperado y su aviso
+// tardío nunca acreditan dos veces.
 const { Op } = require('sequelize');
 const sequelize = require('../config/database');
-const { TeacherHotmartConnection: Connection, ClassPackageOrder: Order, ClassOffer: Offer, PaymentProviderEvent: Event } = require('../models');
+const { TeacherHotmartConnection: Connection, ClassPackageOrder: Order, ClassOffer: Offer, PaymentProviderEvent: Event, Order: CourseOrder, CourseCheckoutIntent: Intent } = require('../models');
+const courses = require('./hotmartService');
+const courseHotmart = require('./courseHotmart');
 const connection = require('./hotmartApiConnection');
 const offerCheck = require('./hotmartOfferCheck');
 const payments = require('./classPayments');
@@ -26,7 +29,7 @@ function schedule(teacherId, now = new Date()) {
 function bodyFrom(sale, status, price) {
   const { purchase } = sale;
   return { id: `api:${purchase.transaction}:${status}`, event: EVENTS[status], data: {
-    product: { id: sale.product?.id }, buyer: { email: sale.buyer?.email },
+    product: { id: sale.product?.id }, buyer: { email: sale.buyer?.email, name: sale.buyer?.name },
     purchase: { transaction: purchase.transaction, status, approved_date: purchase.approved_date,
       // «base» es el precio de la oferta; el total del historial incluye recargos y no sirve para comparar.
       ...(price ? { price: { value: price.base?.value, currency_value: price.base?.currency_code } } : {}),
@@ -69,9 +72,56 @@ async function recover(teacherId, api, token) {
   return result;
 }
 
+// Cursos: solo ventas que salieron de un «Comprar» nuestro (su referencia) o que ya tienen orden. Las ventas hechas por
+// fuera de SpanishNow no se importan solas.
+async function recoverCourses(teacherId, api, token, result) {
+  const since = { [Op.gt]: new Date(Date.now() - WATCH_DAYS * 24 * HOUR) };
+  const mine = { association: 'course', where: { teacherId }, attributes: ['id', 'hotmartProductId'] };
+  const intents = await Intent.findAll({ where: { createdAt: since }, include: [mine] });
+  const orders = await CourseOrder.findAll({ where: { provider: 'hotmart', createdAt: since }, include: [mine] });
+  result.reviewed += orders.filter(order => order.status !== 'refunded').length;
+
+  // Desde cuándo mirar cada producto de Hotmart (numérico: la consulta de ventas no admite otro).
+  const starts = new Map();
+  const watch = (productId, date) => {
+    if (/^\d+$/.test(String(productId || ''))) starts.set(String(productId), Math.min(starts.get(String(productId)) ?? Infinity, date.getTime()));
+  };
+  for (const intent of intents) watch(intent.productId, intent.createdAt);
+  for (const order of orders) watch(order.hotmartProductId || order.course.hotmartProductId, order.createdAt);
+
+  const refs = new Set(intents.map(intent => intent.ref));
+  let failure = null;
+  for (const [productId, start] of starts) {
+    const range = { product_id: productId, start_date: start - 24 * HOUR, end_date: Date.now() };
+    for (const transaction_status of [undefined, 'PARTIALLY_REFUNDED', 'REFUNDED', 'CHARGEBACK']) {
+      for (const sale of await api.sales(token, { ...range, transaction_status })) {
+        const status = sale.purchase?.status, transaction = sale.purchase?.transaction;
+        if (!transaction || !EVENTS[status]) continue;
+        const known = await CourseOrder.findOne({ where: { provider: 'hotmart', providerPaymentId: String(transaction) }, include: [mine] });
+        if (!known && !refs.has(sale.purchase.tracking?.source_sck)) continue;
+        if (PAID.includes(status) && known && known.status !== 'pending') continue;
+        if (!PAID.includes(status) && (known?.status === 'refunded' || (status === 'PARTIALLY_REFUNDED' && known?.reviewReason === 'partial_refund'))) continue;
+        try {
+          const price = PAID.includes(status) ? (await api.priceDetails(token, { transaction })).find(item => item.transaction === transaction) : null;
+          const body = bodyFrom(sale, status, price);
+          if (PAID.includes(status) && !price) body.data.purchase.price = { value: sale.purchase.price?.value, currency_value: sale.purchase.price?.currency_code };
+          const outcome = await courses.handleCourseEvent(body, teacherId);
+          if (outcome.handled && !outcome.alreadyPaid) result.recovered += 1;
+        } catch (error) {
+          if (error.rejected || error.retryAt) throw error;
+          failure = error;
+        }
+      }
+    }
+  }
+  if (failure) throw failure;
+  return result;
+}
+
 const run = teacherId => connection.use(teacherId, async (api, token) => {
-  const result = await recover(teacherId, api, token);
+  const result = await recoverCourses(teacherId, api, token, await recover(teacherId, api, token));
   await offerCheck.verifyAll(teacherId, api, token);
+  await courseHotmart.verifyAll(teacherId, api, token);
   return result;
 });
 
@@ -88,4 +138,4 @@ outbox.register(TOPIC, async job => {
   try { await run(job.aggregateId); } catch (error) { if (!error.rejected) throw error; } // rechazada: ya quedó marcada para la docente
 });
 
-module.exports = { TOPIC, schedule, recover, run, runNow };
+module.exports = { TOPIC, schedule, recover, recoverCourses, run, runNow };

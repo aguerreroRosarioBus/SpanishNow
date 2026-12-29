@@ -49,7 +49,7 @@
               <label for="coursePrice" class="form-label">{{ 'teacherManage.courseEdit.price' | t }}</label>
               <input type="number" class="form-control" id="coursePrice" formControlName="price" min="0" step="0.01"
                      [class.is-invalid]="form.controls.price.invalid && form.controls.price.touched" />
-              <div class="form-text">{{ 'teacherManage.courseEdit.priceHelp' | t }}</div>
+              <div class="form-text">{{ (offerCode() ? 'teacherManage.courseEdit.offerDerived' : 'teacherManage.courseEdit.priceHelp') | t }}</div>
             </div>
             <div class="col-5">
               <label for="courseCurrency" class="form-label">{{ 'teacherManage.courseEdit.currency' | t }}</label>
@@ -124,6 +124,14 @@
               <div class="form-text" id="hotmartOwnAccountHelp">{{ 'teacherManage.courseEdit.hotmartUseOwnHelp' | t }}</div>
             </div>
           }
+          @if (checkIssues().length) {
+            <div class="alert alert-warning py-2" role="status" data-testid="hotmart-check">
+              <strong class="d-block">{{ 'teacherManage.courseEdit.checkTitle' | t }}</strong>
+              @for (issue of checkIssues(); track issue) { <span class="d-block small">{{ 'teacherManage.courseEdit.check.' + issue | t }}</span> }
+            </div>
+          }
+          <app-hotmart-offer-picker [productId]="form.controls.hotmartProductId.value || ''" [offerCode]="offerCode()"
+                                    (chosen)="chooseOffer($event)" />
           <div class="small fw-semibold mb-2">{{ 'teacherManage.courseEdit.hotmartLinkProduct' | t }}</div>
           <p class="small mb-2">{{ 'teacherManage.courseEdit.hotmartSameProduct' | t }}</p>
           <a class="btn btn-sm btn-outline-secondary text-wrap mb-3" href="https://app.hotmart.com/products/producer"

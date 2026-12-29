@@ -21,7 +21,8 @@ import { toastFrom } from '../../../core/services/toast.service';
 const CURRENCIES = [
   { code: 'usd', label: 'USD' },
   { code: 'eur', label: 'EUR' },
-  { code: 'gbp', label: 'GBP' }
+  { code: 'gbp', label: 'GBP' },
+    { code: 'ars', label: 'ARS' }
 ];
 
 /** Afiliados del docente: lista con estadísticas por moneda, alta y edición, links para copiar, órdenes atribuidas y pagos. */

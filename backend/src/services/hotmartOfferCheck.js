@@ -1,6 +1,6 @@
 // Compara un paquete con lo que Hotmart informa de su producto y su oferta (issue #130). Solo aplica a docentes con la API
 // conectada; sin ella, el vínculo sigue confirmándose a mano y lo controla el aviso de pago (classPayments).
-const { TeacherHotmartConnection: Connection, ClassPackageTemplate: Template, ClassPackageTemplateVersion: Version, ClassPolicyVersion: Policy, AuditLog } = require('../models');
+const { TeacherHotmartConnection: Connection, ClassPackageTemplate: Template, ClassPackageTemplateVersion: Version, ClassPolicyVersion: Policy, AuditLog, Course } = require('../models');
 const sequelize = require('../config/database');
 const connection = require('./hotmartApiConnection');
 const { amountOf } = require('./classPayments');
@@ -12,11 +12,12 @@ const presentProduct = p => ({ id: String(p.id), name: p.name ?? null, active: p
 const presentOffer = o => ({ code: o.code, name: o.name ?? null, price: money(o.price), converts: Boolean(o.is_currency_conversion_enabled), url: pathOf(o.direct_offer_link_for_creator) ? `https://pay.hotmart.com${pathOf(o.direct_offer_link_for_creator)}` : null });
 
 const products = teacherId => connection.use(teacherId, async (api, token) => (await api.products(token)).map(presentProduct).filter(p => p.active && !p.subscription));
-/** Hotmart suele informar el enlace sin la ruta del producto (`https://pay.hotmart.com?off=…`): sirve la que ya usan sus paquetes. */
+/** Hotmart suele informar el enlace sin la ruta del producto (`https://pay.hotmart.com?off=…`): sirve la que ya usan sus paquetes o cursos. */
 async function knownUrl(teacherId, productId) {
   const templates = await Template.findAll({ where: { teacherId, status: ['active', 'paused', 'draft'] }, attributes: ['currentVersionId'] });
   const versions = await Version.findAll({ where: { id: templates.map(t => t.currentVersionId).filter(Boolean), hotmartProductId: String(productId) }, attributes: ['hotmartCheckoutUrl'] });
-  const paths = [...new Set(versions.map(v => pathOf(v.hotmartCheckoutUrl)).filter(Boolean))];
+  const courses = await Course.findAll({ where: { teacherId, hotmartProductId: String(productId) }, attributes: ['hotmartCheckoutUrl'] });
+  const paths = [...new Set([...versions, ...courses].map(row => pathOf(row.hotmartCheckoutUrl)).filter(path => path && path !== '/'))];
   return paths.length === 1 ? `https://pay.hotmart.com${paths[0]}` : null; // ante la duda, la docente pega el enlace
 }
 const offers = (teacherId, productId) => connection.use(teacherId, async (api, token) => {

@@ -40,7 +40,11 @@
               <td>
                 <code>{{ c.code }}</code>
               </td>
-              <td>{{ discountLabel(c) }}</td>
+              <td>{{ discountLabel(c) }}
+                @if (c.notOnHotmart) {
+                  <small class="d-block text-secondary-ui" data-testid="coupon-not-hotmart">{{ 'teacherPromotions.notOnHotmart' | t }}</small>
+                }
+              </td>
               <td>
                 {{ courseLabel(c) }}
               </td>
@@ -268,6 +272,9 @@
                   <option [ngValue]="c.id">{{ c.title }}</option>
                 }
               </select>
+              @if (hotmartSelected()) {
+                <div class="form-text" data-testid="coupon-hotmart-help">{{ 'teacherPromotions.hotmartOnlyFull' | t }}</div>
+              }
               @if (example()) {
                 <div class="form-text">{{ example() }}</div>
               }

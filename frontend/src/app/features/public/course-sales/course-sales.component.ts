@@ -68,6 +68,8 @@ export class CourseSalesComponent implements OnInit {
   /** Se cobra en el checkout de Hotmart: sin campo de email y sin cupones parciales (solo ?coupon= del 100 %). */
   isHotmart = computed(() => this.course()?.checkoutProvider === 'hotmart');
   isFree = computed(() => (this.course()?.price ?? 0) === 0);
+  /** false cuando el curso es de pago y todavía no se puede cobrar. */
+  onSale = computed(() => this.course()?.onSale !== false);
   /** Un cupón del 100 % no pasa por Stripe: sin sesión hay que pedir el email para crear la cuenta. */
   needsEmail = computed(() => !this.isFree() && !!this.price()?.isFree && !this.currentUser());
   buyerEmail = signal('');

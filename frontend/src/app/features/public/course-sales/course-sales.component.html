@@ -140,6 +140,8 @@
         } @else if (alreadyEnrolled()) {
           <p class="page-summary">{{ 'publicCourse.owned' | t }}</p>
           <a [routerLink]="['/student/course', enrolledCourseId() ?? c.id, 'play']" class="btn btn-primary btn-lg w-100">{{ 'publicCourse.open' | t }}</a>
+        } @else if (!onSale()) {
+          <p class="page-summary mb-0" data-testid="not-on-sale">{{ 'publicCourse.notOnSale' | t }}</p>
         } @else {
           <p class="page-summary">{{ 'publicCourse.lifetime' | t }}</p>
           @if (quote()) {

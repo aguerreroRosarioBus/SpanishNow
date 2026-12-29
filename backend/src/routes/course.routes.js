@@ -13,11 +13,14 @@ const quizService = require('../services/quizService');
 const commentService = require('../services/commentService');
 const drip = require('../services/unitAvailability');
 const hotmart = require('../services/hotmartService');
+const courseHotmart = require('../services/courseHotmart');
+const { missingForSale } = require('../services/courseSales');
+const { COURSE_CURRENCIES } = require('../domain/currency');
 
-const MAX_PRICE = 99999999; // cents; fits INTEGER and any Stripe amount
+const MAX_PRICE = 99999999; // minor units; fits INTEGER and any Stripe amount
 
 // Sales fields of the body (JSON or multipart strings). Returns { values } with the valid ones, or { error }.
-function parseSalesFields(body = {}) {
+function parseSalesFields(body = {}, course = {}) {
   const values = {};
   const has = key => body[key] !== undefined;
   if (has('price')) {
@@ -27,7 +30,8 @@ function parseSalesFields(body = {}) {
   }
   if (has('currency')) {
     const currency = String(body.currency).trim().toLowerCase();
-    if (!/^[a-z]{3}$/.test(currency)) return { error: 'currency must be a 3-letter code such as usd' };
+    // La que el curso ya tenía (por ejemplo, la de una oferta de Hotmart) se puede reenviar sin cambios.
+    if (currency !== course.currency && !COURSE_CURRENCIES.includes(currency)) return { error: `currency must be one of ${COURSE_CURRENCIES.join(', ')}` };
     values.currency = currency;
   }
   if (has('isPublished')) {
@@ -241,14 +245,29 @@ router.put('/:id', authMiddleware, isTeacher, upload.single('image'), async (req
     const { title, description, level } = req.body;
     let imageUrl = course.imageUrl;
 
-    const sales = parseSalesFields(req.body);
+    const offer = await courseHotmart.parseOffer(req.body || {}, course);
+    if (offer.error) return res.status(offer.status).json({ error: offer.error, code: offer.code, params: {} });
+    const sales = parseSalesFields(offer.body, course);
     if (sales.error) return res.status(400).json({ error: sales.error });
     const intro = parseVideoField(req.body, 'introVideoUrl');
     if (intro.error) return res.status(400).json({ error: intro.error });
     const series = await parseSeriesFields(req.body || {}, course);
     if (series.error) return res.status(400).json({ error: series.error });
-    const hotmartFields = await hotmart.parseCourseFields(req.body || {}, course);
+    const hotmartFields = await hotmart.parseCourseFields(offer.body, course);
     if (hotmartFields.error) return res.status(hotmartFields.status || 400).json({ error: hotmartFields.error, ...(hotmartFields.code ? { code: hotmartFields.code } : {}) });
+
+    // No se publica un curso de pago que no se pueda cobrar, ni se le quita el cobro a uno publicado. Uno que ya quedó
+    // así se puede seguir editando y despublicar.
+    const current = course.get ? course.get({ plain: true }) : { ...course };
+    const next = { ...current, ...sales.values, ...hotmartFields.values, ...offer.values };
+    if (next.isPublished && next.price > 0) {
+      const missing = await missingForSale(next);
+      if (missing.length && !(current.isPublished && current.price > 0 && (await missingForSale(current)).length)) {
+        return res.status(409).json({
+          error: 'Connect the payment of this course before publishing it', code: 'course_sales_not_ready', params: { missing }
+        });
+      }
+    }
 
     if (req.file) {
       if (!cloudinary.canUpload()) return res.status(503).json({ error: 'El almacenamiento de imágenes no está configurado.' });
@@ -262,7 +281,7 @@ router.put('/:id', authMiddleware, isTeacher, upload.single('image'), async (req
     }
 
     try {
-      await hotmart.saveCourseFields(course, { title, description, level, imageUrl, ...sales.values, ...series.values, ...hotmartFields.values, ...(intro.skip ? {} : { introVideoUrl: intro.value }) });
+      await hotmart.saveCourseFields(course, { title, description, level, imageUrl, ...sales.values, ...series.values, ...hotmartFields.values, ...offer.values, ...(intro.skip ? {} : { introVideoUrl: intro.value }) });
     } catch (error) {
       if (error instanceof UniqueConstraintError) return res.status(409).json({ error: 'That slug is already used by another course' });
       if (error.statusCode) return res.status(error.statusCode).json({ error: error.message, code: error.code, params: {} });

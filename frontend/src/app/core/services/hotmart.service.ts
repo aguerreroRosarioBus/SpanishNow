@@ -18,6 +18,20 @@ export interface TeacherHotmartConnection {
   verifiedAt: string | null;
 }
 
+export interface HotmartProduct {
+  id: string;
+  name: string | null;
+}
+
+export interface HotmartOffer {
+  code: string;
+  name: string | null;
+  /** Importe en la unidad mínima de su moneda. */
+  price: { amount: number; currency: string } | null;
+  /** Enlace de pago del producto, si Hotmart lo informa. */
+  url: string | null;
+}
+
 /** Datos para configurar Hotmart (solo docente; el webhook, solo quien administra Hotmart). */
 @Injectable({ providedIn: 'root' })
 export class HotmartService {
@@ -29,6 +43,19 @@ export class HotmartService {
 
   connection(): Observable<TeacherHotmartConnection> {
     return this.http.get<TeacherHotmartConnection>(`${environment.apiUrl}/teacher/hotmart/connection`);
+  }
+
+  /** La conexión con la API (la misma de los paquetes): con ella se eligen producto y oferta. */
+  apiStatus(): Observable<{ connected: boolean }> {
+    return this.http.get<{ connected: boolean }>(`${environment.apiUrl}/teacher/hotmart/api`);
+  }
+
+  products(): Observable<HotmartProduct[]> {
+    return this.http.get<HotmartProduct[]>(`${environment.apiUrl}/teacher/hotmart/api/products`);
+  }
+
+  offers(productId: string): Observable<HotmartOffer[]> {
+    return this.http.get<HotmartOffer[]>(`${environment.apiUrl}/teacher/hotmart/api/products/${encodeURIComponent(productId)}/offers`);
   }
 
   saveKey(hottok: string): Observable<TeacherHotmartConnection> {

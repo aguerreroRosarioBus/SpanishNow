@@ -21,3 +21,13 @@ it('órdenes: conserva filtro, decisión de acceso y confirmación sin marcar re
   expect(c.refundTarget()).toBe(order); expect(c.revokeAccess()).toBe(false); expect(c.query()).toBe('Borrador filtro');
   expect(api.orders).toHaveBeenCalledTimes(1); expect(api.refund).not.toHaveBeenCalled();
 });
+
+it('órdenes: marca la venta que hay que revisar y con qué correo se pagó', () => {
+  const order = {id: 2, amount: 1999, currency: 'usd', refundedAmount: 0, status: 'paid', provider: 'hotmart', buyer: {name: 'Alumna', email: 'cuenta@example.test'}, course: {title: 'Curso'}, createdAt: '2026-10-23T02:30:00Z', paidAt: null, reviewReason: 'duplicate_purchase', paidWithEmail: 'otro@example.test'} as unknown as TeacherOrder;
+  TestBed.configureTestingModule({providers: [{provide: SalesService, useValue: {orders: () => of({rows: [order], total: 1})}}, {provide: CourseService, useValue: {getCourses: () => of([])}}, {provide: UserPreferencesService, useValue: {preferences: () => ({timeZone: 'UTC'})}}]});
+  TestBed.inject(I18nService).setLocale('es');
+  const f = TestBed.createComponent(TeacherOrdersComponent); f.detectChanges();
+  expect(f.nativeElement.querySelector('[data-testid="order-review"]').textContent).toContain('Revisa esta venta');
+  expect(f.nativeElement.textContent).toContain('Esta persona ya había pagado este curso.');
+  expect(f.nativeElement.textContent).toContain('Pagó con otro@example.test');
+});

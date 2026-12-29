@@ -14,13 +14,15 @@ import { I18nService } from '../../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../../core/i18n/translate.pipe';
 import { TeacherHotmartConnectionComponent } from './teacher-hotmart-connection.component';
 import { HotmartGuideImageComponent } from './hotmart-guide-image.component';
+import { ChosenOffer, HotmartOfferPickerComponent } from './hotmart-offer-picker.component';
+import { currencyDigits } from '../../../../shared/utils/money-input';
 import { toastFrom } from '../../../../core/services/toast.service';
 
 /** Edición del curso: título, descripción y datos de venta (precio, moneda, slug, publicación, texto de venta). */
 @Component({
   selector: 'app-course-edit-modal',
   standalone: true,
-  imports: [ModalFocusDirective, ReactiveFormsModule, VideoEmbedComponent, ImageSearchComponent, TranslatePipe, TeacherHotmartConnectionComponent, HotmartGuideImageComponent],
+  imports: [ModalFocusDirective, ReactiveFormsModule, VideoEmbedComponent, ImageSearchComponent, TranslatePipe, TeacherHotmartConnectionComponent, HotmartGuideImageComponent, HotmartOfferPickerComponent],
   templateUrl: './course-edit-modal.component.html'
 })
 export class CourseEditModalComponent implements OnDestroy {
@@ -31,10 +33,11 @@ export class CourseEditModalComponent implements OnDestroy {
   private i18n = inject(I18nService);
 
   /** `label` es una clave I18N. */
-  readonly currencies = [
+  currencies = [
     { code: 'usd', label: 'teacherManage.courseEdit.currencyUsd' },
     { code: 'eur', label: 'teacherManage.courseEdit.currencyEur' },
-    { code: 'gbp', label: 'teacherManage.courseEdit.currencyGbp' }
+    { code: 'gbp', label: 'teacherManage.courseEdit.currencyGbp' },
+    { code: 'ars', label: 'teacherManage.courseEdit.currencyArs' }
   ];
 
   form = inject(FormBuilder).group({
@@ -70,6 +73,8 @@ export class CourseEditModalComponent implements OnDestroy {
   private selectedNext = signal<number | null>(null);
   /** Cupones activos que sirven para el curso siguiente elegido (los de ese curso o los de todos). */
   offerCoupons = computed(() => this.coupons().filter(c => c.active && (c.courseId == null || c.courseId === this.selectedNext())));
+  /** Oferta de Hotmart elegida: mientras esté, precio y moneda no se escriben a mano. */
+  offerCode = signal('');
   imageFile: File | null = null;
   imagePreview = signal<string | null>(null);
   readonly imageAccept = IMAGE_ACCEPT;
@@ -111,7 +116,7 @@ export class CourseEditModalComponent implements OnDestroy {
       this.form.patchValue({
         title: course.title,
         description: course.description || '',
-        price: (course.price ?? 0) / 100,
+        price: (course.price ?? 0) / 10 ** currencyDigits(course.currency || 'usd'),
         currency: course.currency || 'usd',
         slug: course.slug || '',
         isPublished: !!course.isPublished,
@@ -124,6 +129,8 @@ export class CourseEditModalComponent implements OnDestroy {
         hotmartOwnAccount: course.hotmartCheckoutUrl ? Boolean(course.hotmartOwnAccount) : true
       });
       this.selectedNext.set(course.nextCourseId ?? null);
+      this.addCurrency(course.currency);
+      this.lockPrice(course.hotmartOfferCode || '');
     }
     this.form.controls.nextCourseId.valueChanges.subscribe(id => {
       this.selectedNext.set(id != null ? Number(id) : null);
@@ -136,6 +143,35 @@ export class CourseEditModalComponent implements OnDestroy {
       error: () => { /* sin lista, el select queda vacío */ }
     });
     this.couponService.list().subscribe({ next: list => this.coupons.set(list), error: () => { /* idem */ } });
+  }
+
+  /** Una oferta de Hotmart puede venir en una moneda que no se ofrece al escribir a mano. */
+  private addCurrency(code: string | undefined): void {
+    if (code && !this.currencies.some(c => c.code === code)) this.currencies = [...this.currencies, { code, label: code.toUpperCase() }];
+  }
+
+  private lockPrice(code: string): void {
+    this.offerCode.set(code);
+    for (const control of [this.form.controls.price, this.form.controls.currency]) {
+      if (code) control.disable(); else control.enable();
+    }
+  }
+
+  chooseOffer(choice: ChosenOffer | null): void {
+    if (!choice) { this.lockPrice(''); return; }
+    this.lockPrice(choice.offerCode);
+    this.form.controls.hotmartProductId.setValue(choice.productId);
+    if (choice.url) this.form.controls.hotmartCheckoutUrl.setValue(`${choice.url}?off=${encodeURIComponent(choice.offerCode)}`);
+    if (choice.price) {
+      const currency = choice.price.currency.toLowerCase();
+      this.addCurrency(currency);
+      this.form.controls.currency.setValue(currency);
+      this.form.controls.price.setValue(choice.price.amount / 10 ** currencyDigits(currency));
+    }
+  }
+
+  checkIssues(): string[] {
+    return this.store.course()?.hotmartCheck?.issues ?? [];
   }
 
   /** Slug actual guardado en el curso (el link a la página de venta solo existe si ya está guardado). */
@@ -170,12 +206,13 @@ export class CourseEditModalComponent implements OnDestroy {
       this.form.markAllAsTouched();
       return;
     }
-    const v = this.form.value;
+    // getRawValue: con una oferta elegida el precio y la moneda están bloqueados pero se envían igual.
+    const v = this.form.getRawValue();
     const payload = {
       title: v.title!,
       description: v.description ?? undefined,
       // El precio se escribe en moneda y se manda en centavos
-      price: Math.round((Number(v.price) || 0) * 100),
+      price: Math.round((Number(v.price) || 0) * 10 ** currencyDigits(v.currency || 'usd')),
       currency: v.currency || 'usd',
       isPublished: !!v.isPublished,
       salesDescription: v.salesDescription ?? '',
@@ -189,6 +226,8 @@ export class CourseEditModalComponent implements OnDestroy {
       hotmartCheckoutUrl: (v.hotmartCheckoutUrl ?? '').trim(),
       hotmartOwnAccount: Boolean(v.hotmartOwnAccount)
     } as Record<string, unknown>;
+    // '' quita la oferta que el curso tenía guardada.
+    if (this.offerCode() || this.store.course()?.hotmartOfferCode) payload['hotmartOfferCode'] = this.offerCode();
     const slug = (v.slug ?? '').trim();
     if (slug) payload['slug'] = slug;
 

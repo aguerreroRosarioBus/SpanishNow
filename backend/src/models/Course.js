@@ -88,7 +88,10 @@ const Course = sequelize.define('Course', {
     type: DataTypes.BOOLEAN,
     allowNull: false,
     defaultValue: false
-  }
+  },
+  // Oferta elegida desde la cuenta de Hotmart (de ahí salen precio, moneda y enlace) y última comprobación contra Hotmart.
+  hotmartOfferCode: { type: DataTypes.STRING(40), allowNull: true },
+  hotmartCheck: { type: DataTypes.JSON, allowNull: true }
 }, {
   timestamps: true,
   tableName: 'courses',
