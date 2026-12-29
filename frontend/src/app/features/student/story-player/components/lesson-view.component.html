@@ -71,6 +71,9 @@
     </footer>
   </article>
 
+  @if (nav.courseFinished()) {
+    <button type="button" class="btn btn-secondary align-self-center" (click)="nav.celebrate()">{{ 'player.seeCertificate' | t }}</button>
+  }
   @if (nav.courseFinished() && nav.nextCourse(); as next) {
     <app-next-course-card [offer]="next" />
   }

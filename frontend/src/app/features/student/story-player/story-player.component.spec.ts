@@ -99,6 +99,41 @@ describe('StoryPlayerComponent (flujo TPRS)', () => {
   });
 
   const currentKey = () => session.currentBlock()?.blockKey;
+  const page = () => fixture.nativeElement as HTMLElement;
+
+  it('sin audio no muestra Lento/Normal ni su aviso; con audio sí', async () => {
+    await create('f1');
+    expect(session.currentBlock()?.type).toBe('full_story');
+    expect(page().querySelector('app-lesson-audio-controls')).toBeNull();
+    expect(page().textContent).not.toContain('grabaciones distintas');
+    const lesson = session.lesson()!;
+    session.lesson.set({ ...lesson, story: { ...lesson.story, audioNormalUrl: '/n.mp3', audioSlowUrl: '/s.mp3' } });
+    fixture.detectChanges();
+    expect(page().querySelector('app-lesson-audio-controls')!.textContent).toContain('Lento');
+  });
+
+  it('sin inscripción (reembolso) muestra «Ya no tienes acceso» y a dónde ir', async () => {
+    await create(null);
+    nav.load(99);
+    fixture.detectChanges();
+    const box = page().querySelector('[data-testid="no-access"]')!;
+    expect(box.textContent).toContain('Ya no tienes acceso a este curso');
+    expect(box.querySelector('a[href="/student/purchases"]')).toBeTruthy();
+    expect(page().querySelector('app-player-sidebar')).toBeNull();
+  });
+
+  it('al terminar el curso muestra la felicitación con el certificado y el curso siguiente', async () => {
+    await create(null);
+    const enrollments = TestBed.inject(EnrollmentService) as unknown as { getProgressSummary: () => unknown };
+    enrollments.getProgressSummary = () => of({ stories: [], quizzes: [], certificate: { eligible: true, code: null, missing: { stories: 0, quizzes: 0 } },
+      next: { course: { id: 2, slug: 'b', title: 'Curso B', price: 0, currency: 'usd' }, couponCode: null, alreadyEnrolled: false } });
+    nav.celebrate();
+    fixture.detectChanges();
+    expect(page().textContent).toContain('¡Felicidades!');
+    expect(page().textContent).toContain('Terminaste «Curso»');
+    expect(page().textContent).toContain('Obtener certificado');
+    expect(page().querySelector('app-course-complete app-next-course-card')!.textContent).toContain('Curso B');
+  });
 
   it('avanza keyframe por keyframe y la pregunta aparece después del keyframe que le da contexto', async () => {
     await create(null);

@@ -7,6 +7,8 @@ import { User, AuthResponse, LoginRequest, RegisterRequest, ResetPasswordRequest
 import { environment } from '../../../environments/environment';
 
 const ADMIN_SESSION_KEY = 'adminSession';
+/** Páginas que se ven sin cuenta: con la sesión vencida se cierra la sesión y se sigue ahí. */
+const PUBLIC_PATH = /^\/(courses|affiliate|certificates|checkout|legal|contact|about|auth)(\/|$)/;
 
 @Injectable({
   providedIn: 'root'
@@ -79,7 +81,7 @@ export class AuthService {
       catchError(err => {
         if (err?.status === 401) {
           this.logout();
-          void this.router.navigate(['/auth/login']);
+          if (!PUBLIC_PATH.test(window.location.pathname)) void this.router.navigate(['/auth/login']);
         }
         return of(null);
       })

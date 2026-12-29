@@ -83,7 +83,7 @@ router.post('/:id/students', async (req, res) => {
     let invited = false;
     if (result.enrollmentCreated) {
       try {
-        await sendInvitation({ course, teacherName: req.user.name.split(/\s+/)[0], user: result.user, userCreated: result.userCreated });
+        await sendInvitation({ course, teacherName: req.user.name.split(/\s+/)[0], user: result.user, userCreated: result.userCreated, moved: false });
         invited = true;
       } catch (error) {
         console.error(`Invitation to ${result.user.email} failed:`, error.message);

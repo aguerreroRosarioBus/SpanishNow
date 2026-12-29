@@ -71,6 +71,10 @@
       </app-empty-state>
     } @else {
       @if (featured(); as e) {
+        @if (isFinished(e)) {
+          <app-course-complete [courseTitle]="e.course?.title ?? ''" [enrollmentId]="e.id" [certificate]="progressByEnrollment()[e.id]!.certificate"
+                               [next]="progressByEnrollment()[e.id]!.next ?? null" [nextCourseId]="nextCourseId(e)" />
+        }
         @let done = courseState(e) === 'refine.completed';
         @let percent = progressPercent(e);
         <article class="hero" [class.has-cover]="e.course?.imageUrl && !failedCovers()[e.id]">
@@ -91,6 +95,7 @@
                 <span>{{ 'refine.storiesDone' | t:{ done: completedStories(e), total: progressByEnrollment()[e.id]!.stories.length } }}</span>
               </div>
             }
+            @for (line of pending(e); track line) { <p class="hero__pending">{{ line }}</p> }
             <div class="hero__actions">
               <a [routerLink]="['/student/course', e.courseId, 'play']" [queryParams]="{ story: resumeStory(e) }" class="btn btn-primary btn-lg">{{ courseAction(e) | t }}</a>
               <div ngbDropdown container="body" placement="bottom-end">
@@ -134,6 +139,11 @@
               @if (teacherName(enrollment); as teacher) { <small>{{ 'catalog.byTeacher' | t:{ name: teacher } }}</small> }
               <span class="badge-status" [class.badge-status--published]="courseState(enrollment) === 'refine.completed'" [class.badge-status--draft]="courseState(enrollment) !== 'refine.completed'">{{ courseState(enrollment) | t }}</span>
               @if (certificateObtained(enrollment)) { <small>{{ 'student.certificateObtained' | t }}</small> }
+              @for (line of pending(enrollment); track line) { <small>{{ line }}</small> }
+              @if (isFinished(enrollment)) {
+                <a routerLink="/student/progress">{{ (certificateObtained(enrollment) ? 'student.downloadPdf' : 'student.getCertificate') | t }}</a>
+                @if (progressByEnrollment()[enrollment.id]!.next; as offer) { <app-next-course-card [offer]="offer" [courseId]="nextCourseId(enrollment)" /> }
+              }
               @let percent = progressPercent(enrollment);
               @if (percent !== null) { <div class="progress" role="progressbar" [attr.aria-valuenow]="percent" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="'student.progress' | t"><div class="progress-bar" [class.is-complete]="courseState(enrollment)==='refine.completed'" [style.width.%]="percent"></div></div> }
             </div>

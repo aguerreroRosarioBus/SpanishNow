@@ -15,13 +15,16 @@ import { Course, Enrollment, EnrollmentProgress } from '../../../core/models/cou
 import { NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem } from '@ng-bootstrap/ng-bootstrap';
 import { CourseCardComponent } from '../../../shared/components/course-card/course-card.component';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
+import { CourseCompleteComponent } from '../../../shared/components/course-complete/course-complete.component';
+import { NextCourseCardComponent } from '../../../shared/components/next-course-card/next-course-card.component';
+import { pendingLines } from '../../../shared/utils/course-missing';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 import { toastFrom } from '../../../core/services/toast.service';
 
 @Component({
   selector: 'app-student-dashboard',
   standalone: true,
-  imports: [EmptyStateComponent, LoadErrorComponent,  TranslatePipe, CommonModule, RouterLink, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, CourseCardComponent, IconComponent, ConfirmDialogComponent],
+  imports: [EmptyStateComponent, LoadErrorComponent,  TranslatePipe, CommonModule, RouterLink, NgbDropdown, NgbDropdownToggle, NgbDropdownMenu, NgbDropdownItem, CourseCardComponent, IconComponent, ConfirmDialogComponent, CourseCompleteComponent, NextCourseCardComponent],
   templateUrl: './student-dashboard.component.html',
   styleUrl: './student-dashboard.component.scss'
 })
@@ -53,6 +56,18 @@ export class StudentDashboardComponent implements OnInit {
     if (p === null) return 'refine.progressUnavailable';
     if (p.certificate?.eligible) return 'refine.completed';
     return p.stories.some(s => s.narrativeCompleted || s.lastBlockKey) ? 'refine.inProgress' : 'refine.notStarted';
+  }
+  /** Qué falta para terminar el curso (lecciones, cuestionarios, unidades que abren más adelante). */
+  pending(e: Enrollment): string[] {
+    const p = this.progressByEnrollment()[e.id];
+    if (!p || !p.stories.some(s => s.narrativeCompleted || s.lastBlockKey)) return [];
+    return pendingLines(this.i18n, p.certificate, e.course?.units ?? [], this.timeZone());
+  }
+  isFinished(e: Enrollment): boolean { return this.courseState(e) === 'refine.completed'; }
+  /** Id del curso siguiente si el alumno ya lo tiene (para ir directo al reproductor). */
+  nextCourseId(e: Enrollment): number | null {
+    const slug = this.progressByEnrollment()[e.id]?.next?.course.slug;
+    return slug ? this.myCourses().find(c => c.course?.slug === slug)?.courseId ?? null : null;
   }
   certificateObtained(e: Enrollment): boolean {
     return Boolean(this.progressByEnrollment()[e.id]?.certificate?.code);

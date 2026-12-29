@@ -140,7 +140,24 @@ async function removeEnrollment(enrollment, transaction) {
  *     created (source 'purchase' and orderId = this order) is removed. Enrolments from other sources are never touched.
  * Returns { applied, reason?, order, status, accessRevoked }. `applied` is false when nothing changed.
  */
-async function registerRefund(orderId, { refundedAmount = 0, full = false, revokeAccess = true } = {}) {
+async function registerRefund(orderId, options) {
+  const result = await applyRefund(orderId, options);
+  // Fuera de la transacción: un correo que falla no deshace el reembolso. Solo se avisa cuando se quitó el acceso, una vez.
+  if (result.applied && result.accessRevoked > 0 && result.order.userId) await notifyRefund(result.order);
+  return result;
+}
+
+async function notifyRefund(order) {
+  try {
+    const [user, course] = await Promise.all([User.findByPk(order.userId), Course.findByPk(order.courseId)]);
+    if (!user || !course) return;
+    await sendMail({ to: user.email, ...templates.purchaseRefunded({ name: user.name, course, amount: order.amount, currency: order.currency, locale: user.locale }) });
+  } catch (error) {
+    console.error(`Refund email for order ${order.id} failed:`, error.message);
+  }
+}
+
+async function applyRefund(orderId, { refundedAmount = 0, full = false, revokeAccess = true } = {}) {
   return sequelize.transaction(isolation, async transaction => {
     const order = await Order.findByPk(orderId, { transaction, lock: transaction.LOCK.UPDATE });
     if (!order) return { applied: false, reason: 'not_found' };

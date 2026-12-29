@@ -4,7 +4,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { CourseService } from '../../../core/services/course.service';
 import { EnrollmentService } from '../../../core/services/enrollment.service';
 import { ToastService } from '../../../core/services/toast.service';
-import { Course, Enrollment, QuizProgress, Unit } from '../../../core/models/course.model';
+import { CertificateStatus, Course, Enrollment, QuizProgress, Unit } from '../../../core/models/course.model';
 import { NextCourseOffer } from '../../../core/models/sales.model';
 import { NavigationItem } from './navigation-item.model';
 import { contentLockedFrom, formatUnlockDate } from '../../../shared/utils/release-date';
@@ -34,6 +34,12 @@ export class LessonNavigationStore {
   private requestedCommentsFocus = false;
   /** Curso siguiente de la serie (viene del progreso de la inscripción). */
   nextCourse = signal<NextCourseOffer | null>(null);
+  /** Certificado según el servidor: solo se pide al terminar el curso. */
+  certificate = signal<CertificateStatus | null>(null);
+  /** Pantalla de felicitación abierta. */
+  celebrating = signal(false);
+  /** Sin inscripción (reembolso o acceso quitado): se muestra la pantalla «Ya no tienes acceso». */
+  notEnrolled = signal(false);
   /** Curso terminado: todas las historias leídas y los quizzes de las unidades aprobados. */
   courseFinished = computed(() => {
     const { done, total } = this.courseProgress();
@@ -107,11 +113,13 @@ export class LessonNavigationStore {
     this.focusCommentsStoryId.set(null);
     this.isLoading.set(true);
     this.failure.set(null);
+    this.notEnrolled.set(false);
+    this.celebrating.set(false);
     this.enrollmentService.getMyCourses().subscribe({
       next: enrollments => {
         const enrollment = enrollments.find(e => e.courseId === courseId);
         if (!enrollment) {
-          this.failure.set({key: 'player.notEnrolled'});
+          this.notEnrolled.set(true);
           this.isLoading.set(false);
           return;
         }
@@ -181,7 +189,23 @@ export class LessonNavigationStore {
     });
   }
 
+  /** Abre la felicitación si el servidor confirma que el curso está terminado; si no, `otherwise`. */
+  celebrate(otherwise: () => void = () => {}): void {
+    const enrollment = this.enrollment();
+    if (!enrollment) return;
+    this.enrollmentService.getProgressSummary(enrollment.id).subscribe({
+      next: ({ certificate, next }) => {
+        this.certificate.set(certificate);
+        this.nextCourse.set(next);
+        if (certificate?.eligible) { this.celebrating.set(true); window.scrollTo({ top: 0 }); }
+        else otherwise();
+      },
+      error: error => this.failure.set({key: 'player.courseError', error})
+    });
+  }
+
   selectUnit(unit: Unit): void {
+    this.celebrating.set(false);
     this.focusCommentsStoryId.set(null);
     this.currentUnit.set(unit);
     this.buildItems();
@@ -334,6 +358,7 @@ export class LessonNavigationStore {
     if (!item.canAccess) return false;
     const index = this.items().findIndex(i => i.id === item.id);
     if (index < 0) return false;
+    this.celebrating.set(false);
     this.focusCommentsStoryId.set(null);
     this.currentIndex.set(index);
     return true;

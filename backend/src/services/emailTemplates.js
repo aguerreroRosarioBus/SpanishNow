@@ -76,28 +76,44 @@ function purchaseConfirmation({ name, course, amount, currency, inviteToken, loc
 }
 
 /**
- * Invitation for students moved from Hotmart (import) or added by hand. `hasAccount` is true for people who already
- * chose a password: they get a sign-in link instead of a set-password link.
+ * Invitation to a course. `moved`: the person bought it on Hotmart before (CSV import); otherwise the teacher added them by
+ * hand. `hasAccount` is true for people who already chose a password: they get a sign-in link instead of a set-password link.
  */
-function invitation({ name, course, teacherName, inviteToken, hasAccount, locale }) {
+function invitation({ name, course, teacherName, inviteToken, hasAccount, locale, moved = true }) {
   const lang = emailLocale(locale);
   const t = (key, params) => emailText(lang, key, params);
   const teacher = teacherName || t('email.defaultTeacher');
   const paragraphs = [
     t('email.greeting', { name: name || t('email.defaultName') }),
-    t('email.courseMoved', { teacher, course: course.title }),
-    t('email.hotmartValid')
+    ...(moved ? [t('email.courseMoved', { teacher, course: course.title }), t('email.hotmartValid')]
+      : [t('email.addedBody', { teacher, course: course.title })])
   ];
   if (hasAccount) paragraphs.push(t('email.usualAccount'));
   else paragraphs.push(t('email.accountCreated'));
-  return build(t('email.inviteSubject', { teacher }), {
+  return build(t(moved ? 'email.inviteSubject' : 'email.addedSubject', { teacher, course: course.title }), {
     lang,
-    title: t('email.inviteTitle', { course: course.title }),
+    title: t(moved ? 'email.inviteTitle' : 'email.addedTitle', { course: course.title }),
     paragraphs,
     button: hasAccount
       ? { label: t('email.startLearning'), url: courseUrl(course) }
       : { label: t('email.setPassword'), url: passwordUrl(inviteToken, { invite: true }) },
     footer: hasAccount ? undefined : t('email.inviteExpiry')
+  });
+}
+
+/** Aviso al alumno de que su compra se reembolsó y ya no tiene el curso. */
+function purchaseRefunded({ name, course, amount, currency, locale }) {
+  const lang = emailLocale(locale);
+  const t = (key, params) => emailText(lang, key, params);
+  return build(t('email.refundSubject', { course: course.title }), {
+    lang,
+    title: t('email.refundTitle'),
+    paragraphs: [
+      t('email.greeting', { name: name || t('email.defaultName') }),
+      t('email.refundBody', { course: course.title, amount: formatMoney(amount, currency, lang) }),
+      t('email.refundNext')
+    ],
+    button: { label: t('email.refundButton'), url: `${frontendUrl()}/student/dashboard` }
   });
 }
 
@@ -257,4 +273,4 @@ function courseCheck({ teacherName, course, issues, locale }) {
   });
 }
 
-module.exports = { saleReview, courseCheck, withdrawalReceipt, withdrawalNotice, classSession, packageSold, purchaseConfirmation, invitation, passwordReset, newQuestion, teacherReplied, chatUnread, formatMoney, passwordUrl, courseUrl };
+module.exports = { saleReview, courseCheck, withdrawalReceipt, withdrawalNotice, classSession, packageSold, purchaseConfirmation, purchaseRefunded, invitation, passwordReset, newQuestion, teacherReplied, chatUnread, formatMoney, passwordUrl, courseUrl };

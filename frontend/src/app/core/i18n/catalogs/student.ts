@@ -55,8 +55,12 @@ export const STUDENT_EN = {
   "student.certificateIssued": "Certificate issued!",
   "student.certificateError": "Could not issue your certificate. Please try again.",
   "student.missingBoth": "Complete {stories} and {quizzes} to get your certificate.",
-  "student.missingStories": "Complete {stories} to get your certificate.",
-  "student.missingQuizzes": "Complete {quizzes} to get your certificate.",
+  "student.missingStories": {"one": "Complete {stories} to get your certificate.", "other": "Complete {stories} to get your certificate."},
+  "student.congrats": "Congratulations!",
+  "student.finishedCourse": "You finished “{course}”.",
+  "student.myProgress": "See my progress",
+  "student.unitOpens": "The unit “{title}” opens on {date}.",
+  "student.missingQuizzes": {"one": "Complete {quizzes} to get your certificate.", "other": "Complete {quizzes} to get your certificate."},
   "student.completeForCertificate": "Complete the course to get your certificate.",
   "student.story": "Story",
   "student.unit": "Unit",
@@ -173,8 +177,12 @@ export const STUDENT_ES = {
   "student.certificateIssued": "¡Certificado emitido!",
   "student.certificateError": "No se pudo emitir el certificado. Intenta nuevamente.",
   "student.missingBoth": "Faltan {stories} y {quizzes} para obtener tu certificado.",
-  "student.missingStories": "Faltan {stories} para obtener tu certificado.",
-  "student.missingQuizzes": "Faltan {quizzes} para obtener tu certificado.",
+  "student.missingStories": {"one": "Falta {stories} para obtener tu certificado.", "other": "Faltan {stories} para obtener tu certificado."},
+  "student.congrats": "¡Felicidades!",
+  "student.finishedCourse": "Terminaste «{course}».",
+  "student.myProgress": "Ver mi progreso",
+  "student.unitOpens": "La unidad «{title}» abre el {date}.",
+  "student.missingQuizzes": {"one": "Falta {quizzes} para obtener tu certificado.", "other": "Faltan {quizzes} para obtener tu certificado."},
   "student.completeForCertificate": "Completa el curso para obtener tu certificado.",
   "student.story": "Historia",
   "student.unit": "Unidad",
@@ -231,7 +239,7 @@ export const STUDENT_ES = {
     "other": "{count} lecciones"
   },
   "student.missingQuizCount": {
-    "one": "{count} quiz",
-    "other": "{count} quizzes"
+    "one": "{count} cuestionario",
+    "other": "{count} cuestionarios"
   }
 } as const satisfies Record<keyof typeof STUDENT_EN, TranslationMessage>;

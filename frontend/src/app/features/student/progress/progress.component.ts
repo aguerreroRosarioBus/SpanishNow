@@ -11,6 +11,7 @@ import { NextCourseCardComponent } from '../../../shared/components/next-course-
 import { CertificateStatus, Enrollment, EnrollmentProgress, QuizProgress, StoryProgress } from '../../../core/models/course.model';
 import { AuthService } from '../../../core/services/auth.service';
 import { CertificateService } from '../../../core/services/certificate.service';
+import { missingForCertificate } from '../../../shared/utils/course-missing';
 import { ToastService } from '../../../core/services/toast.service';
 import { IconComponent } from '../../../shared/components/icon/icon.component';
 import { unitDisplayTitle } from '../../../shared/utils/unit-title';
@@ -112,15 +113,8 @@ export class ProgressComponent implements OnInit {
     return { passed: course.quizzes.filter(q => q.passed).length, total: course.quizzes.length };
   }
 
-  /** «Faltan 2 lecciones y 1 quiz» (o solo la parte que falta). */
-  missingText(cert: CertificateStatus): string {
-    const stories = this.i18n.t('student.missingStoryCount', { count: cert.missing.stories });
-    const quizzes = this.i18n.t('student.missingQuizCount', { count: cert.missing.quizzes });
-    if (cert.missing.stories > 0 && cert.missing.quizzes > 0) return this.i18n.t('student.missingBoth', { stories, quizzes });
-    if (cert.missing.stories > 0) return this.i18n.t('student.missingStories', { stories });
-    if (cert.missing.quizzes > 0) return this.i18n.t('student.missingQuizzes', { quizzes });
-    return this.i18n.t('student.completeForCertificate');
-  }
+  /** «Faltan 2 lecciones y 1 cuestionario» (o solo la parte que falta). */
+  missingText(cert: CertificateStatus): string { return missingForCertificate(this.i18n, cert); }
 
   pdfUrl(code: string): string { return this.certificateService.pdfUrl(code); }
   verificationUrl(code: string): string { return this.certificateService.verificationUrl(code); }

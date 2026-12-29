@@ -10,6 +10,15 @@
   img { width: 100%; height: 100%; object-fit: contain; display: block; }
 }
 
+.sales-cover__title {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 24px;
+  font: 600 1.75rem/1.25 var(--font-heading);
+  color: var(--color-ink);
+}
+
 .sales-lead {
   margin: var(--spacing-md) 0 0;
   font-size: 1.0625rem;

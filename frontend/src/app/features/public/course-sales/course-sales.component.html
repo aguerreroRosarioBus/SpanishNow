@@ -2,7 +2,7 @@
   <nav class="public-nav" [attr.aria-label]="'publicCourse.nav' | t">
     <a routerLink="/courses">&larr; {{ 'publicCourse.allCourses' | t }}</a>
     @if (!currentUser()) {
-      <a routerLink="/auth/login">{{ 'publicCourse.signIn' | t }}</a>
+      <a routerLink="/auth/login" [queryParams]="startUrl() ? { returnUrl: startUrl() } : null">{{ 'publicCourse.signIn' | t }}</a>
     }
   </nav>
 
@@ -26,8 +26,10 @@
           <app-video-embed [url]="c.introVideoUrl" [title]="'publicCourse.welcome' | t: {title: c.title}" />
         } @else {
           <div class="sales-cover">
-            @if (c.imageUrl) {
-              <img [src]="c.imageUrl" alt="">
+            @if (c.imageUrl && !coverFailed()) {
+              <img [src]="c.imageUrl" alt="" (error)="coverFailed.set(true)">
+            } @else {
+              <span class="sales-cover__title" aria-hidden="true">{{ c.title }}</span>
             }
           </div>
         }
@@ -46,7 +48,7 @@
         @if (c.salesDescription) {
           <section class="sales-section" aria-labelledby="about-heading">
             <h2 id="about-heading" class="sales-heading">{{ 'publicCourse.about' | t }}</h2>
-            @if(i18n.locale()==='es'){<p class="small text-secondary-ui">{{'refine.originalEnglish'|t}}</p>}<p class="sales-text" lang="en">{{ c.salesDescription }}</p>
+            <p class="sales-text">{{ c.salesDescription }}</p>
           </section>
         }
 
@@ -132,14 +134,18 @@
         @if (savingsLabel()) {
           <p class="coupon-applied" role="status">{{ 'publicCourse.couponApplied' | t: {code: quote()?.coupon?.code ?? '', amount: savingsLabel()} }}</p>
         }
-        @if (isFree()) {
-          <p class="page-summary">{{ 'publicCourse.freeCourse' | t }}</p>
-          <a [routerLink]="currentUser() ? '/student/dashboard' : '/auth/register'" class="btn btn-primary btn-lg w-100">
-            {{ (currentUser() ? 'publicCourse.dashboard' : 'publicCourse.register') | t }}
-          </a>
-        } @else if (alreadyEnrolled()) {
+        @if (alreadyEnrolled()) {
           <p class="page-summary">{{ 'publicCourse.owned' | t }}</p>
           <a [routerLink]="['/student/course', enrolledCourseId() ?? c.id, 'play']" class="btn btn-primary btn-lg w-100">{{ 'publicCourse.open' | t }}</a>
+        } @else if (isFree()) {
+          <p class="page-summary">{{ 'publicCourse.freeCourse' | t }}</p>
+          @if (!currentUser()) {
+            <a routerLink="/auth/register" [queryParams]="{ returnUrl: startUrl() }" class="btn btn-primary btn-lg w-100">{{ 'publicCourse.register' | t }}</a>
+          } @else if (currentUser()?.role === 'student') {
+            <button type="button" class="btn btn-primary btn-lg w-100" (click)="startFree()" [disabled]="isBuying()">{{ 'publicCourse.startFree' | t }}</button>
+          } @else {
+            <a routerLink="/" class="btn btn-primary btn-lg w-100">{{ 'publicCourse.dashboard' | t }}</a>
+          }
         } @else if (!onSale()) {
           <p class="page-summary mb-0" data-testid="not-on-sale">{{ 'publicCourse.notOnSale' | t }}</p>
         } @else {

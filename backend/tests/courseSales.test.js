@@ -145,6 +145,19 @@ describe('reembolsos', () => {
     expect((await hook(event('PURCHASE_REFUNDED', { product, transaction, email }))).body).toEqual({ received: true });
     expect(await orderOf(transaction)).toMatchObject({ status: 'refunded' });
     expect(await enrolled(email, course)).toBeNull();
+    // Un solo correo de reembolso, aunque Hotmart repita el aviso.
+    await hook(event('PURCHASE_REFUNDED', { product, transaction, email }));
+    const refunds = mailsTo(email).filter(mail => /Refund of your purchase/.test(mail.subject));
+    expect(refunds).toHaveLength(1);
+    expect(refunds[0].text).toContain('no longer have access');
+    expect(refunds[0].text).toContain('USD');
+  });
+
+  test('el correo de reembolso sale en el idioma de la cuenta', () => {
+    const mail = templates.purchaseRefunded({ name: 'Ana', course: { id: 1, title: 'Cuentos' }, amount: 1500000, currency: 'ars', locale: 'es' });
+    expect(mail.subject).toBe('Reembolso de tu compra: Cuentos');
+    expect(mail.text).toContain('ya no tienes acceso al curso');
+    expect(mail.text).toContain('ARS');
   });
 
   test('una devolución parcial no quita el acceso y avisa una vez a la docente', async () => {

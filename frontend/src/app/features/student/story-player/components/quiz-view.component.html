@@ -44,7 +44,9 @@
                   <input type="radio" [name]="'q' + question.id" [checked]="answers()[qi] === oi" (change)="choose(qi, oi)" />
                   <span class="quiz-opt__letter">{{ letter(oi) }}</span>
                   <span class="quiz-opt__text">{{ option }}</span>
-                  @if (res && res.correctIndex === oi) { <app-icon name="check" [size]="16" /> }
+                  @if (res && answers()[qi] === oi) { <span class="quiz-opt__yours">{{ 'player.yourAnswer' | t }}</span> }
+                  @if (res && res.correctIndex === oi) { <app-icon name="check" [size]="16" /><span class="visually-hidden">{{ 'player.correct' | t }}</span> }
+                  @else if (res && answers()[qi] === oi) { <app-icon name="x" [size]="16" /><span class="visually-hidden">{{ 'player.incorrect' | t }}</span> }
                 </label>
               }
             </div>
@@ -89,6 +91,9 @@
     </footer>
   </article>
 
+  @if (nav.courseFinished()) {
+    <button type="button" class="btn btn-secondary align-self-center" (click)="nav.celebrate()">{{ 'player.seeCertificate' | t }}</button>
+  }
   @if (nav.courseFinished() && nav.nextCourse(); as next) {
     <app-next-course-card [offer]="next" />
   }
