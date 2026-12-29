@@ -478,6 +478,53 @@ test('W07/W08: jobs calendar.sync entregan automático/manual sin host y sobrevi
   } finally { delete process.env.FEATURE_GOOGLE_CALENDAR; }
 });
 
+// W34: el evento se creaba antes que la reunión y Google mandaba dos invitaciones por la misma clase.
+describe('una sola invitación de Google por clase', () => {
+  const { Op } = require('sequelize');
+  const { fake } = require('../src/services/googleCalendar');
+  const byKey = (sessionId, prefix) => M.OutboxJob.findOne({ where: { aggregateId: sessionId, topic: 'calendar.sync', dedupeKey: { [Op.startsWith]: prefix } }, order: [['id', 'DESC']] });
+  const run = async job => { await job.update({ status: 'pending', runAt: new Date(0) }); const result = await outbox.runOnce({ limit: 1 }); await job.reload(); return result; };
+  beforeEach(() => { fake.reset(); process.env.FEATURE_GOOGLE_CALENDAR = '1'; });
+  afterEach(() => { delete process.env.FEATURE_GOOGLE_CALENDAR; });
+  async function booked() {
+    const calendar = require('../src/services/googleCalendarService');
+    const c = await chain(); await connected(c.teacher);
+    const state = new URL((await calendar.connect(c.teacher)).url).searchParams.get('state');
+    await calendar.complete(c.teacher, new URL(await calendar.callback({ state, code: 'fake-code' })).searchParams.get('token'));
+    calendarConnections.add((await M.ExternalConnection.findOne({ where: { userId: c.teacher.id, provider: 'google_calendar' } })).id);
+    const { session } = await sessions.create(c.teacher, c.body, uuid());
+    createdSessions.add(session.id);
+    return { ...c, session: await sessions.accept(c.students[0], session.id, 1) };
+  }
+  test('el evento se crea cuando la reunión está lista, ya con el enlace, y no se vuelve a escribir', async () => {
+    const c = await booked(); const insert = jest.spyOn(fake, 'insertEvent'), patch = jest.spyOn(fake, 'patchEvent');
+    expect((await run(await byKey(c.session.id, 'google_calendar.sync:'))).done).toBe(1);
+    expect(insert).not.toHaveBeenCalled();
+    await sync(c.session.id);
+    expect((await run(await byKey(c.session.id, 'calendar:zoom:'))).done).toBe(1);
+    expect(fake.events()[0].description).toContain((await refFor(c.session.id)).joinUrl);
+    const backup = await byKey(c.session.id, 'calendar.sync:');
+    expect(backup.runAt.getTime()).toBeGreaterThan(Date.now());
+    expect((await run(backup)).done).toBe(1);
+    expect(insert).toHaveBeenCalledTimes(1); expect(patch).not.toHaveBeenCalled();
+  });
+  test('si Zoom no puede crear la reunión, el evento sale igual, sin enlace', async () => {
+    const c = await booked();
+    await run(await byKey(c.session.id, 'google_calendar.sync:'));
+    jest.spyOn(adapter, 'create').mockRejectedValueOnce(Object.assign(new Error('x'), { code: 'zoom_provider_unavailable' }));
+    await expect(sync(c.session.id)).rejects.toMatchObject({ code: 'zoom_provider_unavailable' });
+    expect(fake.events()).toHaveLength(0);
+    expect((await run(await byKey(c.session.id, 'calendar.sync:'))).done).toBe(1);
+    expect(fake.events()).toHaveLength(1); expect(fake.events()[0].description).not.toContain('/j/');
+  });
+  test('sin Zoom trabajando no se espera a nadie', async () => {
+    const c = await booked();
+    await M.OutboxJob.update({ status: 'failed' }, { where: { aggregateId: c.session.id, topic: 'zoom.sync' } });
+    expect((await run(await byKey(c.session.id, 'google_calendar.sync:'))).done).toBe(1);
+    expect(fake.events()).toHaveLength(1);
+  });
+});
+
 // W33: antes, la primera persona después de una hora recibía zoom_capacity_unknown al pagar, ofrecer o proponer.
 const expire = async (teacherId, extra = {}) => {
   const row = await connection.rowFor(teacherId);

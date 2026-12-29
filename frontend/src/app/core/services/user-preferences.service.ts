@@ -84,7 +84,10 @@ export class UserPreferencesService {
         this.value.set(preferences);
         this.i18n.setAccountLocale(preferences.locale);
         this.loading.set(false);
-        const explicit = this.i18n.explicitChoice();
+        // Cuenta sin idioma guardado: se guarda el que la persona está viendo, así los correos le llegan en ese idioma.
+        // Ingresando como otra persona no: sería el idioma de quien administra.
+        const seen = preferences.locale === null && !this.auth.currentUser()?.impersonatedBy ? this.i18n.locale() : null;
+        const explicit = this.i18n.explicitChoice() ?? seen;
         if (explicit && explicit !== preferences.locale) this.pending = { ...this.pending, locale: explicit };
         this.drain();
       },
