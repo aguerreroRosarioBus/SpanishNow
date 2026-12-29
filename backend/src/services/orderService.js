@@ -138,6 +138,8 @@ async function removeEnrollment(enrollment, transaction) {
  *   - partial (refundedAmount < order.amount): only the amount is stored; the order stays 'paid' and keeps its access
  *   - total (`full`, or refundedAmount >= amount): status 'refunded' and, with `revokeAccess`, the enrolment this order
  *     created (source 'purchase' and orderId = this order) is removed. Enrolments from other sources are never touched.
+ *   - `closePending`: an order that never got paid is closed as 'refunded' instead of answering 'not_paid'. It happens
+ *     under the same row lock as fulfillOrder, so a simultaneous payment either wins and is refunded or gives no access.
  * Returns { applied, reason?, order, status, accessRevoked }. `applied` is false when nothing changed.
  */
 async function registerRefund(orderId, options) {
@@ -157,11 +159,15 @@ async function notifyRefund(order) {
   }
 }
 
-async function applyRefund(orderId, { refundedAmount = 0, full = false, revokeAccess = true } = {}) {
+async function applyRefund(orderId, { refundedAmount = 0, full = false, revokeAccess = true, closePending = false } = {}) {
   return sequelize.transaction(isolation, async transaction => {
     const order = await Order.findByPk(orderId, { transaction, lock: transaction.LOCK.UPDATE });
     if (!order) return { applied: false, reason: 'not_found' };
-    if (order.status !== 'paid' && order.status !== 'refunded') return { applied: false, reason: 'not_paid', order };
+    if (order.status !== 'paid' && order.status !== 'refunded') {
+      if (!closePending) return { applied: false, reason: 'not_paid', order };
+      await order.update({ status: 'refunded', refundedAmount: order.amount, refundedAt: new Date() }, { transaction });
+      return { applied: true, order, total: true, accessRevoked: 0 };
+    }
     if (order.status === 'refunded') return { applied: false, reason: 'already_refunded', order };
 
     const returned = Math.min(order.amount, Math.max(order.refundedAmount, Number(refundedAmount) || 0));

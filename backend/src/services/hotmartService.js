@@ -138,7 +138,11 @@ function priceOf(purchase, course) {
 function amountDiffers(paid, purchase, course, intent) {
   const expected = intent ? { amount: intent.amount, currency: intent.currency } : { amount: course.price, currency: String(course.currency).toLowerCase() };
   if (!(expected.amount > 0)) return false;
-  if (paid.currency === expected.currency) return paid.amount !== expected.amount;
+  if (paid.currency === expected.currency) {
+    // Los cupones de Hotmart se crean allí: con uno, cobrar de menos es lo esperado.
+    if (purchase?.offer?.coupon_code && paid.amount < expected.amount) return false;
+    return paid.amount !== expected.amount;
+  }
   const original = reported(purchase?.original_offer_price);
   return Boolean(original && original.currency === expected.currency && original.amount !== expected.amount);
 }
@@ -233,12 +237,8 @@ async function ordersOfTransaction(transactionCode, teacherId) {
 }
 
 async function refundOrder(order) {
-  const result = await registerRefund(order.id, { full: true, revokeAccess: true });
-  if (result.reason === 'not_paid') {
-    // Approved delivery that never got fulfilled (still pending): close it so a retry of the approval gives no access.
-    await order.update({ status: 'refunded', refundedAmount: order.amount, refundedAt: new Date() });
-    return true;
-  }
+  // An approval that has not given access yet (still pending) is closed too, so a late or simultaneous one gives none.
+  const result = await registerRefund(order.id, { full: true, revokeAccess: true, closePending: true });
   return result.applied;
 }
 

@@ -10,6 +10,7 @@ const fake = require('../src/services/hotmartApiFake');
 const connectionApi = require('../src/services/hotmartApiConnection');
 const sales = require('../src/services/salesService');
 const templates = require('../src/services/emailTemplates');
+const { fulfillOrder } = require('../src/services/orderService');
 const { app, as, createUser } = require('./helpers/fixtures');
 const { newCourse, publish, mailsTo } = require('./helpers/sales');
 
@@ -34,7 +35,7 @@ const tx = () => `HP${Math.floor(Math.random() * 1e12)}`;
 const address = label => `${label}-${randomUUID()}@jest.test`;
 
 const hook = body => request(app).post('/api/payments/hotmart/webhook').set('X-HOTMART-HOTTOK', HOTTOK).send(body);
-const event = (name, { product, transaction, email, value = 19.99, currency = 'USD', ref, status, original }) => ({
+const event = (name, { product, transaction, email, value = 19.99, currency = 'USD', ref, status, original, coupon }) => ({
   id: randomUUID(), event: name, version: '2.0.0',
   data: {
     product: { id: Number(product) },
@@ -42,7 +43,8 @@ const event = (name, { product, transaction, email, value = 19.99, currency = 'U
     purchase: {
       transaction, status: status || (name === 'PURCHASE_APPROVED' ? 'APPROVED' : 'REFUNDED'), price: { value, currency_value: currency },
       ...(original ? { original_offer_price: { value: original.value, currency_value: original.currency } } : {}),
-      ...(ref ? { origin: { sck: ref } } : {})
+      ...(ref ? { origin: { sck: ref } } : {}),
+      ...(coupon ? { offer: { coupon_code: coupon } } : {})
     }
   }
 });
@@ -175,6 +177,88 @@ describe('reembolsos', () => {
   });
 });
 
+describe('avisos que llegan a la vez', () => {
+  const approved = (course, transaction, email, ref) => event('PURCHASE_APPROVED', { product: course.hotmartProductId, transaction, email, ref });
+  const refunded = (course, transaction, email) => event('PURCHASE_REFUNDED', { product: course.hotmartProductId, transaction, email });
+  const together = async bodies => (await Promise.all(bodies.map(hook))).map(res => res.status);
+  const newSale = async () => {
+    const teacher = await createUser('teacher', 'sim-profe');
+    return { course: await sellingCourse(teacher), transaction: tx(), email: address('simultanea') };
+  };
+
+  test('el mismo aviso de pago cinco veces: una orden, un acceso y un correo', async () => {
+    for (let round = 0; round < 3; round++) {
+      const { course, transaction, email } = await newSale();
+      const body = approved(course, transaction, email, await press(course));
+      expect(await together([body, body, body, body, body])).toEqual([200, 200, 200, 200, 200]);
+      expect((await Order.findAll({ where: { providerPaymentId: transaction } })).map(order => order.status)).toEqual(['paid']);
+      expect(await Enrollment.count({ where: { courseId: course.id } })).toBe(1);
+      expect(mailsTo(email)).toHaveLength(1);
+    }
+  }, 60000);
+
+  test('dos pagos distintos de una compradora nueva: un acceso y el segundo queda como repetido', async () => {
+    for (let round = 0; round < 3; round++) {
+      const { course, transaction, email } = await newSale();
+      expect(await together([approved(course, transaction, email), approved(course, tx(), email)])).toEqual([200, 200]);
+      const orders = await Order.findAll({ where: { courseId: course.id } });
+      expect(orders.map(order => order.status)).toEqual(['paid', 'paid']);
+      expect(orders.filter(order => order.reviewReason === 'duplicate_purchase')).toHaveLength(1);
+      expect(await Enrollment.count({ where: { courseId: course.id } })).toBe(1);
+    }
+  }, 60000);
+
+  test('pago y reembolso de la misma compra: nunca queda reembolsada con acceso', async () => {
+    for (let round = 0; round < 6; round++) {
+      const { course, transaction, email } = await newSale();
+      const bodies = [approved(course, transaction, email), refunded(course, transaction, email)];
+      expect(await together(round % 2 ? bodies.reverse() : bodies)).toEqual([200, 200]);
+      expect((await Order.findAll({ where: { courseId: course.id } })).map(order => order.status)).toEqual(['refunded']);
+      expect(await Enrollment.count({ where: { courseId: course.id } })).toBe(0);
+    }
+  }, 60000);
+
+  test('el pago se completa justo cuando el reembolso cierra una orden pendiente: no queda acceso', async () => {
+    const { course, transaction, email } = await newSale();
+    const order = await Order.create({
+      courseId: course.id, email, amount: 1999, currency: 'usd', originalAmount: 1999, provider: 'hotmart',
+      providerSessionId: `hotmart_${transaction}`, providerPaymentId: transaction, status: 'pending'
+    });
+    const update = Order.prototype.update;
+    let payment = null;
+    const spy = jest.spyOn(Order.prototype, 'update').mockImplementation(async function (values, options) {
+      if (!payment && values.status === 'refunded') {
+        payment = fulfillOrder(order.id, { email, paymentId: transaction });
+        // Sin cerrojo, el pago termina aquí, antes de que se escriba el reembolso; con la fila bloqueada, espera.
+        let timer;
+        await Promise.race([payment, new Promise(resolve => { timer = setTimeout(resolve, 1500); })]);
+        clearTimeout(timer);
+      }
+      return update.call(this, values, options);
+    });
+    try {
+      expect((await hook(refunded(course, transaction, email))).status).toBe(200);
+      expect(payment).not.toBeNull();
+      await payment;
+    } finally {
+      spy.mockRestore();
+    }
+    expect((await order.reload()).status).toBe('refunded');
+    expect(await Enrollment.count({ where: { courseId: course.id } })).toBe(0);
+  }, 60000);
+
+  test('segundo pago y reembolso del primero a la vez: el acceso sigue', async () => {
+    for (let round = 0; round < 3; round++) {
+      const { course, transaction, email } = await newSale();
+      const second = tx();
+      await hook(approved(course, transaction, email));
+      expect(await together([approved(course, second, email), refunded(course, transaction, email)])).toEqual([200, 200]);
+      expect((await orderOf(second)).status).toBe('paid');
+      expect(await Enrollment.count({ where: { courseId: course.id } })).toBe(1);
+    }
+  }, 60000);
+});
+
 describe('ventas que hay que mirar', () => {
   test('pagar con el correo de la docente: queda la orden marcada, se le avisa y nadie recibe «Empezar a aprender»', async () => {
     const teacher = await createUser('teacher', 'doc-profe');
@@ -218,6 +302,24 @@ describe('ventas que hay que mirar', () => {
     expect(await orderOf(same)).toMatchObject({ reviewReason: null });
     expect(await orderOf(lower)).toMatchObject({ status: 'paid', reviewReason: 'amount_differs' });
     expect(await orderOf(converted)).toMatchObject({ amount: 2500000, currency: 'ars', reviewReason: null });
+  });
+
+  test('un cupón de Hotmart cobra de menos sin marcar la venta; sin cupón o cobrando de más, sí se marca', async () => {
+    const teacher = await createUser('teacher', 'cup-profe');
+    const course = await sellingCourse(teacher);
+    const product = course.hotmartProductId;
+    const buy = async (value, coupon) => {
+      const transaction = tx();
+      await hook(event('PURCHASE_APPROVED', { product, transaction, email: address('cupon'), value, coupon }));
+      return (await orderOf(transaction)).reviewReason;
+    };
+    const warnings = () => mailsTo(teacher.email).filter(mail => /price of the offer|precio de la oferta/.test(mail.text)).length;
+
+    expect(await buy(9.99, 'PROMO50')).toBeNull();
+    expect(warnings()).toBe(0);
+    expect(await buy(9.99)).toBe('amount_differs');
+    expect(await buy(29.99, 'PROMO50')).toBe('amount_differs');
+    expect(warnings()).toBe(2);
   });
 });
 
@@ -367,6 +469,22 @@ describe('con la API de Hotmart conectada', () => {
     expect((await course.reload()).hotmartCheck).toMatchObject({ issues: ['price_mismatch'], offerPrice: { amount: 5900, currency: 'USD' } });
     expect(course.isPublished).toBe(true);
     expect(mailsTo(teacher.email)).toHaveLength(1);
+  });
+
+  test('una compra con cupón recuperada por la API no se marca; si la API no informa el cupón, sí', async () => {
+    const teacher = await connected('api-cupon-profe');
+    const product = productId();
+    const course = await sellingCourse(teacher, { hotmartProductId: product }, { price: 4900 });
+    const [withCoupon, unreported] = [tx(), tx()];
+    const refs = [await press(course), await press(course)];
+    const sale = (transaction, sck) => ({ product: { id: Number(product) }, buyer: { email: address('api-cupon') },
+      purchase: { transaction, status: 'APPROVED', approved_date: Date.now() - 1000, price: { value: 25, currency_code: 'USD' }, tracking: { source_sck: sck }, offer: { code: 'of1' } } });
+    const base = { value: 25, currency_code: 'USD' };
+    account(product, { sold: [sale(withCoupon, refs[0]), sale(unreported, refs[1])], prices: { [withCoupon]: { base, coupon: { code: 'PROMO50' } }, [unreported]: { base } } });
+
+    expect(await sync.run(teacher.id)).toMatchObject({ recovered: 2 });
+    expect(await orderOf(withCoupon)).toMatchObject({ status: 'paid', amount: 2500, reviewReason: null });
+    expect(await orderOf(unreported)).toMatchObject({ status: 'paid', reviewReason: 'amount_differs' });
   });
 
   test('recupera una compra y un reembolso sin aviso, sin acreditar dos veces ni importar ventas ajenas', async () => {
