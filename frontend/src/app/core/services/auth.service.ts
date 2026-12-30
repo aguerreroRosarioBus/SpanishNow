@@ -30,6 +30,16 @@ export class AuthService {
     );
   }
 
+  googleConfig() {
+    return this.http.get<{clientId:string}>(this.apiUrl + '/google');
+  }
+
+  google(data: {credential:string; locale:string; password?:string; register:boolean; legalConsent?:unknown}) {
+    return this.http.post<AuthResponse>(this.apiUrl + '/google', data).pipe(
+      tap(response => this.handleAuthSuccess(response))
+    );
+  }
+
   login(data: LoginRequest): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/login`, data).pipe(
       tap(response => this.handleAuthSuccess(response))

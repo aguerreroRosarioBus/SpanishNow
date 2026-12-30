@@ -6,7 +6,8 @@
       <p class="auth-card__subtitle">{{ 'auth.loginTitle' | t }}</p>
     </header>
 
-    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
+    <app-google-login #google [returnUrl]="returnUrl" />
+    <form [hidden]="google.mode() || google.busy()" [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
       <div class="mb-3">
         <label for="email" class="form-label">{{ 'common.email' | t }}</label>
         <input #emailField type="email" class="form-control" id="email" formControlName="email"

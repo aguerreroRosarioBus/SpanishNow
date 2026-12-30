@@ -1,3 +1,4 @@
+import { GoogleLoginComponent } from '../google-login.component';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { Component, ElementRef, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
@@ -17,7 +18,7 @@ import { toastFrom } from '../../../core/services/toast.service';
 @Component({
   selector: 'app-login',
   standalone: true, // Componente standalone (no necesita NgModule)
-  imports: [
+  imports: [GoogleLoginComponent,
     TranslatePipe,
     CommonModule,        // Directivas comunes (ngIf, ngFor, etc.)
     ReactiveFormsModule, // Para formularios reactivos

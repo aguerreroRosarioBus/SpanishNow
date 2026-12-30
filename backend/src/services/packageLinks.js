@@ -26,8 +26,9 @@ async function claim(student, id, body, ip) {
   const page = await preview(id);
   if (!only(body, ['versionId']) || body.versionId !== page.versionId) throw fail(409, 'version_conflict');
   const teacherId = page.teacher.id;
+  await require('./classPackageProvider').assertSelling({ teacherId });
   if (isEnabled('zoom')) await require('./zoomService').assertCapacity(teacherId, page.minutesPerSession, 1, { preflight: true });
-  const { conversation } = await require('./chatService').startConversation(student, { teacherId }, { ip });
+  const { conversation } = await require('./chatService').startConversation(student, { teacherId }, { ip, packagePurchase: true });
   return require('./classOffers').send(student, conversation.id, { templateVersionId: page.versionId },
     'link-' + randomUUID(), { linkTeacherId: teacherId });
 }
