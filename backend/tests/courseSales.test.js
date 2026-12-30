@@ -467,6 +467,9 @@ describe('con la API de Hotmart conectada', () => {
     const refused = await as(teacher).put(`/api/courses/${course.id}`, body);
     expect([refused.status, refused.body.params.missing]).toEqual([409, ['hotmart_active']]);
     expect((await as(teacher).put(`/api/courses/${course.id}`, { ...body, isPublished: false })).status).toBe(200);
+    // Pausado no es lo mismo que sin aprobar: la docente lo activa ella misma.
+    state.products[0].status = 'PAUSED';
+    expect((await as(teacher).put(`/api/courses/${course.id}`, { isPublished: true })).body.params.missing).toEqual(['hotmart_paused']);
     state.products[0].status = 'ACTIVE';
     expect((await as(teacher).put(`/api/courses/${course.id}`, { isPublished: true })).status).toBe(200);
     // Si Hotmart lo pausa después, el curso publicado se puede seguir editando.

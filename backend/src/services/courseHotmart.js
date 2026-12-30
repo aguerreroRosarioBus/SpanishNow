@@ -70,7 +70,8 @@ async function publishBlockers(course) {
   if (!row?.apiCredentials) return [];
   try {
     const found = await connection.use(course.teacherId, (api, token) => api.product(token, course.hotmartProductId));
-    return found && found.status !== 'ACTIVE' ? ['hotmart_active'] : [];
+    if (!found || found.status === 'ACTIVE') return [];
+    return [found.status === 'PAUSED' ? 'hotmart_paused' : 'hotmart_active'];
   } catch { return []; }
 }
 

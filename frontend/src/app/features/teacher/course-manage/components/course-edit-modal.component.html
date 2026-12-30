@@ -34,13 +34,13 @@
             </div>
             <div class="mb-3">
               <label for="courseCover" class="form-label">{{ 'teacherManage.courseEdit.cover' | t }}</label>
-              <input id="courseCover" type="file" class="form-control" [accept]="imageAccept" [disabled]="isSaving" (change)="onImageFile($event)">
-              <app-image-search [initialQuery]="form.controls.title.value || ''" [disabled]="isSaving" (imageSelected)="selectImage($event)" />
+              <input id="courseCover" type="file" class="form-control" [accept]="imageAccept" [disabled]="isSaving()" (change)="onImageFile($event)">
+              <app-image-search [initialQuery]="form.controls.title.value || ''" [disabled]="isSaving()" (imageSelected)="selectImage($event)" />
               @if (coverPreview(); as cover) {
                 <img [src]="cover" [attr.alt]="'teacherManage.courseEdit.coverAlt' | t" class="img-thumbnail mt-2" style="max-height: 160px">
               }
               @if (imageFile) {
-                <button type="button" class="btn btn-sm btn-link" [disabled]="isSaving" (click)="selectImage(null)">{{ 'teacherManage.courseEdit.discardImage' | t }}</button>
+                <button type="button" class="btn btn-sm btn-link" [disabled]="isSaving()" (click)="selectImage(null)">{{ 'teacherManage.courseEdit.discardImage' | t }}</button>
               }
             </div>
             <div class="mb-3">
@@ -142,7 +142,7 @@
                     @if (form.controls.hotmartCheckoutUrl.invalid && form.controls.hotmartCheckoutUrl.touched) {
                       <div class="invalid-feedback">{{ 'teacherManage.courseEdit.hotmartUrlInvalid' | t }}</div>
                     }
-                    <div class="form-text" id="hotmartUrlHelp">{{ 'teacherManage.courseEdit.hotmartUrlHelp' | t }}</div>
+                    <div class="form-text" id="hotmartUrlHelp">{{ (manual() ? 'teacherManage.courseEdit.hotmartUrlHelp' : 'teacherManage.courseEdit.hotmartUrlPaste') | t }}</div>
                     <app-hotmart-guide-image file="checkout" label="teacherManage.courseEdit.hotmartImageCheckout" />
                   </div>
                 } @else if (apiConnected()) {
@@ -164,7 +164,9 @@
                   }
                 </ul>
                 <app-teacher-hotmart-connection />
-                <p class="small mb-0">{{ 'teacherManage.courseEdit.allProducts' | t }}</p>
+                <p class="small mb-0" data-testid="all-products">{{ 'teacherManage.courseEdit.allProducts' | t }}
+                  <a href="https://app.hotmart.com/tools/webhook" target="_blank" rel="noopener noreferrer">{{ 'teacherManage.courseEdit.allProductsOpen' | t }}</a>
+                </p>
                 @if (needsVerifiedHotmart()) {
                   <p class="form-text text-danger mb-0">{{ 'teacherManage.courseEdit.hotmartVerifyFirst' | t }}</p>
                 }
@@ -275,7 +277,7 @@
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" (click)="close()">{{ 'teacherManage.common.cancel' | t }}</button>
-        <button type="button" class="btn btn-primary" [disabled]="isSaving" (click)="save()">{{ 'teacherManage.courseEdit.save' | t }}</button>
+        <button type="button" class="btn btn-primary" [disabled]="isSaving()" (click)="save()">{{ 'teacherManage.courseEdit.save' | t }}</button>
       </div>
     </div>
   </div>

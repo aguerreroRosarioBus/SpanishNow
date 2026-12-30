@@ -25,6 +25,9 @@ import { ExpectationsEditorComponent } from '../../../legal/expectations-editor/
 
 type Section = 'info' | 'sale' | 'publish';
 
+/** Lo que el servidor puede responder que falta para publicar (`params.missing`). */
+const SERVER_MISSING: readonly unknown[] = ['hotmart_product', 'hotmart_link', 'hotmart_connection', 'hotmart_active', 'hotmart_paused'];
+
 /** El editor del curso, en tres partes: información, venta (precio, cobro y expectativas) y publicación. */
 @Component({
   selector: 'app-course-edit-modal',
@@ -109,7 +112,7 @@ export class CourseEditModalComponent implements OnDestroy {
     return [
       { key: 'product', done: Boolean(value.hotmartProductId?.trim()) && (Number(value.price) || 0) > 0 },
       { key: 'link', done: link },
-      ...(product ? [{ key: 'approved', done: product.active !== false }] : []),
+      ...(product ? [{ key: product.status === 'PAUSED' ? 'resumed' : 'approved', done: product.active !== false }] : []),
       ...(value.hotmartOwnAccount ? [{ key: 'notices', done: Boolean(this.hotmartConnection()?.verified()) }] : [])
     ];
   }
@@ -128,7 +131,9 @@ export class CourseEditModalComponent implements OnDestroy {
     if (value.hotmartOwnAccount && !this.hotmartConnection()?.verified()) list.push({ key: 'hotmart_connection', section: 'sale' });
     if (noPrice && !list.some(item => item.key === 'hotmart_product')) list.push({ key: 'price', section: 'sale' });
     const product = this.product();
-    if (product?.active === false && product.id === value.hotmartProductId) list.push({ key: 'hotmart_active', section: 'sale' });
+    if (product?.active === false && product.id === value.hotmartProductId) {
+      list.push({ key: product.status === 'PAUSED' ? 'hotmart_paused' : 'hotmart_active', section: 'sale' });
+    }
     return list;
   }
 
@@ -212,12 +217,20 @@ export class CourseEditModalComponent implements OnDestroy {
 
   coverPreview(): string | null { return this.imagePreview() || this.store.course()?.imageUrl || null; }
 
-  isSaving = false;
+  readonly isSaving = signal(false);
   /** Error de guardado crudo: se traduce al leer, por código, con el idioma vigente. */
   private saveError = signal<{ error: unknown } | null>(null);
   errorMessage = computed(() => {
     const failure = this.saveError();
-    return failure ? this.i18n.errorMessage(failure.error, 'teacherManage.courseEdit.updateError') : '';
+    if (!failure) return '';
+    // El servidor dice qué falta para publicar: se nombra eso, con las mismas palabras que la pestaña «Publicación».
+    const refused = (failure.error as { error?: { code?: string; params?: { missing?: unknown } } } | null)?.error;
+    const missing = refused?.code === 'course_sales_not_ready' && Array.isArray(refused.params?.missing)
+      ? refused.params.missing.filter(key => SERVER_MISSING.includes(key)) : [];
+    if (missing.length) {
+      return `${this.i18n.t('teacherManage.courseEdit.blockersTitle')} ${missing.map(key => this.i18n.t(`teacherManage.courseEdit.missing.${key}`)).join('; ')}.`;
+    }
+    return this.i18n.errorMessage(failure.error, 'teacherManage.courseEdit.updateError');
   });
 
   constructor() {
@@ -313,7 +326,7 @@ export class CourseEditModalComponent implements OnDestroy {
 
   /** Guarda el curso y, si se escribieron, las expectativas de venta. */
   save(): void {
-    if (this.isSaving) return;
+    if (this.isSaving()) return;
     this.restoreHiddenPayment();
     // Sin precio se guardaría como gratis: no se publica así.
     const { isPublished, price } = this.form.getRawValue();
@@ -328,10 +341,10 @@ export class CourseEditModalComponent implements OnDestroy {
       return;
     }
     const expectations = this.expectations();
-    this.isSaving = true;
+    this.isSaving.set(true);
     (expectations?.dirty ? expectations.persist() : of(true)).subscribe(saved => {
       if (saved) { this.persist(); return; }
-      this.isSaving = false;
+      this.isSaving.set(false);
       this.expectationsOpen.set(true);
       this.show('sale');
     });
@@ -373,7 +386,7 @@ export class CourseEditModalComponent implements OnDestroy {
     const slug = (v.slug ?? '').trim();
     if (slug) payload['slug'] = slug;
 
-    this.isSaving = true;
+    this.isSaving.set(true);
     this.saveError.set(null);
     let data: FormData | Partial<Course> = payload;
     if (this.imageFile) {
@@ -393,7 +406,7 @@ export class CourseEditModalComponent implements OnDestroy {
       },
       error: error => {
         console.error('Error updating course:', error);
-        this.isSaving = false;
+        this.isSaving.set(false);
         this.saveError.set({ error });
       }
     });
