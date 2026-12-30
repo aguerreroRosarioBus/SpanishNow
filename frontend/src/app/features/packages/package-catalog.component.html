@@ -83,6 +83,15 @@
             @if (item.hotmartCheck?.issues?.length) { <p class="alert alert-warning" role="status" data-testid="hotmart-issue">{{ api.hotmartIssues(item.hotmartCheck!.issues) }}</p> }
             @else if (item.hotmartCheck?.warnings?.includes('guarantee_shorter')) { <p class="notice">{{ 'packages.hotmartIssue.guarantee_shorter' | t }}</p> }
             @if (item.status === 'draft') { <p class="notice" data-testid="draft-next-step">{{ (linked(item) ? 'packages.catalog.draftReady' : 'packages.catalog.draftNeedsLink') | t }}</p> }
+            @if (item.status === 'active' && current.modality === 'individual') {
+              <div class="mb-3">
+                <button class="btn btn-outline-primary" type="button" (click)="copyLink(item.id)">{{ 'packages.link.copy' | t }}</button>
+                @if (shared()?.id === item.id) {
+                  <small class="d-block mt-2" role="status">{{ (shared()?.copied ? 'packages.link.copied' : 'packages.link.manual') | t }}</small>
+                  <input class="form-control" readonly [value]="shared()?.url" (focus)="$any($event.target).select()" [attr.aria-label]="'packages.link.copy' | t">
+                }
+              </div>
+            }
             <footer class="package-card__footer">
               <small>{{ 'packages.version' | t:{version:current.version} }}</small>
               <div class="package-actions">

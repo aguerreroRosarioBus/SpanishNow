@@ -3,11 +3,16 @@ import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { ClassCohort, ClassHotmartSetup, ClassOffer, ClassSale, ClassSettings, ScheduleRules, PackageTemplate, ClassOrder, CheckoutState, ClassPurchase, RefundPreview, PaymentJob, ClassProviderState, ProviderVerifyBody, HotmartApiState, HotmartOffer, HotmartProduct } from './packages.model';
+export type PackageLink = Pick<import('./packages.model').PackageVersion,
+  'nameEs'|'nameEn'|'descriptionEs'|'descriptionEn'|'sessionsCount'|'minutesPerSession'|'priceAmount'|'currency'|'validityHours'> &
+  {teacher:{id:number;name:string};versionId:number};
 @Injectable({providedIn:'root'})
 export class PackagesService {
   private http = inject(HttpClient);
   private i18n = inject(I18nService);
   private base = environment.apiUrl;
+  link(id:number) { return this.http.get<PackageLink>(`${this.base}/public/class-packages/${id}`); }
+  claim(id:number,versionId:number) { return this.http.post<{id:number}>(`${this.base}/class-packages/${id}/claim`,{versionId}); }
   refundPreview(id:number,type='voluntary'){return this.http.get<RefundPreview>(`${this.base}/me/class-packages/${id}/refund-preview`,{params:{type}});}
   requestRefund(id:number,body:unknown,key:string){return this.http.post<RefundPreview>(`${this.base}/me/class-packages/${id}/refund-requests`,body,{headers:{'Idempotency-Key':key}});}
   refundRequests(){return this.http.get<RefundPreview[]>(`${this.base}/admin/class-refund-requests`);}

@@ -8,7 +8,7 @@ import { environment } from '../../../environments/environment';
 
 const ADMIN_SESSION_KEY = 'adminSession';
 /** Páginas que se ven sin cuenta: con la sesión vencida se cierra la sesión y se sigue ahí. */
-const PUBLIC_PATH = /^\/(courses|affiliate|certificates|checkout|legal|contact|about|auth)(\/|$)/;
+const PUBLIC_PATH = /^\/(p|courses|affiliate|certificates|checkout|legal|contact|about|auth)(\/|$)/;
 
 @Injectable({
   providedIn: 'root'

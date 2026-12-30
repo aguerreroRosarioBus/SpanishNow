@@ -68,3 +68,26 @@ test('sin proveedor de pagos verificado no se puede crear una oferta aunque el d
   const w=await packageWorld();process.env.PAYMENTS_FAKE='0';
   const r=await send(w);expect(r.status).toBe(503);expect(r.body.code).toBe('package_provider_verification_required');
 });
+
+test('enlace público sin datos de cobro, oferta por alumno y reintentos concurrentes', async () => {
+  const w = await packageWorld();
+  const url = '/api/class-packages/' + w.template.id + '/claim';
+  const page = '/api/public/class-packages/' + w.template.id;
+  const preview = await request(app).get(page).expect(200);
+  expect(preview.body).toMatchObject({ priceAmount: 9000, teacher: { name: w.teacher.name } });
+  expect(preview.text).not.toMatch(/hotmart|buyerId|email/i);
+  const body = { versionId: w.version.id };
+  await request(app).post(url).send(body).expect(401);
+  await as(w.teacher).post(url, body).expect(403);
+  await as(w.buyer).post(url, { ...body, priceAmount: 1 }).expect(409);
+  await as(w.buyer).post(url, { versionId: 0 }).expect(409);
+  const [a,b] = await Promise.all([as(w.other).post(url,body),as(w.other).post(url,body)]);
+  expect([a.status,b.status].sort()).toEqual([200,201]);
+  expect(a.body.id).toBe(b.body.id);
+  const c = await as(w.buyer).post(url,body).expect(201);
+  expect(c.body.id).not.toBe(a.body.id);
+  await as(w.buyer).get('/api/class-offers/' + a.body.id).expect(404);
+  await TeacherClassSettings.update({ salesPausedAt: new Date() }, {where:{userId:w.teacher.id}});
+  await request(app).get(page).expect(404);
+  await as(w.buyer).post(url,body).expect(404);
+});

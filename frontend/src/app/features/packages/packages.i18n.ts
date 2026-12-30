@@ -2,6 +2,15 @@ import { TranslationBundle } from '../../core/i18n/i18n.types';
 import { CLASS_COMMERCE_MESSAGES } from './class-commerce.i18n';
 export const PACKAGE_MESSAGES: TranslationBundle = {
   en: {
+    "packages.link.copy":"Copy purchase link",
+    "packages.link.copied":"Link copied",
+    "packages.link.manual":"Select and copy the link",
+    "packages.link.buy":"Review and pay",
+    "packages.link.unavailable":"This package is unavailable. Contact your teacher.",
+    "packages.link.student":"Sign in with a student account to buy this package.",
+    "packages.link.hint":"Review the terms before paying through Hotmart. Your classes will appear once payment is confirmed.",
+    "packages.link.with":"Individual lessons with {name}",
+    "packages.link.again":"Reload package",
     ...CLASS_COMMERCE_MESSAGES.en,
     "packages.ui.offerNeedsConversation":"Open a conversation first: offers are sent from a student's chat.",
     "packages.ui.sendHint":"Prepare the package and review its conditions before sharing the offer.",
@@ -405,6 +414,15 @@ export const PACKAGE_MESSAGES: TranslationBundle = {
     "packages.errors.payment_review_required":"This order is under review and cannot be changed this way.",
   },
   es: {
+    "packages.link.copy":"Copiar enlace de compra",
+    "packages.link.copied":"Enlace copiado",
+    "packages.link.manual":"Selecciona y copia el enlace",
+    "packages.link.buy":"Revisar y pagar",
+    "packages.link.unavailable":"Este paquete no está disponible. Consulta con tu docente.",
+    "packages.link.student":"Para comprar este paquete, ingresa con una cuenta de alumno.",
+    "packages.link.hint":"Podrás revisar las condiciones antes de pagar por Hotmart. Tus clases aparecerán cuando se confirme el pago.",
+    "packages.link.with":"Clases individuales con {name}",
+    "packages.link.again":"Volver a cargar el paquete",
     ...CLASS_COMMERCE_MESSAGES.es,
     "packages.ui.offerNeedsConversation":"Abre primero una conversación: las ofertas se envían desde el chat de un alumno.",
     "packages.ui.sendHint":"Prepara el paquete y revisa sus condiciones antes de compartir la oferta.",

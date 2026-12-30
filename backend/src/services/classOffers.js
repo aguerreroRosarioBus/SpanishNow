@@ -72,34 +72,46 @@ async function closePending(row, status, reason, transaction, now) {
   await outbox.cancel({aggregateType:'class_offers',aggregateId:row.id,topicPrefix:'offer.expire'},{transaction});
   await chat.appendSystemMessage(row.conversationId,{eventCode:`package_offer_${status}`,offerId:row.id,eventParams:{offerId:row.id},dedupeKey:`offer:${row.id}:${status}`},{transaction});
 }
-async function send(user, conversationId, body, idempotencyKey, { replacesOfferId = null } = {}) {
+async function send(user, conversationId, body, idempotencyKey, { replacesOfferId = null, linkTeacherId = null } = {}) {
   key(idempotencyKey);
   if (!only(body,['templateVersionId','cohortId','beneficiaryIds']) || !Number.isInteger(body.templateVersionId) || !validId(body.templateVersionId)) throw invalid(['templateVersionId']);
   if (body.cohortId != null && (!Number.isInteger(body.cohortId) || !validId(body.cohortId))) throw invalid(['cohortId']);
   if (body.beneficiaryIds !== undefined && (!Array.isArray(body.beneficiaryIds) || body.beneficiaryIds.some(id=>!Number.isInteger(id) || !validId(id)) || new Set(body.beneficiaryIds).size!==body.beneficiaryIds.length)) throw invalid(['beneficiaryIds']);
   const ref = await conversationFor(user,conversationId);
-  if (user.role !== 'teacher' || ref.teacherId !== user.id) throw fail(404,'not_found');
+  if (linkTeacherId) {
+    if (user.role !== 'student' || ref.studentId !== user.id || ref.teacherId !== linkTeacherId || replacesOfferId) throw fail(403,'forbidden');
+  } else if (user.role !== 'teacher' || ref.teacherId !== user.id) throw fail(404,'not_found');
+  const teacherId = ref.teacherId;
   return sequelize.transaction(async transaction => {
     const now = persistedSecond(new Date());
-    await teacherSettings(user.id,transaction);
+    await teacherSettings(teacherId,transaction);
     const conversation = await conversationFor(user,conversationId,{transaction,lock:true});
-    const existing = await Offer.findOne({where:{teacherId:user.id,idempotencyKey},transaction});
+    const existing = await Offer.findOne({where:{teacherId,idempotencyKey},transaction});
     if (existing) {
       if (!sameRequest(existing,conversationId,body,replacesOfferId)) throw fail(409,'operation_key_conflict');
       return {offer:present(existing),created:false};
     }
-    await teacherSettings(user.id,transaction,{selling:true});
+    await teacherSettings(teacherId,transaction,{selling:true});
     const participants = await ConversationParticipant.findAll({where:{conversationId:conversation.id},transaction});
     if (participants.some(p=>p.blockedAt)) throw fail(409,'conversation_blocked');
     const buyer = await User.findByPk(conversation.studentId,{transaction});
     if (!buyer || buyer.suspendedAt || buyer.role !== 'student') throw fail(409,'teacher_unavailable');
     const version = await Version.findByPk(body.templateVersionId,{transaction});
     if (!version) throw fail(404,'not_found');
-    const template = await Template.findOne({where:{id:version.templateId,teacherId:user.id},transaction,lock:transaction.LOCK.UPDATE});
+    const template = await Template.findOne({where:{id:version.templateId,teacherId},transaction,lock:transaction.LOCK.UPDATE});
     if (!template) throw fail(404,'not_found');
     if (template.status !== 'active' || template.currentVersionId !== version.id) throw fail(409,'version_conflict');
-    await require('./classPackageProvider').assertSelling({teacherId:user.id,transaction});
+    await require('./classPackageProvider').assertSelling({teacherId,transaction});
     catalog.assertReady(version);
+    if (linkTeacherId) {
+      if (version.modality !== 'individual') throw fail(409,'version_conflict');
+      // Lectura actual bajo el bloqueo de la conversación, incluso con dos pestañas.
+      const open = await Offer.findAll({ where: { conversationId: conversation.id,
+        buyerId: conversation.studentId, templateVersionId: version.id, status: ['sent','checkout_pending'] },
+        order: [['id','DESC']], transaction, lock: transaction.LOCK.UPDATE });
+      const reusable = open.find(o => o.status === 'checkout_pending') || open.find(o => o.expiresAt > now);
+      if (reusable) return {offer:present(reusable),created:false};
+    }
     const policy = await Policy.findByPk(version.policyVersionId,{transaction});
     if (policy.rules.refundMode !== 'full_unused_then_review' || policy.rules.refundWindowHours < 360) throw fail(409,'refund_policy_update_required');
     const {beneficiaryIds,cohort} = await groupFor(version,conversation.studentId,body,{transaction,now});
@@ -112,16 +124,16 @@ async function send(user, conversationId, body, idempotencyKey, { replacesOfferI
     let previous;
     if (replacesOfferId) {
       previous = await load(user,replacesOfferId,{transaction,lock:transaction.LOCK.UPDATE});
-      if (previous.teacherId !== user.id || previous.conversationId !== conversation.id || !['sent','checkout_pending'].includes(previous.status)) throw fail(409,'offer_not_payable');
+      if (previous.teacherId !== teacherId || previous.conversationId !== conversation.id || !['sent','checkout_pending'].includes(previous.status)) throw fail(409,'offer_not_payable');
       await closePending(previous,'replaced','Reemplazada por una nueva oferta',transaction,now);
     }
     const docs = await legal.currentSet(legal.KEYS,{transaction});
     const values = Object.fromEntries(catalog.FIELDS.map(k=>[k,version[k]]));
-    const teacher = await User.findByPk(user.id,{transaction});
-    const snapshot = {...values,refundPolicyStatus:'commercial_resolved',providerVerification:'fake_unverified',templateKey:template.templateKey,templateVersionId:version.id,templateVersion:version.version,teacherId:user.id,teacherName:teacher.name,buyerId:conversation.studentId,beneficiaryIds,cohortId:cohort?.id || null,
+    const teacher = await User.findByPk(teacherId,{transaction});
+    const snapshot = {...values,refundPolicyStatus:'commercial_resolved',providerVerification:'fake_unverified',templateKey:template.templateKey,templateVersionId:version.id,templateVersion:version.version,teacherId,teacherName:teacher.name,buyerId:conversation.studentId,beneficiaryIds,cohortId:cohort?.id || null,
       policyVersion:policy.version,policy:policy.rules,sentAt:now.toISOString(),expiresAt:expiresAt.toISOString(),
       legalDocuments:docs.map(d=>({documentKey:d.documentKey,version:String(d.version),content:d.content,business:d.business,effectiveAt:d.effectiveAt.toISOString()}))};
-    const row = await Offer.create({conversationId:conversation.id,teacherId:user.id,buyerId:conversation.studentId,cohortId:cohort?.id || null,templateVersionId:version.id,policyVersionId:policy.id,replacesOfferId,status:'sent',snapshot,
+    const row = await Offer.create({conversationId:conversation.id,teacherId,buyerId:conversation.studentId,cohortId:cohort?.id || null,templateVersionId:version.id,policyVersionId:policy.id,replacesOfferId,status:'sent',snapshot,
       amount:version.priceAmount,currency:version.currency,sessionsCount:version.sessionsCount,minutesPerSession:version.minutesPerSession,seatsCovered:version.seatsCovered,validityHours:version.validityHours,hotmartProductId:version.hotmartProductId,hotmartOfferCode:version.hotmartOfferCode,sentAt:now,expiresAt,idempotencyKey},{transaction});
     await Beneficiary.bulkCreate(beneficiaryIds.map(userId=>({offerId:row.id,userId})),{transaction});
     await chat.appendSystemMessage(conversation.id,{type:'offer',eventCode:'package_offer_sent',offerId:row.id,eventParams:{offerId:row.id,amount:row.amount,currency:row.currency,sessionsCount:row.sessionsCount,minutesPerSession:row.minutesPerSession,seatsCovered:row.seatsCovered},dedupeKey:`offer:${row.id}:sent`,contextType:'package',contextId:template.id},{transaction});
