@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { CourseEditModalComponent } from './course-edit-modal.component';
 import { CourseManageStore } from '../course-manage.store';
@@ -123,6 +123,12 @@ describe('Editar curso: los tres pasos para vender con Hotmart', () => {
     expect(value('#hotmartCopyUser')).toBe('hotmart-ab@prueba.spanishnow.invalid');
     expect(value('#hotmartCopyPassword')).toBe('Sn-clave');
     expect(value('#hotmartCopyThanks')).toBe(`${location.origin}/checkout/thanks`);
+    // Cada dato va junto al paso de Hotmart donde se pega.
+    expect([...el.querySelectorAll('[data-create]')].map(step => step.getAttribute('data-create'))).toEqual(['product', 'price', 'area', 'thanks', 'submit']);
+    expect(el.querySelector('[data-create="area"]')!.textContent).toContain('Switch to an external members area');
+    expect(el.querySelector('[data-create="area"] #hotmartCopyPassword')).not.toBeNull();
+    expect(el.querySelector('#hotmartCopyLinkNote')!.textContent).toContain('bórralo antes de pegar');
+    expect(el.querySelector('[data-create="thanks"] #hotmartCopyThanks')).not.toBeNull();
     expect(el.querySelector('#coursePrice')).toBeNull();
     expect(el.querySelector('#hotmartProduct')).toBeNull();
     expect(el.querySelector('[data-testid="no-products"]')!.textContent).toContain('Actualizar lista');
@@ -144,10 +150,37 @@ describe('Editar curso: los tres pasos para vender con Hotmart', () => {
     const { el, click, choose, fixture } = setup({ products: [{ id: '555', name: 'Viajes', active: true, status: 'ACTIVE' }], offers: [offer(null)] });
     click('#coursePaid');
     choose('#hotmartPickProduct', '555');
+    expect(el.querySelector('#hotmartUrlHelp')!.textContent).toContain('hay que pegarlo');
+    expect(el.querySelector('#hotmartUrlHelp')!.textContent).not.toMatch(/\bID\b/);
     const input = el.querySelector<HTMLInputElement>('#hotmartUrl')!;
     input.value = 'https://pay.hotmart.com/Z9'; input.dispatchEvent(new Event('input')); fixture.detectChanges();
     expect(el.querySelector('#hotmartUrl')).not.toBeNull();
     expect(el.querySelectorAll('[data-testid="sale-checklist"] [data-done="false"]')).toHaveLength(0);
+  });
+
+  it('con el producto pausado dice que hay que activarlo, no que Hotmart lo apruebe', () => {
+    const { el, click, choose, fixture } = setup({ products: [{ id: '555', name: 'Viajes', active: false, status: 'PAUSED' }] });
+    click('#coursePaid');
+    choose('#hotmartPickProduct', '555');
+    expect(el.querySelector('[data-testid="product-status"]')!.textContent).toContain('Enable sales');
+    const pending = el.querySelector('[data-testid="sale-checklist"] [data-done="false"]')!.textContent;
+    expect(pending).toContain('ahora está pausado');
+    expect(pending).not.toContain('aprobó');
+    expect(fixture.componentInstance.blockers().map(item => item.key)).toEqual(['hotmart_paused']);
+  });
+
+  it('si el servidor no deja publicar, el mensaje nombra lo que falta', () => {
+    const { click, choose, fixture, updateCourse } = setup({ products: [{ id: '555', name: 'Viajes', active: true }] });
+    click('#coursePaid');
+    choose('#hotmartPickProduct', '555');
+    const refuse = (missing: unknown) => {
+      updateCourse.mockReturnValueOnce(throwError(() => ({ status: 409, error: { code: 'course_sales_not_ready', params: { missing } } })) as never);
+      fixture.componentInstance.save();
+      return fixture.componentInstance.errorMessage();
+    };
+    expect(refuse(['hotmart_paused'])).toBe('Para publicarlo falta: Activar el producto en Hotmart: está pausado (Venta).');
+    expect(refuse(['algo_nuevo'])).toBe('Conecta el cobro de este curso antes de publicarlo.');
+    expect(fixture.componentInstance.isSaving()).toBe(false);
   });
 
   it('un curso de pago sin precio no se publica como gratis, y volver a «Gratis» guarda precio cero sin oferta', () => {
