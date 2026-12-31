@@ -78,10 +78,6 @@ module.exports = core => {
     const result = await calendar.externalOccupancy({ teacherId: session.teacherId, startsAt: desired.startsAt, endsAt: desired.endsAt, own });
     return result.checked ? { startsAt: desired.startsAt, endsAt: desired.endsAt, busy: result.busy } : null;
   }
-  async function calendarCheckRequired(teacherId, transaction) {
-    if (!features.isEnabled('google_calendar')) return false;
-    return Boolean(await M.ExternalConnection.count({ where: { userId: teacherId, provider: 'google_calendar', status: ['connected', 'needs_attention', 'revoked'] }, transaction }));
-  }
   async function pending(session, wanted, transaction, now) {
     const p = await M.ClassSessionProposal.findOne({ where: { sessionId: session.id, version: wanted }, transaction });
     if (!p || p.version !== session.version || p.status !== 'pending' || p.expiresAt <= now) fail('proposal_stale');
@@ -112,17 +108,13 @@ module.exports = core => {
       const terms = termsRows.find(r => r.data?.version === wanted)?.data;
       if (terms?.late && body.acknowledgeCharge !== true) invalid(['acknowledgeCharge']);
       await conflicts(session, activeSeats, desired, settings, now, transaction);
-      // W07: con Calendar conectado se exige que la ocupación externa se haya leído (fuera de locks) para este mismo intervalo.
-      if (await calendarCheckRequired(session.teacherId, transaction) && !(checked?.startsAt === desired.startsAt && checked?.endsAt === desired.endsAt)) {
-        fail('provider_unavailable', { reason: 'availability_check_required' }, 503);
-      }
       if (me.acceptedVersion !== wanted) {
         await me.update({ acceptedVersion: wanted, acceptedAt: now, ...(session.status === 'confirmed' ? {} : { status: 'accepted' }) }, { transaction });
         await audit(session, user.id, 'accepted', { version: wanted, acknowledgeCharge: body.acknowledgeCharge === true }, transaction);
       }
       if (activeSeats.every(s => s.acceptedVersion === wanted)) {
         // Google marca ocupado ese horario: la clase se confirma igual y el aviso queda solo en la agenda de la docente.
-        const warnBusy = target => checked?.busy && audit(target, session.teacherId, 'external_busy', { startsAt: desired.startsAt }, transaction);
+        const warnBusy = target => checked?.busy && checked.startsAt === desired.startsAt && audit(target, session.teacherId, 'external_busy', { startsAt: desired.startsAt }, transaction);
         if (terms?.late) {
           const chargedPurchase = seats.find(s => s.userId === terms.requestedByStudentId)?.purchaseId;
           for (const purchase of acquired.purchases) {

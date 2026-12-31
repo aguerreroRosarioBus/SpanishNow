@@ -26,8 +26,6 @@ function config() {
   return { redirect: redirect.href, frontend: frontend.origin };
 }
 const frontendUrl = () => config().frontend;
-// Estados en los que existe una autorización que ya no vale o está en riesgo: no se confirma sin leer la ocupación.
-const REQUIRES_CHECK = ['connected', 'needs_attention', 'revoked'];
 const TICK_MS = () => (process.env.GOOGLE_CALENDAR_NOTIFICATIONS_URL ? 30 : 5) * 60000;
 
 /** Ejecuta una llamada al proveedor con token vigente; si la autorización murió marca la conexión y relanza. */
@@ -192,22 +190,21 @@ async function disconnect(user) {
 
 /**
  * CAL-03: ocupación externa en el intervalo [startsAt, endsAt) de los calendarios elegidos. Se lee en el momento (nada
- * cacheado) y un fallo de lectura nunca equivale a «libre». `own`: intervalo del evento propio que se está moviendo.
- * Lo ocupado no impide confirmar (decisión del 31/12/2026: puede ser un evento viejo): solo se avisa a la docente.
- * Devuelve { checked, busy } o lanza 503 provider_unavailable.
+ * cacheado). `own`: intervalo del evento propio que se está moviendo. Ni lo ocupado ni una falla de Google impiden
+ * confirmar (decisión del 31/12/2026): lo primero solo se avisa a la docente; lo segundo deja la clase sin ese aviso.
+ * Devuelve { checked, busy }.
  */
 async function externalOccupancy({ teacherId, startsAt, endsAt, own = null }) {
   if (!features.isEnabled('google_calendar')) return { checked: false };
   const row = await connections.find(teacherId, PROVIDER);
-  if (!row || !REQUIRES_CHECK.includes(row.status)) return { checked: false };
-  if (row.status !== 'connected') throw new IntegrationError(503, 'provider_unavailable', { reason: 'integration_needs_attention' });
+  if (row?.status !== 'connected') return { checked: false };
   const calendarIds = [...new Set([row.targetCalendarId, ...(row.busyCalendarIds || [])].filter(Boolean))];
   let busy;
   try {
     busy = await call(row, (api, token) => api.freeBusy(token, { calendarIds, timeMin: new Date(startsAt).toISOString(), timeMax: new Date(endsAt).toISOString() }));
   } catch (error) {
     if (!(error instanceof IntegrationError)) throw error;
-    throw new IntegrationError(503, 'provider_unavailable', { reason: error.needsAttention ? 'integration_needs_attention' : 'availability_check_failed' });
+    return { checked: false }; // `call` ya marcó la conexión si la autorización murió
   }
   const ownFrom = own && Date.parse(own.startsAt), ownTo = own && Date.parse(own.endsAt);
   // Se ignora lo que cae por completo dentro del evento propio (la clase que se mueve), sin revelar títulos ajenos.
@@ -215,4 +212,4 @@ async function externalOccupancy({ teacherId, startsAt, endsAt, own = null }) {
   return { checked: true, busy: external.length > 0 };
 }
 
-module.exports = { PROVIDER, CALENDAR_NAME, REQUIRES_CHECK, call, status, connect, callback, complete, recover, scheduleTick, update, disconnect, externalOccupancy, redirectUri, frontendUrl, TICK_MS };
+module.exports = { PROVIDER, CALENDAR_NAME, call, status, connect, callback, complete, recover, scheduleTick, update, disconnect, externalOccupancy, redirectUri, frontendUrl, TICK_MS };

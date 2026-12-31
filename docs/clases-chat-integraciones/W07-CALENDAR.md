@@ -8,7 +8,7 @@ Entrega de Claude (Sonnet) para [#20](https://github.com/aguerreroRosarioBus/Spa
 | --- | --- |
 | CAL-01 | OAuth por docente con `external_connections` (independiente de `google_connections`), calendario destino propio y fijo («SpanishNow clases», creado al conectar con `calendar.app.created`, no sensible), calendarios de ocupación elegibles, free-busy y lista de calendarios. El alumno no conecta nada. Prueba: `w07.calendar` (rutas), `w07.adapters` (scopes). |
 | CAL-02 | SpanishNow gobierna: un evento por sesión confirmada vía outbox; free/busy sin títulos ni participantes. |
-| CAL-03 | Free/busy leído justo antes de confirmar, fuera de la transacción; ocupado → confirma y avisa solo a la docente (cambio del 31/12/2026, W39), fallo de lectura → 503 recuperable, nunca confirma a ciegas. **No cubierto:** la opción de «revisión docente explícita» como alternativa al reintento (el docente puede desconectar). |
+| CAL-03 | Free/busy leído justo antes de confirmar, fuera de la transacción; ocupado → confirma y avisa solo a la docente (cambio del 31/12/2026, W39), fallo de lectura → confirma igual, sin aviso (mismo cambio). |
 | CAL-04 | Ref con `externalId`, `calendarId`, `etag`, `syncedVersion`, estado; id de evento determinista + `correlationKey` en `extendedProperties`: un timeout no duplica. El evento lleva horario UTC, zona y enlace a la agenda; Zoom de participante si está `ready` (nunca el de anfitrión). |
 | CAL-05 | `guestsCanSeeOtherGuests/InviteOthers/Modify = false`, descripción sin mensajes privados. ICS con UID estable, `SEQUENCE` = versión, UTC, sin asistentes y aviso de que importar a mano no se actualiza. |
 | CAL-06 | Evento movido/borrado desde Google → `external_changed`/`external_deleted` con aviso en la sesión; no cambia ni confirma la clase; se resuelve desde la app (reintento). |
@@ -20,7 +20,7 @@ Entrega de Claude (Sonnet) para [#20](https://github.com/aguerreroRosarioBus/Spa
 ## Decisiones
 
 - **Id de evento determinista** (base32hex de `correlationKey`) en lugar de buscar por propiedad: el `insert` es idempotente (409 → se adopta el evento).
-- **Una conexión `needs_attention`/`revoked` bloquea nuevas confirmaciones** (503 `integration_needs_attention`) hasta reconectar o desconectar: es la lectura estricta de CAL-03. Propuesta para Opus: si se prefiere no frenar la agenda, permitir confirmar con aviso explícito del docente.
+- **Una conexión `needs_attention`/`revoked` no bloquea confirmaciones** (decisión del 31/12/2026, W39): la clase se confirma y su evento se crea al reconectar.
 - **Un job ordinario no recrea un evento borrado desde Google**; solo el reintento explícito (`sync/retry`, `force`) lo hace.
 - **Cadena de sondeo durable** (`calendar.reconcile` se reprograma a sí misma por ventana de 5 min, o 30 con push) en vez de un cron aparte; se siembra al conectar y tras cada sync.
 - Cambiar el calendario destino no mueve eventos ya creados (la ref conserva su `calendarId`); los canales push se detienen al cambiar o quitar `GOOGLE_CALENDAR_NOTIFICATIONS_URL` y cuando un calendario deja de usarse (`external_calendar_channels.address`).

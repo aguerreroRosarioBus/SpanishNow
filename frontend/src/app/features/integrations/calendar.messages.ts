@@ -31,7 +31,7 @@ const pairs: Record<string, [string, string]> = {
   calendarsError: ['We could not read your calendars. Try again or reconnect.', 'No pudimos leer tus calendarios. Intenta de nuevo o vuelve a conectar.'],
   'status.connected': ['Connected', 'Conectado'], 'status.disconnected': ['Not connected', 'Sin conectar'], 'status.pending': ['Connecting…', 'Conectando…'],
   'status.needs_attention': ['Needs attention', 'Requiere atención'], 'status.revoked': ['Access revoked', 'Acceso revocado'],
-  attention: ['Google access is no longer valid. New classes cannot be confirmed until you reconnect or disconnect.', 'El acceso a Google ya no es válido. No podrás confirmar clases nuevas hasta volver a conectar o desconectar.'],
+  attention: ['Google access is no longer valid. Classes are still confirmed here, but they will not reach your Google Calendar until you reconnect.', 'El acceso a Google ya no es válido. Las clases se siguen confirmando aquí, pero no llegan a tu Google Calendar hasta que vuelvas a conectar.'],
   'outcome.connected': ['Google Calendar connected.', 'Google Calendar conectado.'],
   'outcome.denied': ['You did not grant the permissions. Nothing was connected.', 'No otorgaste los permisos. No se conectó nada.'],
   'outcome.scopes': ['Some required permissions were missing. Connect again and accept all of them.', 'Faltaron permisos necesarios. Conecta de nuevo y acéptalos todos.'],
