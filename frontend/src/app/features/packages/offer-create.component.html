@@ -37,6 +37,11 @@
       </section>
     }
     @if (selected(); as p) {
+      @if (payoneer()) {
+        <section class="package-picker" data-testid="offer-payment">
+          <app-payment-method key="offer" [heading]="'packages.payoneer.offerTitle' | t:{name:buyer()}" [hint]="'packages.payoneer.offerLink' | t:{price:price(p)}" [busy]="busy()" [(method)]="method" [(url)]="payoneerUrl" />
+        </section>
+      }
       <div class="create-layout">
         <article class="offer-preview">
           <header class="preview-heading"><span class="eyebrow">{{ 'packages.ui.packageSummary' | t }}</span><h2>{{ name(p) }}</h2></header>
@@ -64,11 +69,12 @@
           <h2 id="sendSummaryTitle">{{ 'packages.ui.beforeSend' | t }}</h2>
           <p class="summary-label">{{ 'packages.ui.totalPrice' | t }}</p>
           <p class="summary-price">{{ i18n.formatMoney(p.current.priceAmount,p.current.currency) }}</p>
-          <p class="summary-payment">{{ 'packages.ui.onePayment' | t }}</p>
+          <p class="summary-payment">{{ 'packages.ui.onePayment' | t }}@if (payoneer()) { · {{ 'packages.payoneer.is.' + method() | t }} }</p>
           <div class="summary-recipient"><span>{{ 'packages.ui.offerFor' | t }}</span><strong>{{ recipient() }}</strong></div>
           <p class="send-notice"><app-icon name="info" [size]="16" />{{ 'packages.offer.review' | t }}</p>
+          @if (!ready()) { <p class="send-missing" id="sendMissing" role="status">{{ 'packages.payoneer.missing' | t }}</p> }
           <div class="send-actions">
-            <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="send()">{{ 'packages.offer.confirmSend' | t }}<app-icon name="arrow-right" [size]="16" /></button>
+            <button type="button" class="btn btn-primary" [disabled]="busy() || !ready()" [attr.aria-describedby]="ready() ? null : 'sendMissing'" (click)="send()">{{ 'packages.offer.confirmSend' | t }}<app-icon name="arrow-right" [size]="16" /></button>
             <a class="btn btn-secondary" [routerLink]="['/messages',conversationId]">{{ 'packages.close' | t }}</a>
           </div>
         </aside>

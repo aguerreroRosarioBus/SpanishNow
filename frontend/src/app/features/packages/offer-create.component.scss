@@ -32,6 +32,7 @@
 .summary-recipient strong { font-size: .9375rem; }
 .send-notice { display: flex; align-items: flex-start; gap: 8px; font-size: .9375rem; color: var(--color-text-light); margin: 0 0 20px; }
 .send-notice app-icon { margin-top: 2px; }
+.send-missing { margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: var(--color-warning-soft); font-size: .9375rem; }
 .send-actions { display: flex; flex-direction: column; gap: 8px; }
 .empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 @media (max-width: 900px) {

@@ -15,7 +15,7 @@ const offer={id:10,conversationId:9,amount:9000,currency:'USD',sessionsCount:4,m
 describe('W05 ofertas UI',()=>{
   it('preview muestra destinatario, precio y términos; reintento conserva clave y nueva selección la cambia',()=>{
     const send=vi.fn().mockReturnValue(throwError(()=>new Error('network')));
-    TestBed.configureTestingModule({imports:[OfferCreateComponent],providers:[provideRouter([]),{provide:I18N_CATALOGS,multi:true,useValue:PACKAGE_MESSAGES},{provide:ActivatedRoute,useValue:{snapshot:{queryParamMap:convertToParamMap({conversationId:'9'})}}},{provide:ChatService,useValue:{get:()=>of({counterpart:{name:'Alumno ficticio'}})}},{provide:PackagesService,useValue:{list:()=>of([{id:2,status:'active',current}]),sendOffer:send,error:()=> 'Error'}}]});
+    TestBed.configureTestingModule({imports:[OfferCreateComponent],providers:[provideRouter([]),{provide:I18N_CATALOGS,multi:true,useValue:PACKAGE_MESSAGES},{provide:ActivatedRoute,useValue:{snapshot:{queryParamMap:convertToParamMap({conversationId:'9'})}}},{provide:ChatService,useValue:{get:()=>of({counterpart:{name:'Alumno ficticio'}})}},{provide:PackagesService,useValue:{settings:()=>of({}),list:()=>of([{id:2,status:'active',current}]),sendOffer:send,error:()=> 'Error'}}]});
     const f=TestBed.createComponent(OfferCreateComponent);f.detectChanges();const c=f.componentInstance;c.select(2);f.detectChanges();
     expect(f.nativeElement.textContent).toContain('Alumno ficticio');expect(f.nativeElement.textContent).toContain('USD');expect(f.nativeElement.querySelector('script')).toBeNull();
     c.send();c.send();expect(send.mock.calls[0][2]).toBe(send.mock.calls[1][2]);expect(send.mock.calls[0][1]).toEqual({templateVersionId:33});
@@ -30,7 +30,7 @@ describe('W05 ofertas UI',()=>{
 });
 describe('Tanda B: ofertas con plantillas sin versión',()=>{
   const setup=(items:unknown[],send=vi.fn(()=>of({id:77})))=>{
-    TestBed.configureTestingModule({imports:[OfferCreateComponent],providers:[provideRouter([]),{provide:I18N_CATALOGS,multi:true,useValue:PACKAGE_MESSAGES},{provide:ActivatedRoute,useValue:{snapshot:{queryParamMap:convertToParamMap({conversationId:'9'})}}},{provide:ChatService,useValue:{get:()=>of({counterpart:{id:5,name:'Alumno ficticio'}})}},{provide:PackagesService,useValue:{list:()=>of(items),sendOffer:send,error:()=> 'Error'}}]});
+    TestBed.configureTestingModule({imports:[OfferCreateComponent],providers:[provideRouter([]),{provide:I18N_CATALOGS,multi:true,useValue:PACKAGE_MESSAGES},{provide:ActivatedRoute,useValue:{snapshot:{queryParamMap:convertToParamMap({conversationId:'9'})}}},{provide:ChatService,useValue:{get:()=>of({counterpart:{id:5,name:'Alumno ficticio'}})}},{provide:PackagesService,useValue:{settings:()=>of({}),list:()=>of(items),sendOffer:send,error:()=> 'Error'}}]});
     TestBed.inject(I18nService).setLocale('es');
     const f=TestBed.createComponent(OfferCreateComponent);f.detectChanges();return {f,c:f.componentInstance,send};
   };
@@ -69,7 +69,7 @@ describe('Tanda B: ofertas con plantillas sin versión',()=>{
 describe('D-05: oferta sin conversación',()=>{
   it('redirige a Mensajes con un aviso y no consulta la conversación 0',()=>{
     const get=vi.fn();const list=vi.fn(()=>of([]));
-    TestBed.configureTestingModule({imports:[OfferCreateComponent],providers:[provideRouter([]),{provide:I18N_CATALOGS,multi:true,useValue:PACKAGE_MESSAGES},{provide:ActivatedRoute,useValue:{snapshot:{queryParamMap:convertToParamMap({})}}},{provide:ChatService,useValue:{get}},{provide:PackagesService,useValue:{list,error:()=> 'Error'}}]});
+    TestBed.configureTestingModule({imports:[OfferCreateComponent],providers:[provideRouter([]),{provide:I18N_CATALOGS,multi:true,useValue:PACKAGE_MESSAGES},{provide:ActivatedRoute,useValue:{snapshot:{queryParamMap:convertToParamMap({})}}},{provide:ChatService,useValue:{get}},{provide:PackagesService,useValue:{settings:()=>of({}),list,error:()=> 'Error'}}]});
     TestBed.inject(I18nService).setLocale('es');
     const router=TestBed.inject(Router);const nav=vi.spyOn(router,'navigate').mockResolvedValue(true);
     const toast=TestBed.inject(ToastService);

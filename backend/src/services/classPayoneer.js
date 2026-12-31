@@ -2,7 +2,7 @@
 // y las clases se acreditan solo cuando ella confirma que recibió el dinero. Nada de lo que hace el alumno acredita.
 const { Op } = require('sequelize');
 const sequelize = require('../config/database');
-const { User, Conversation, ClassPackageTemplate: Template, ClassPackageTemplateVersion: Version, ClassOffer: Offer,
+const { User, Conversation, ClassPackageTemplateVersion: Version, ClassOffer: Offer,
   ClassPackageOrder: Order, ClassPackagePurchase: Purchase, TeacherClassSettings, AuditLog } = require('../models');
 const { frontendUrl } = require('../config/payments');
 const { fail, invalid, only, validId, persistedSecond } = require('./legalDocuments');
@@ -15,7 +15,7 @@ const outbox = require('./outbox');
 
 const EMAIL = 'email.payoneer';
 
-/** Link de pago de Payoneer (https y de payoneer.com); null si se borra. */
+/** Link de pago de Payoneer: https y de payoneer.com. */
 function paymentUrl(value) {
   if (typeof value !== 'string' || value.length > 500) throw invalid(['payoneerUrl']);
   let url;
@@ -25,25 +25,33 @@ function paymentUrl(value) {
   return url.toString();
 }
 
-/** El link fijo del paquete, solo si se guardó para el mismo precio que la oferta: con otro precio cobraría de más o de menos. */
-async function fixedUrl(offer, transaction) {
-  const version = await Version.findByPk(offer.templateVersionId, { attributes: ['templateId'], transaction });
-  const template = version && await Template.findByPk(version.templateId, { transaction });
-  return template?.payoneerUrl && template.payoneerAmount === offer.amount && template.payoneerCurrency === offer.currency ? template.payoneerUrl : null;
+/** Cómo se paga una oferta, según eligió la docente. Con Payoneer el link es obligatorio. */
+function chosenPayment(body) {
+  const paymentMethod = body.paymentMethod === undefined ? 'hotmart' : body.paymentMethod;
+  if (!['hotmart', 'payoneer', 'both'].includes(paymentMethod)) throw invalid(['paymentMethod']);
+  if (paymentMethod === 'hotmart' && body.payoneerUrl != null) throw invalid(['payoneerUrl']);
+  return { paymentMethod, payoneerUrl: paymentMethod === 'hotmart' ? null : paymentUrl(body.payoneerUrl) };
 }
 
-async function setPackageUrl(user, id, body) {
+/** Cómo se paga hoy un paquete desde su enlace. Un link guardado para otro precio cobraría de más o de menos: se vuelve a Hotmart. */
+function packagePayment(template, version, settings) {
+  const usable = settings?.payoneerEnabled && template.payoneerUrl && template.payoneerAmount === version.priceAmount && template.payoneerCurrency === version.currency;
+  return usable && template.paymentMethod !== 'hotmart' ? { paymentMethod: template.paymentMethod, payoneerUrl: template.payoneerUrl } : { paymentMethod: 'hotmart', payoneerUrl: null };
+}
+
+async function setPackagePayment(user, id, body) {
   if (user.role !== 'teacher') throw fail(403, 'forbidden');
-  if (!only(body, ['url', 'version']) || !Number.isInteger(body.version)) throw invalid(['version']);
-  const url = body.url === null || body.url === '' ? null : paymentUrl(body.url);
+  if (!only(body, ['paymentMethod', 'payoneerUrl', 'version']) || !Number.isInteger(body.version)) throw invalid(['version']);
+  const { paymentMethod, payoneerUrl } = chosenPayment(body);
   return sequelize.transaction(async transaction => {
     const row = await catalog.owned(user, id, { transaction, lock: transaction.LOCK.UPDATE });
     if (row.teacherId !== user.id) throw fail(404, 'not_found');
+    if (payoneerUrl && !(await TeacherClassSettings.findByPk(user.id, { transaction }))?.payoneerEnabled) throw fail(409, 'payment_method_unavailable');
     const current = row.currentVersionId ? await Version.findByPk(row.currentVersionId, { transaction }) : null;
     if (!current || current.version !== body.version) throw fail(409, 'version_conflict');
-    await AuditLog.create({ actorId: user.id, action: 'class_package.payoneer_linked', entityType: 'class_package_templates', entityId: row.id,
-      data: { url, previous: row.payoneerUrl, priceAmount: current.priceAmount, currency: current.currency } }, { transaction });
-    await row.update({ payoneerUrl: url, payoneerAmount: url ? current.priceAmount : null, payoneerCurrency: url ? current.currency : null }, { transaction });
+    await AuditLog.create({ actorId: user.id, action: 'class_package.payment_method', entityType: 'class_package_templates', entityId: row.id,
+      data: { paymentMethod, payoneerUrl, previous: { paymentMethod: row.paymentMethod, payoneerUrl: row.payoneerUrl }, priceAmount: current.priceAmount, currency: current.currency } }, { transaction });
+    await row.update({ paymentMethod, payoneerUrl, payoneerAmount: payoneerUrl ? current.priceAmount : null, payoneerCurrency: payoneerUrl ? current.currency : null }, { transaction });
     return catalog.present(row, { transaction });
   });
 }
@@ -80,7 +88,7 @@ async function teacherOrder(user, id) {
 }
 const present = order => require('./classCheckout').present(order);
 
-/** La docente manda (o cambia) el link de un pago pendiente. */
+/** La docente cambia el link de un pago pendiente, por ejemplo si venció. */
 async function sendUrl(user, id, body) {
   if (!only(body, ['url'])) throw invalid(['payoneerUrl']);
   const url = paymentUrl(body.url);
@@ -91,6 +99,7 @@ async function sendUrl(user, id, body) {
     if (offer.expiresAt <= new Date()) throw fail(409, 'offer_expired');
     if (order.payoneerUrl === url) return present(order);
     await order.update({ payoneerUrl: url }, { transaction });
+    await offer.update({ payoneerUrl: url }, { transaction });
     await AuditLog.create({ actorId: user.id, action: 'payment.payoneer_link', entityType: 'class_package_orders', entityId: order.id, data: { url } }, { transaction });
     await notify('link', order, offer, transaction);
     return present(order);
@@ -145,7 +154,7 @@ async function notReceived(user, id) {
   });
 }
 
-const TO_TEACHER = ['requested', 'reported', 'refund_approved'];
+const TO_TEACHER = ['reported', 'refund_approved'];
 async function deliver(job, ctx = {}) {
   const kind = job.payload?.kind;
   const order = await Order.findByPk(job.aggregateId);
@@ -164,8 +173,4 @@ async function deliver(job, ctx = {}) {
 }
 outbox.register(EMAIL, deliver);
 
-async function enabled(teacherId, transaction) {
-  return Boolean((await TeacherClassSettings.findByPk(teacherId, { transaction }))?.payoneerEnabled);
-}
-
-module.exports = { paymentUrl, fixedUrl, setPackageUrl, sendUrl, report, confirmable, confirm, notReceived, notify, email, deliver, enabled };
+module.exports = { paymentUrl, chosenPayment, packagePayment, setPackagePayment, sendUrl, report, confirmable, confirm, notReceived, email, deliver };

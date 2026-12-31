@@ -214,7 +214,7 @@ function packageSold({ teacherName, buyerName, packageName, locale }) {
   });
 }
 
-/** Avisos de un pago con Payoneer. kind: requested, reported y refund_approved (docente); link y not_received (alumno). */
+/** Avisos de un pago con Payoneer. kind: reported y refund_approved (docente); link y not_received (alumno). */
 function payoneerNotice({ kind, name, other, packageName, amount, currency, locale, url }) {
   const lang = emailLocale(locale);
   const params = { other, package: packageName, amount: formatMoney(amount, currency, lang) };

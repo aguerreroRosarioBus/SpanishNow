@@ -37,6 +37,7 @@ function present(row) {
   const result = row.toJSON();
   // El enlace de pago solo se obtiene iniciando checkout autenticado.
   const { hotmartCheckoutUrl, ...snapshot } = result.snapshot;
+  delete result.payoneerUrl;
   return { ...result, snapshot, status: ['sent','checkout_pending'].includes(row.status) && row.expiresAt <= new Date() ? 'expired' : row.status };
 }
 async function detail(user, id) { const row=await load(user,id);
@@ -62,10 +63,10 @@ async function groupFor(version, buyerId, body, { transaction, now }) {
   if (JSON.stringify(sortedIds(ids)) !== JSON.stringify(sortedIds(expected))) throw fail(409,'group_incomplete');
   return {beneficiaryIds:sortedIds(ids),cohort};
 }
-function sameRequest(existing, conversationId, body, replacesOfferId) {
+function sameRequest(existing, conversationId, body, replacesOfferId, payment) {
   const ids = sortedIds(body.beneficiaryIds || [existing.buyerId]);
   return existing.conversationId === Number(conversationId) && existing.templateVersionId === body.templateVersionId && (existing.cohortId || null) === (body.cohortId || null) &&
-    (existing.replacesOfferId || null) === (replacesOfferId || null) && JSON.stringify(sortedIds(existing.snapshot.beneficiaryIds)) === JSON.stringify(ids);
+    (existing.replacesOfferId || null) === (replacesOfferId || null) && existing.paymentMethod === payment.paymentMethod && (existing.payoneerUrl || null) === payment.payoneerUrl && JSON.stringify(sortedIds(existing.snapshot.beneficiaryIds)) === JSON.stringify(ids);
 }
 // Pago de Payoneer que el alumno dice haber hecho y la docente todavía no comprobó: la oferta no se cierra hasta que responda.
 const reportedPayment = (offerId, transaction) => Order.findOne({where:{offerId,status:'pending',buyerReportedAt:{[Op.ne]:null}},attributes:['id'],transaction});
@@ -80,9 +81,12 @@ async function closePending(row, status, reason, transaction, now) {
 }
 async function send(user, conversationId, body, idempotencyKey, { replacesOfferId = null, linkTeacherId = null } = {}) {
   key(idempotencyKey);
-  if (!only(body,['templateVersionId','cohortId','beneficiaryIds']) || !Number.isInteger(body.templateVersionId) || !validId(body.templateVersionId)) throw invalid(['templateVersionId']);
+  if (!only(body,['templateVersionId','cohortId','beneficiaryIds','paymentMethod','payoneerUrl']) || !Number.isInteger(body.templateVersionId) || !validId(body.templateVersionId)) throw invalid(['templateVersionId']);
   if (body.cohortId != null && (!Number.isInteger(body.cohortId) || !validId(body.cohortId))) throw invalid(['cohortId']);
   if (body.beneficiaryIds !== undefined && (!Array.isArray(body.beneficiaryIds) || body.beneficiaryIds.some(id=>!Number.isInteger(id) || !validId(id)) || new Set(body.beneficiaryIds).size!==body.beneficiaryIds.length)) throw invalid(['beneficiaryIds']);
+  // La docente elige cómo se paga la oferta; desde el enlace público vale lo que eligió para el paquete.
+  const payoneer = require('./classPayoneer');
+  let payment = payoneer.chosenPayment(body);
   const ref = await conversationFor(user,conversationId);
   if (linkTeacherId) {
     if (user.role !== 'student' || ref.studentId !== user.id || ref.teacherId !== linkTeacherId || replacesOfferId) throw fail(403,'forbidden');
@@ -94,10 +98,11 @@ async function send(user, conversationId, body, idempotencyKey, { replacesOfferI
     const conversation = await conversationFor(user,conversationId,{transaction,lock:true});
     const existing = await Offer.findOne({where:{teacherId,idempotencyKey},transaction});
     if (existing) {
-      if (!sameRequest(existing,conversationId,body,replacesOfferId)) throw fail(409,'operation_key_conflict');
+      if (!sameRequest(existing,conversationId,body,replacesOfferId,payment)) throw fail(409,'operation_key_conflict');
       return {offer:present(existing),created:false};
     }
-    await teacherSettings(teacherId,transaction,{selling:true});
+    const settings = await teacherSettings(teacherId,transaction,{selling:true});
+    if (payment.paymentMethod !== 'hotmart' && !settings.payoneerEnabled) throw fail(409,'payment_method_unavailable');
     const participants = await ConversationParticipant.findAll({where:{conversationId:conversation.id},transaction});
     if (participants.some(p=>p.blockedAt)) throw fail(409,'conversation_blocked');
     const buyer = await User.findByPk(conversation.studentId,{transaction});
@@ -115,7 +120,10 @@ async function send(user, conversationId, body, idempotencyKey, { replacesOfferI
       const open = await Offer.findAll({ where: { conversationId: conversation.id,
         buyerId: conversation.studentId, templateVersionId: version.id, status: ['sent','checkout_pending'] },
         order: [['id','DESC']], transaction, lock: transaction.LOCK.UPDATE });
+      payment = payoneer.packagePayment(template,version,settings);
       const reusable = open.find(o => o.status === 'checkout_pending') || open.find(o => o.expiresAt > now);
+      // Una oferta del enlace que todavía no se empezó a pagar toma lo que el paquete tiene hoy.
+      if (reusable?.status === 'sent' && reusable.idempotencyKey?.startsWith('link-')) await reusable.update(payment,{transaction});
       if (reusable) return {offer:present(reusable),created:false};
     }
     const policy = await Policy.findByPk(version.policyVersionId,{transaction});
@@ -140,7 +148,7 @@ async function send(user, conversationId, body, idempotencyKey, { replacesOfferI
       policyVersion:policy.version,policy:policy.rules,sentAt:now.toISOString(),expiresAt:expiresAt.toISOString(),
       legalDocuments:docs.map(d=>({documentKey:d.documentKey,version:String(d.version),content:d.content,business:d.business,effectiveAt:d.effectiveAt.toISOString()}))};
     const row = await Offer.create({conversationId:conversation.id,teacherId,buyerId:conversation.studentId,cohortId:cohort?.id || null,templateVersionId:version.id,policyVersionId:policy.id,replacesOfferId,status:'sent',snapshot,
-      amount:version.priceAmount,currency:version.currency,sessionsCount:version.sessionsCount,minutesPerSession:version.minutesPerSession,seatsCovered:version.seatsCovered,validityHours:version.validityHours,hotmartProductId:version.hotmartProductId,hotmartOfferCode:version.hotmartOfferCode,sentAt:now,expiresAt,idempotencyKey},{transaction});
+      amount:version.priceAmount,currency:version.currency,sessionsCount:version.sessionsCount,minutesPerSession:version.minutesPerSession,seatsCovered:version.seatsCovered,validityHours:version.validityHours,hotmartProductId:version.hotmartProductId,hotmartOfferCode:version.hotmartOfferCode,...payment,sentAt:now,expiresAt,idempotencyKey},{transaction});
     await Beneficiary.bulkCreate(beneficiaryIds.map(userId=>({offerId:row.id,userId})),{transaction});
     await chat.appendSystemMessage(conversation.id,{type:'offer',eventCode:'package_offer_sent',offerId:row.id,eventParams:{offerId:row.id,amount:row.amount,currency:row.currency,sessionsCount:row.sessionsCount,minutesPerSession:row.minutesPerSession,seatsCovered:row.seatsCovered},dedupeKey:`offer:${row.id}:sent`,contextType:'package',contextId:template.id},{transaction});
     await outbox.enqueue({topic:'offer.expire',aggregateType:'class_offers',aggregateId:row.id,dedupeKey:`offer.expire:${row.id}`,payload:{},runAt:expiresAt},{transaction});

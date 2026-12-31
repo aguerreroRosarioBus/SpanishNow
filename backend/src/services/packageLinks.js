@@ -20,7 +20,7 @@ async function preview(id) {
   const policy = await Policy.findByPk(version.policyVersionId);
   const { nameEn, nameEs, descriptionEn, descriptionEs, sessionsCount, minutesPerSession,
     priceAmount, currency, validityHours } = version;
-  return { teacher: { id: teacher.id, name: teacher.name, photoUrl: settings.photoUrl, websiteUrl: settings.websiteUrl, acceptsPayoneer: settings.payoneerEnabled }, versionId: version.id,
+  return { teacher: { id: teacher.id, name: teacher.name, photoUrl: settings.photoUrl, websiteUrl: settings.websiteUrl }, paymentMethod: require('./classPayoneer').packagePayment(item, version, settings).paymentMethod, versionId: version.id,
     nameEn, nameEs, descriptionEn, descriptionEs, sessionsCount, minutesPerSession, priceAmount, currency, validityHours,
     // Solo si la política promete la devolución completa sin usar: es lo que dice la página de compra.
     refundWindowHours: policy?.rules?.refundMode === 'full_unused_then_review' ? policy.rules.refundWindowHours : null };

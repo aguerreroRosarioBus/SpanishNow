@@ -24,7 +24,7 @@ interface Step { state: 'done' | 'now' | 'next' | 'stopped'; icon: string; title
         <h1>{{ (o.buyerName ? 'packages.track.for' : 'packages.track.sentOffer') | t:{name:o.buyerName || ''} }}</h1>
         <p>{{ title() }}</p>
       </div>
-      <div class="price"><strong>{{ price() }}</strong><span>{{ 'packages.ui.onePayment' | t }}</span></div>
+      <div class="price"><strong>{{ price() }}</strong><span>{{ 'packages.ui.onePayment' | t }}@if (open()) { · {{ 'packages.payoneer.is.' + (o.paymentMethod ?? 'hotmart') | t }} }</span></div>
     </header>
     <section class="card">
       <ol class="steps">

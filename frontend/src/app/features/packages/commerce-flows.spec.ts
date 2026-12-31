@@ -28,7 +28,7 @@ describe('W05 solicitud de reembolso',()=>{
 describe('W05 ofertas grupales',()=>{
  it('grupo de dos envía ambas identidades y comprador elegido sin editar precio',()=>{
   const item={id:1,status:'active',current:{id:11,modality:'group',billing:'per_group',seatsCovered:2,priceAmount:3000,currency:'USD'},policy:{rules:{refundWindowHours:360}}} as PackageTemplate;const sendOffer=vi.fn((..._args:unknown[])=>of({id:4}));
-  TestBed.configureTestingModule({imports:[OfferCreateComponent],providers:[...providers,{provide:ActivatedRoute,useValue:{snapshot:{queryParamMap:new Map([['conversationId','7'],['cohortId','3']])}}},{provide:PackagesService,useValue:{list:()=>of([item]),group:()=>of({id:3,templateVersionId:11,members:[{userId:2},{userId:9}]}),sendOffer,error:()=>''}},{provide:ChatService,useValue:{get:()=>of({counterpart:{id:2,name:'Comprador ficticio'}})}}]});
+  TestBed.configureTestingModule({imports:[OfferCreateComponent],providers:[...providers,{provide:ActivatedRoute,useValue:{snapshot:{queryParamMap:new Map([['conversationId','7'],['cohortId','3']])}}},{provide:PackagesService,useValue:{settings:()=>of({}),list:()=>of([item]),group:()=>of({id:3,templateVersionId:11,members:[{userId:2},{userId:9}]}),sendOffer,error:()=>''}},{provide:ChatService,useValue:{get:()=>of({counterpart:{id:2,name:'Comprador ficticio'}})}}]});
   vi.spyOn(TestBed.inject(Router),'navigate').mockResolvedValue(true);const f=TestBed.createComponent(OfferCreateComponent);f.detectChanges();f.componentInstance.send();expect(sendOffer.mock.calls[0][1]).toEqual({templateVersionId:11,cohortId:3,beneficiaryIds:[2,9]});
  });
 });

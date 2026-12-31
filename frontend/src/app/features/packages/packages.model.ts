@@ -9,13 +9,15 @@ export interface PackageVersion {
   hotmartProductId: string | null; hotmartOfferCode: string | null; hotmartCheckoutUrl: string | null;
   expectations: Expectations | null;
 }
+/** `both`: lo elige el alumno al pagar. */
+export type PaymentMethod = 'hotmart' | 'payoneer' | 'both';
 export interface PackageTemplate {
   id: number; teacherId: number; templateKey: string; status: 'draft' | 'active' | 'paused' | 'archived';
   /** `null` cuando la plantilla quedó sin versión vigente (ver backend `classCatalog.present`): hay que completarla o reimportar. */
   current: PackageVersion | null;
   hotmartCheck?: HotmartCheck | null;
-  /** Link fijo de Payoneer; `stale` si el precio cambió después de guardarlo. */
-  payoneer?: { url: string; stale: boolean } | null;
+  /** Cómo se paga desde el enlace de compra; `stale` si el precio cambió después de guardar el link de Payoneer. */
+  payment?: { method: PaymentMethod; url: string | null; stale: boolean };
   /** Con `current` null y versiones guardadas: la última, para precargar «Completar datos» sin reescribirlo todo. */
   lastVersion?: PackageVersion; versions?: PackageVersion[]; policy?:{version:number;rules:{refundWindowHours:number;refundMode?:string}};
 }
@@ -24,13 +26,14 @@ export type CompleteTemplate = PackageTemplate & { current: PackageVersion };
 export const hasVersion = (t: PackageTemplate): t is CompleteTemplate => t.current != null;
 export interface ClassSettings { classesEnabledAt: string | null; salesPausedAt: string | null; acceptsInquiries: boolean; sessionBufferMinutes: number; minLeadTimeHours: number; photoUrl?: string | null; websiteUrl?: string | null; payoneerEnabled?: boolean }
 /** Lo que el alumno ve del docente en las pantallas de compra. */
-export interface TeacherFace { photoUrl?: string | null; websiteUrl?: string | null; acceptsPayoneer?: boolean }
+export interface TeacherFace { photoUrl?: string | null; websiteUrl?: string | null }
 /** Totales de todas las ventas; `totals` va por moneda y ya descuenta lo reembolsado. */
 export interface SalesSummary { paid: number; pending: number; totals: { currency: string; amount: number }[] }
 /** Reglas de agenda del docente; los topes son los mismos que valida el servidor (`SCHEDULE_LIMITS`). */
 export interface ScheduleRules { sessionBufferMinutes: number; minLeadTimeHours: number }
 export const SCHEDULE_LIMITS: ScheduleRules = { sessionBufferMinutes: 120, minLeadTimeHours: 720 };
 export interface ClassOffer {
+  paymentMethod?: PaymentMethod;
   canCheckout?:boolean;canManage?:boolean;teacher?:TeacherFace;/** Solo para la docente que la envió. */buyerName?:string|null;
   id: number; conversationId: number; teacherId: number; buyerId: number; cohortId: number | null;
   templateVersionId: number; status: 'draft'|'sent'|'checkout_pending'|'paid'|'expired'|'cancelled'|'replaced';

@@ -56,7 +56,7 @@ router.post('/teacher/class-packages', ...secure, enabled, wrap(async (req, res)
 router.get('/teacher/class-packages/:id', ...secure, enabled, wrap(async (req, res) => res.json(await catalog.detail(req.user, req.params.id))));
 router.post('/teacher/class-packages/:id/versions', ...secure, enabled, wrap(async (req, res) => res.status(201).json(await catalog.newVersion(req.user, req.params.id, req.body))));
 router.put('/teacher/class-packages/:id/hotmart', ...secure, enabled, wrap(async (req, res) => res.json(await catalog.linkHotmart(req.user, req.params.id, req.body))));
-router.put('/teacher/class-packages/:id/payoneer', ...secure, enabled, wrap(async (req, res) => res.json(await require('../services/classPayoneer').setPackageUrl(req.user, req.params.id, req.body))));
+router.put('/teacher/class-packages/:id/payment', ...secure, enabled, wrap(async (req, res) => res.json(await require('../services/classPayoneer').setPackagePayment(req.user, req.params.id, req.body))));
 router.patch('/teacher/class-packages/:id/status', ...secure, enabled, wrap(async (req, res) => res.json(await catalog.setStatus(req.user, req.params.id, req.body))));
 router.get('/admin/class-teachers', ...secure, requirePermission('class_teachers.manage'), wrap(async (req, res) => {
   const teachers = await User.findAll({ where: { role: 'teacher' }, attributes: ['id', 'name', 'suspendedAt'], order: [['id', 'ASC']], limit: 200 });

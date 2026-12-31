@@ -2,10 +2,10 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { I18nService } from '../../core/i18n/i18n.service';
-import { ClassCohort, ClassHotmartSetup, ClassOffer, ClassSale, ClassSettings, ScheduleRules, PackageTemplate, ClassOrder, CheckoutState, ClassPurchase, RefundPreview, PaymentJob, ClassProviderState, ProviderVerifyBody, SalesSummary, TeacherFace, HotmartApiState, HotmartOffer, HotmartProduct } from './packages.model';
+import { ClassCohort, ClassHotmartSetup, ClassOffer, ClassSale, ClassSettings, ScheduleRules, PackageTemplate, PaymentMethod, ClassOrder, CheckoutState, ClassPurchase, RefundPreview, PaymentJob, ClassProviderState, ProviderVerifyBody, SalesSummary, TeacherFace, HotmartApiState, HotmartOffer, HotmartProduct } from './packages.model';
 export type PackageLink = Pick<import('./packages.model').PackageVersion,
   'nameEs'|'nameEn'|'descriptionEs'|'descriptionEn'|'sessionsCount'|'minutesPerSession'|'priceAmount'|'currency'|'validityHours'> &
-  {teacher:{id:number;name:string}&TeacherFace;versionId:number;refundWindowHours:number|null};
+  {teacher:{id:number;name:string}&TeacherFace;versionId:number;refundWindowHours:number|null;paymentMethod?:PaymentMethod};
 @Injectable({providedIn:'root'})
 export class PackagesService {
   private http = inject(HttpClient);
@@ -47,7 +47,7 @@ export class PackagesService {
   group(id:number) { return this.http.get<ClassCohort>(`${this.base}/class-cohorts/${id}`); }
   respondGroup(id:number,accepted:boolean) { return this.http.post<ClassCohort>(`${this.base}/class-cohorts/${id}/invitation/${accepted?'accept':'decline'}`,{}); }
   offer(id: number) { return this.http.get<ClassOffer>(`${this.base}/class-offers/${id}`); }
-  sendOffer(conversationId: number, body: { templateVersionId: number; cohortId?: number; beneficiaryIds?: number[] }, key: string) {
+  sendOffer(conversationId: number, body: { templateVersionId: number; cohortId?: number; beneficiaryIds?: number[]; paymentMethod?: PaymentMethod; payoneerUrl?: string }, key: string) {
     return this.http.post<ClassOffer>(`${this.base}/conversations/${conversationId}/offers`,body,{headers:{'Idempotency-Key':key}});
   }
   list() { return this.http.get<PackageTemplate[]>(`${this.base}/teacher/class-packages`); }
@@ -74,7 +74,7 @@ export class PackagesService {
   inquiries(acceptsInquiries: boolean) { return this.http.patch<ClassSettings>(`${this.base}/teacher/class-settings`, {acceptsInquiries}); }
   schedule(rules: ScheduleRules) { return this.http.patch<ClassSettings>(`${this.base}/teacher/class-settings`, rules); }
   payoneer(payoneerEnabled: boolean) { return this.http.patch<ClassSettings>(`${this.base}/teacher/class-settings`, {payoneerEnabled}); }
-  payoneerPackageLink(id: number, url: string | null, version: number) { return this.http.put<PackageTemplate>(`${this.base}/teacher/class-packages/${id}/payoneer`, {url, version}); }
+  packagePayment(id: number, body: {paymentMethod: PaymentMethod; payoneerUrl: string | null; version: number}) { return this.http.put<PackageTemplate>(`${this.base}/teacher/class-packages/${id}/payment`, body); }
   payoneerLink(orderId: number, url: string) { return this.http.post<ClassOrder>(`${this.base}/teacher/class-sales/${orderId}/payoneer-link`, {url}); }
   payoneerConfirm(orderId: number) { return this.http.post<ClassOrder>(`${this.base}/teacher/class-sales/${orderId}/payoneer-confirm`, {}); }
   payoneerNotReceived(orderId: number) { return this.http.post<ClassOrder>(`${this.base}/teacher/class-sales/${orderId}/payoneer-not-received`, {}); }

@@ -7,7 +7,7 @@ const legal=require('./legalDocuments');
 const {fail,invalid,persistedSecond}=legal;
 const present=order=>order?{id:order.id,offerId:order.offerId,provider:order.provider,status:order.status,amount:order.amount,currency:order.currency,paidAt:order.paidAt,refundedAt:order.refundedAt,refundedAmount:order.refundedAmount,checkoutExpiresAt:order.checkoutExpiresAt??null,reviewReason:order.reviewReason,...(order.provider==='payoneer'?{payoneerUrl:order.payoneerUrl??null,buyerReportedAt:order.buyerReportedAt??null}:{})}:null;
 function checkoutUrl(offer,order,user){
-  if(order.provider==='payoneer')return null; // el link está en la orden y puede tardar: lo manda la docente
+  if(order.provider==='payoneer')return null; // el link va en la orden
   if(order.provider==='fake')return `${payments.frontendUrl()}/class-offers/${offer.id}?checkout=fake`;
   const url=new URL(offer.snapshot.hotmartCheckoutUrl);
   url.searchParams.set('off',offer.hotmartOfferCode);url.searchParams.set('sck',order.checkoutRef);
@@ -29,8 +29,11 @@ async function status(user,id){
 async function start(user,id,idempotencyKey,body={}){
   offers.key(idempotencyKey);
   if(body.method!==undefined&&!['hotmart','payoneer'].includes(body.method))throw invalid(['method']);
-  const provider=body.method==='payoneer'?'payoneer':payments.fake()?'fake':'hotmart';
   const ref=await buyerOffer(user,id);
+  // Solo se paga como eligió la docente al enviar la oferta; eso no cambia aunque después apague Payoneer.
+  const method=body.method??(ref.paymentMethod==='payoneer'?'payoneer':'hotmart');
+  if(ref.paymentMethod!=='both'&&ref.paymentMethod!==method)throw fail(409,'payment_method_unavailable');
+  const provider=method==='payoneer'?'payoneer':payments.fake()?'fake':'hotmart';
   payments.assertSafe();
   return sequelize.transaction(async transaction=>{
     await offers.teacherSettings(ref.teacherId,transaction,{selling:true});
@@ -38,8 +41,6 @@ async function start(user,id,idempotencyKey,body={}){
     const offer=await buyerOffer(user,id,{transaction,lock:transaction.LOCK.UPDATE});
     // También serializa una clave reutilizada por el mismo comprador entre ofertas/docentes distintos.
     await User.findByPk(user.id,{transaction,lock:transaction.LOCK.UPDATE});
-    const payoneer=require('./classPayoneer');
-    if(provider==='payoneer'&&!await payoneer.enabled(offer.teacherId,transaction))throw fail(409,'payoneer_unavailable');
     const hotmartConnectionId=provider==='payoneer'?null:await require('./classPackageProvider').assertSelling({teacherId:offer.teacherId,transaction});
     const prior=await Order.findOne({where:{buyerId:user.id,idempotencyKey},order:[['id','DESC']],transaction});
     if(prior&&prior.offerId!==offer.id)throw fail(409,'operation_key_conflict');
@@ -63,8 +64,7 @@ async function start(user,id,idempotencyKey,body={}){
     const docs=offer.snapshot.legalDocuments||[];const contractual=docs.filter(d=>d.documentKey!=='privacy');
     const locale=body.locale||user.locale||'en';legal.validateConsent(body.legalConsent,contractual,locale);
     if(change){await change.update({status:'failed',failedAt:persistedSecond(now),reviewReason:'payment_method_changed'},{transaction});existing=null;}
-    const order=existing||await Order.create({offerId:offer.id,buyerId:user.id,amount:offer.amount,currency:offer.currency,provider,hotmartConnectionId,...(provider==='payoneer'?{payoneerUrl:await payoneer.fixedUrl(offer,transaction)}:{}),status:'pending',checkoutRef:randomBytes(16).toString('hex'),idempotencyKey,checkoutExpiresAt:provider==='payoneer'?null:new Date(Math.min(now.getTime()+payments.checkoutLinkTtlMinutes()*60000,offer.expiresAt.getTime()))},{transaction});
-    if(!existing&&provider==='payoneer'&&!order.payoneerUrl)await payoneer.notify('requested',order,offer,transaction);
+    const order=existing||await Order.create({offerId:offer.id,buyerId:user.id,amount:offer.amount,currency:offer.currency,provider,hotmartConnectionId,...(provider==='payoneer'?{payoneerUrl:offer.payoneerUrl}:{}),status:'pending',checkoutRef:randomBytes(16).toString('hex'),idempotencyKey,checkoutExpiresAt:provider==='payoneer'?null:new Date(Math.min(now.getTime()+payments.checkoutLinkTtlMinutes()*60000,offer.expiresAt.getTime()))},{transaction});
     await legal.recordAcceptances(user.id,docs,{locale,context:'checkout',contextType:'class_offer',contextId:offer.id,transaction});
     await offer.update({status:'checkout_pending'},{transaction});
     return {order:present(order),checkoutUrl:checkoutUrl(offer,order,user)};

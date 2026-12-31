@@ -38,7 +38,7 @@ async function savePhoto(user, file) {
 async function removePhoto(user) { return (await catalog.settings(user)).update({ photoUrl: null }); }
 
 /** Lo que ve el alumno del docente: solo datos públicos. */
-const present = row => ({ photoUrl: row?.photoUrl ?? null, websiteUrl: row?.websiteUrl ?? null, acceptsPayoneer: Boolean(row?.payoneerEnabled) });
+const present = row => ({ photoUrl: row?.photoUrl ?? null, websiteUrl: row?.websiteUrl ?? null });
 async function publicFields(teacherId) { return present(await TeacherClassSettings.findByPk(teacherId)); }
 
 module.exports = { MAX_PHOTO_BYTES, websiteUrl, savePhoto, removePhoto, present, publicFields };

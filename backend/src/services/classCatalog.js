@@ -69,7 +69,8 @@ async function assertProductFree(productId, { transaction } = {}) {
   if (await Course.findOne({ where: { hotmartProductId: productId }, attributes: ['id'], transaction, lock: transaction.LOCK.UPDATE })) throw fail(409, 'hotmart_product_conflict');
 }
 // `stale`: el precio cambió después de guardar el link, así que no se usa hasta que la docente cargue otro.
-const payoneerLink = (row, current) => row.payoneerUrl ? { url: row.payoneerUrl, stale: !current || row.payoneerAmount !== current.priceAmount || row.payoneerCurrency !== current.currency } : null;
+const payment = (row, current) => ({ method: row.paymentMethod, url: row.payoneerUrl ?? null,
+  stale: Boolean(row.payoneerUrl) && (!current || row.payoneerAmount !== current.priceAmount || row.payoneerCurrency !== current.currency) });
 async function present(row, { versions = false, publicView = false, transaction } = {}) {
   const current = await Version.findByPk(row.currentVersionId, { transaction });
   const currentPolicy = current && await Policy.findByPk(current.policyVersionId, { transaction });
@@ -82,7 +83,7 @@ async function present(row, { versions = false, publicView = false, transaction 
   // si quedó alguna versión guardada se devuelve la última para precargar «completar datos».
   const orphan = current ? null : await Version.findOne({ where: { templateId: row.id }, order: [['version', 'DESC']], transaction });
   const check = !publicView && row.hotmartCheck?.versionId === row.currentVersionId ? row.hotmartCheck : null;
-  return { id: row.id, teacherId: row.teacherId, templateKey: row.templateKey, status: row.status, ...(publicView ? {} : { hotmartCheck: check, payoneer: payoneerLink(row, current) }), current: visible(current), policy: currentPolicy ? { version: currentPolicy.version, rules: currentPolicy.rules } : null,
+  return { id: row.id, teacherId: row.teacherId, templateKey: row.templateKey, status: row.status, ...(publicView ? {} : { hotmartCheck: check, payment: payment(row, current) }), current: visible(current), policy: currentPolicy ? { version: currentPolicy.version, rules: currentPolicy.rules } : null,
     ...(orphan ? { lastVersion: visible(orphan) } : {}),
     ...(versions ? { versions: (await Version.findAll({ where: { templateId: row.id }, order: [['version', 'DESC']], transaction })).map(visible) } : {}) };
 }

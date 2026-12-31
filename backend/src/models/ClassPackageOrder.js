@@ -15,7 +15,7 @@ module.exports = sequelize.define('ClassPackageOrder', {
   checkoutRef: { type: D.CHAR(32), allowNull: false, unique: true },
   // Los intentos anteriores a la conexión docente conservan el destino compartido.
   hotmartConnectionId: D.UUID,
-  // Payoneer: link con el que paga el alumno (NULL hasta que la docente lo manda) y cuándo dijo que pagó.
+  // Payoneer: link con el que paga el alumno y cuándo dijo que pagó.
   payoneerUrl: D.STRING(500), buyerReportedAt: D.DATE,
   idempotencyKey: D.STRING(64),
   providerTransactionId: { type: D.STRING(64), unique: true },

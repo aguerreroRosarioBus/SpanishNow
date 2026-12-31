@@ -59,7 +59,7 @@
           @if (purchaseId(); as id) {
             <a class="btn btn-primary" [routerLink]="['/class-packages',id]">{{ 'packages.purchase.open' | t }}</a>
           }
-          @if (payable() && acceptsPayoneer() && !reported()) {
+          @if (payable() && offered()==='both' && !reported()) {
             <fieldset class="pay-methods">
               <legend>{{ 'packages.payoneer.choose' | t }}</legend>
               @for (option of methods; track option) {
@@ -76,12 +76,9 @@
                 @if (pay.buyerReportedAt) {
                   <strong>{{ 'packages.payoneer.reportedTitle' | t:{name:teacherName()} }}</strong>
                   <p>{{ 'packages.payoneer.reportedText' | t:{name:teacherName()} }}</p>
-                } @else if (pay.payoneerUrl) {
+                } @else {
                   <strong>{{ 'packages.payoneer.linkTitle' | t }}</strong>
                   <p>{{ 'packages.payoneer.linkText' | t:{amount:money(pay.amount,pay.currency)} }}</p>
-                } @else {
-                  <strong>{{ 'packages.payoneer.waitLinkTitle' | t:{name:teacherName()} }}</strong>
-                  <p>{{ 'packages.payoneer.waitLinkText' | t }}</p>
                 }
               </div>
               @if (pay.payoneerUrl && !pay.buyerReportedAt && payable()) {

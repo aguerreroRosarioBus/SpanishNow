@@ -112,7 +112,7 @@
               </div>
             }
             @if (settings()?.payoneerEnabled && item.status !== 'archived') {
-              <app-payoneer-package-link [item]="$any(item)" (changed)="replace($event)" />
+              <app-package-payment [item]="$any(item)" (saved)="replace($event)" />
             }
             <footer class="package-card__footer">
               <small>{{ 'packages.version' | t:{version:current.version} }}</small>

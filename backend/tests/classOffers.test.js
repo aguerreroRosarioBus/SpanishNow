@@ -76,7 +76,7 @@ test('enlace público sin datos de cobro, oferta por alumno y reintentos concurr
   const page = '/api/public/class-packages/' + w.template.id;
   const preview = await request(app).get(page).expect(200);
   expect(preview.body).toMatchObject({ priceAmount: 9000, teacher: { name: w.teacher.name } });
-  expect(preview.text).not.toMatch(/hotmart|buyerId|email/i);
+  expect(preview.text).not.toMatch(/hotmart[a-z]|pay\.hotmart|payoneer\.com|buyerId|email/i);
   const body = { versionId: w.version.id };
   await request(app).post(url).send(body).expect(401);
   await as(w.teacher).post(url, body).expect(403);

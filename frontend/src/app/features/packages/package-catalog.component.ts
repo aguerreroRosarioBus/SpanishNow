@@ -10,7 +10,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { formatPackageValidity } from './package-validity';
 import { EXPECTATION_FIELDS } from '../legal/legal.model';
 import { TeacherStorefrontComponent } from './teacher-storefront.component';
-import { PayoneerPackageLinkComponent } from './payoneer-package-link.component';
+import { PackagePaymentComponent } from './package-payment.component';
 import { PackagesService } from './packages.service';
 import { ClassSettings, PackageTemplate, SCHEDULE_LIMITS } from './packages.model';
 import { PackageOrientationComponent } from './package-orientation.component';
@@ -23,7 +23,7 @@ import { RestoreFocusDirective } from '../../shared/directives/restore-focus.dir
 import { toastFrom, toastWhen } from '../../core/services/toast.service';
 const editable = ['nameEn','nameEs','descriptionEn','descriptionEs','modality','groupSize','billing','sessionsCount','minutesPerSession','seatsCovered','priceAmount','currency','validityHours','policyVersionId','hotmartProductId','hotmartOfferCode','hotmartCheckoutUrl'] as const;
 @Component({
-  selector:'app-package-catalog', standalone:true, imports:[TeacherStorefrontComponent, PayoneerPackageLinkComponent, EmptyStateComponent, LoadErrorComponent, TranslatePipe,FormsModule,ReactiveFormsModule,RouterLink,PackageOrientationComponent,DialogModule,NgbDropdownModule,IconComponent,RestoreFocusDirective,ConfirmDialogComponent],
+  selector:'app-package-catalog', standalone:true, imports:[TeacherStorefrontComponent, PackagePaymentComponent, EmptyStateComponent, LoadErrorComponent, TranslatePipe,FormsModule,ReactiveFormsModule,RouterLink,PackageOrientationComponent,DialogModule,NgbDropdownModule,IconComponent,RestoreFocusDirective,ConfirmDialogComponent],
   templateUrl:'./package-catalog.component.html', styleUrl:'./package-catalog.component.scss'
 })
 export class PackageCatalogComponent implements OnInit {

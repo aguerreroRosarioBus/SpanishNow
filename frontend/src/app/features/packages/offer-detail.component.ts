@@ -62,8 +62,9 @@ export class OfferDetailComponent implements OnInit {
   /** Medio de pago elegido; si ya hay un pago abierto, el de ese pago. */
   private readonly chosen=signal<'hotmart'|'payoneer'|null>(null);
   readonly payoneerOrder=computed(()=>{const o=this.order();return o?.provider==='payoneer'&&o.status==='pending'?o:null;});
-  readonly acceptsPayoneer=computed(()=>Boolean(this.offer()?.teacher?.acceptsPayoneer||this.payoneerOrder()));
-  readonly method=computed(()=>this.chosen()??(this.payoneerOrder()?'payoneer':'hotmart'));
+  /** Cómo se paga lo decide la docente; el alumno elige solo si ella lo dejó abierto. */
+  readonly offered=computed(()=>this.offer()?.paymentMethod??'hotmart');
+  readonly method=computed(()=>{const o=this.offered();return o!=='both'?o:this.chosen()??(this.payoneerOrder()?'payoneer':'hotmart');});
   readonly methods=['hotmart','payoneer'] as const;
   readonly reported=computed(()=>Boolean(this.payoneerOrder()?.buyerReportedAt));
   choose(method:'hotmart'|'payoneer'){if(!this.busy())this.chosen.set(method);}
@@ -72,8 +73,10 @@ export class OfferDetailComponent implements OnInit {
   readonly perks=computed<Perk[]>(()=>{
     const o=this.offer();if(!o)return [];
     const perk=(icon:string,key:string,params:Record<string,string>={}):Perk=>({icon,title:this.i18n.t('packages.shop.'+key,{count:o.sessionsCount,...params}),text:this.i18n.t(`packages.shop.${key}Text`,{count:o.sessionsCount})});
-    const pay=this.acceptsPayoneer()?{icon:'credit-card',title:this.i18n.t('packages.payoneer.payOn'),text:this.i18n.t('packages.payoneer.payOnText')}:perk('credit-card','payOn');
-    return [pay,perk('package','arrive'),...(Number.isFinite(o.snapshot.validityHours)?[perk('clock','validity',{period:this.validityLabel(o.snapshot.validityHours)})]:[])];
+    const by=this.offered(),name=this.teacherName(),kind=by==='both'?'Both':'Payoneer';
+    const pay=by==='hotmart'?perk('credit-card','payOn'):{icon:'credit-card',title:this.i18n.t('packages.payoneer.payOn'+kind),text:this.i18n.t(`packages.payoneer.payOn${kind}Text`,{name})};
+    const arrive=perk('package','arrive');if(by==='payoneer')arrive.text=this.i18n.t('packages.payoneer.arriveText',{name});
+    return [pay,arrive,...(Number.isFinite(o.snapshot.validityHours)?[perk('clock','validity',{period:this.validityLabel(o.snapshot.validityHours)})]:[])];
   });
   /** Sin nada que esperar ni reparar, el botón de actualizar solo distrae de pagar. */
   readonly refreshable=computed(()=>{const o=this.offer();return Boolean(o&&['draft','sent','checkout_pending'].includes(o.status)&&(!o.canCheckout||this.order()||!this.conditionsComplete()));});

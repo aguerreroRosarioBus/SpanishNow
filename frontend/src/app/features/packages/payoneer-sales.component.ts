@@ -11,7 +11,7 @@ import { isPayoneerLink } from './payoneer.i18n';
 import { PackagesService } from './packages.service';
 import { TeacherPhotoComponent } from './teacher-photo.component';
 
-/** Pagos de Payoneer que esperan algo de la docente: mandar el link o decir si llegó el dinero. */
+/** Pagos de Payoneer que esperan algo de la docente: decir si llegó el dinero o cambiar el link. */
 @Component({
   selector: 'app-payoneer-sales',
   imports: [FormsModule, TranslatePipe, ConfirmDialogComponent, TeacherPhotoComponent],
@@ -27,17 +27,16 @@ import { TeacherPhotoComponent } from './teacher-photo.component';
                 <div class="who"><strong>{{ sale.buyerName }}</strong><p>{{ title(i18n, sale) }}</p></div>
                 <strong class="amount">{{ money(sale) }}</strong>
               </div>
-              <p role="status">{{ (sale.buyerReportedAt ? 'packages.payoneer.says' : sale.payoneerUrl ? 'packages.payoneer.sent' : 'packages.payoneer.needLink') | t:{ amount: money(sale) } }}</p>
-              @if (!sale.payoneerUrl || editing() === sale.id) {
+              <p role="status">{{ (sale.buyerReportedAt ? 'packages.payoneer.says' : 'packages.payoneer.sent') | t }}</p>
+              @if (editing() === sale.id) {
                 <form (ngSubmit)="sendLink(sale)" novalidate>
                   <label class="form-label" [for]="'payoneerLink' + sale.id">{{ 'packages.payoneer.input' | t }}</label>
                   <input class="form-control" type="url" name="url" maxlength="500" placeholder="https://" autocomplete="off" [id]="'payoneerLink' + sale.id"
                     [ngModel]="links()[sale.id]" (ngModelChange)="setLink(sale.id, $event)" [attr.aria-invalid]="bad(sale.id)" [attr.aria-describedby]="bad(sale.id) ? 'payoneerBad' + sale.id : null">
                   @if (bad(sale.id)) { <small class="text-danger" [id]="'payoneerBad' + sale.id">{{ 'packages.payoneer.bad' | t }}</small> }
-                  <button type="submit" class="btn btn-primary" [disabled]="busy() || !ok(links()[sale.id])">{{ 'packages.payoneer.send' | t }}</button>
+                  <button type="submit" class="btn btn-primary" [disabled]="busy() || !ok(links()[sale.id])">{{ 'packages.payoneer.sendLink' | t }}</button>
                 </form>
               }
-              @if (sale.payoneerUrl) {
                 <div class="buttons">
                   <button type="button" class="btn" [class.btn-primary]="sale.buyerReportedAt" [class.btn-secondary]="!sale.buyerReportedAt" [disabled]="busy()" (click)="ask.set({ sale, received: true })">{{ 'packages.payoneer.received' | t }}</button>
                   @if (sale.buyerReportedAt) {
@@ -46,7 +45,6 @@ import { TeacherPhotoComponent } from './teacher-photo.component';
                     <button type="button" class="btn btn-ghost" [disabled]="busy()" (click)="editing.set(sale.id)">{{ 'packages.payoneer.changeLink' | t }}</button>
                   }
                 </div>
-              }
             </li>
           }
         </ul>
