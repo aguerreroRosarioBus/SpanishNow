@@ -3,7 +3,7 @@ const router = express.Router();
 const { body, validationResult } = require('express-validator');
 const { User } = require('../models');
 const sequelize = require('../config/database');
-const legal = require('../services/legalDocuments');
+const registerStudent = require('../services/registerStudent');
 const { authMiddleware } = require('../middlewares/auth.middleware');
 const { createToken, consumeToken, MIN_PASSWORD_LENGTH } = require('../services/passwordTokens');
 const { sendMail } = require('../services/mailService');
@@ -11,8 +11,9 @@ const { passwordReset } = require('../services/emailTemplates');
 const { signToken, serializeAuthUser } = require('../services/authUser');
 const attempts = require('../services/signInLimit');
 const { sendRateLimited } = require('../services/rateLimit');
-const { enrollInTrialCourse } = require('../services/trialEnrollment');
 const reviewer = require('../services/hotmartReviewer');
+
+router.use('/google', require('./googleLogin.routes'));
 
 // Register
 router.post('/register',
@@ -38,16 +39,7 @@ router.post('/register',
       }
 
       const user = await sequelize.transaction(async transaction => {
-        const docs = await legal.currentSet(['terms'], { transaction });
-        const locale = req.body.locale || 'en';
-        legal.validateConsent(req.body.legalConsent, docs, locale);
-        // Se guarda el idioma elegido al registrarse para que los correos (compra, etc.) salgan en ese idioma (D3-DIN-19).
-        const created = await User.create({ name, email, password, role: 'student', locale: ['en', 'es'].includes(req.body.locale) ? req.body.locale : null }, { transaction });
-        await legal.recordAcceptances(created.id, docs, { locale, context: 'signup', transaction });
-        // Curso de prueba gratis: si existe y está publicado, el alumno nuevo ya queda inscripto. Sin ese curso el registro sigue igual.
-        // Sin try/catch: en MySQL un deadlock deshace toda la transacción, y tragarse ese error respondería 201 con un usuario que no existe.
-        await enrollInTrialCourse(created.id, { transaction });
-        return created;
+        return registerStudent({ name, email, password, locale: req.body.locale, legalConsent: req.body.legalConsent }, transaction);
       });
 
       res.status(201).json({ user: serializeAuthUser(user), token: signToken(user) });

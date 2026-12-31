@@ -8,7 +8,7 @@ import { environment } from '../../../environments/environment';
 
 const ADMIN_SESSION_KEY = 'adminSession';
 /** Páginas que se ven sin cuenta: con la sesión vencida se cierra la sesión y se sigue ahí. */
-const PUBLIC_PATH = /^\/(courses|affiliate|certificates|checkout|legal|contact|about|auth)(\/|$)/;
+const PUBLIC_PATH = /^\/(p|courses|affiliate|certificates|checkout|legal|contact|about|auth)(\/|$)/;
 
 @Injectable({
   providedIn: 'root'
@@ -26,6 +26,16 @@ export class AuthService {
 
   register(data: RegisterRequest): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${this.apiUrl}/register`, data).pipe(
+      tap(response => this.handleAuthSuccess(response))
+    );
+  }
+
+  googleConfig() {
+    return this.http.get<{clientId:string}>(this.apiUrl + '/google');
+  }
+
+  google(data: {credential:string; locale:string; password?:string; register:boolean; legalConsent?:unknown}) {
+    return this.http.post<AuthResponse>(this.apiUrl + '/google', data).pipe(
       tap(response => this.handleAuthSuccess(response))
     );
   }

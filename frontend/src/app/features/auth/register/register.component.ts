@@ -1,3 +1,4 @@
+import { GoogleLoginComponent } from '../google-login.component';
 import { I18nService } from '../../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../../core/i18n/translate.pipe';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
@@ -20,7 +21,7 @@ import { toastFrom } from '../../../core/services/toast.service';
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [TranslatePipe, CommonModule, ReactiveFormsModule, RouterLink, LegalConsentComponent],
+  imports: [GoogleLoginComponent, TranslatePipe, CommonModule, ReactiveFormsModule, RouterLink, LegalConsentComponent],
   templateUrl: './register.component.html',
   styleUrl: './register.component.scss'
 })

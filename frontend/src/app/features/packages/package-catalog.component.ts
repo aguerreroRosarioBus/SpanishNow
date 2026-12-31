@@ -106,6 +106,16 @@ export class PackageCatalogComponent implements OnInit {
   }
   /** Plantilla sin versión vigente: no tiene nombre ni condiciones que mostrar (ver `PackageTemplate.current`). */
   incomplete(t: PackageTemplate) { return !t.current; }
+  readonly shared = signal<{id:number;url:string;copied:boolean}|null>(null);
+  async copyLink(id:number) {
+    const url = new URL('p/' + id, document.baseURI).href;
+    try {
+      await navigator.clipboard.writeText(url);
+      this.shared.set({ id, url, copied:true });
+    } catch {
+      this.shared.set({ id, url, copied:false });
+    }
+  }
   name(t: PackageTemplate) { return !t.current ? t.templateKey : this.i18n.locale()==='es' ? t.current.nameEs : t.current.nameEn; }
   startCreate() { this.openNew('create', null); }
   duplicate(t: PackageTemplate) { this.openNew('duplicate', t); }

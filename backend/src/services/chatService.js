@@ -184,7 +184,7 @@ async function presentConversation(conversation, me, other, { unreadCount = null
  * newConversationsPerDay; the existing one is returned even if the teacher stopped taking inquiries.
  * Returns { conversation, created }.
  */
-async function startConversation(user, { teacherId, context } = {}, { ip = null } = {}) {
+async function startConversation(user, { teacherId, context } = {}, { ip = null, packagePurchase = false } = {}) {
   if (user.role !== 'student') throw new ChatError(403, 'forbidden', 'Solo un alumno puede iniciar una consulta');
   const tid = Number(teacherId);
   if (!Number.isSafeInteger(tid) || tid <= 0) throw invalid(['teacherId']);
@@ -196,7 +196,11 @@ async function startConversation(user, { teacherId, context } = {}, { ip = null 
 
   const teacher = await User.findByPk(tid, { attributes: ['id', 'role', 'suspendedAt'] });
   const settings = teacher && await TeacherClassSettings.findByPk(tid);
-  if (!isAvailableTeacher(teacher, settings)) {
+  // Una compra habilitada abre su propio hilo aunque la docente no reciba consultas generales.
+  // Solo el servicio interno de compra puede pasar esta opción, nunca el cuerpo de la petición.
+  const selling = packagePurchase && teacher?.role === 'teacher' && !teacher.suspendedAt &&
+    settings?.classesEnabledAt && !settings.salesPausedAt;
+  if (!selling && !isAvailableTeacher(teacher, settings)) {
     if (!teacher || teacher.role !== 'teacher') throw new ChatError(404, 'not_found', 'Docente no encontrado');
     throw new ChatError(409, 'teacher_unavailable', 'Este docente no recibe consultas por ahora');
   }

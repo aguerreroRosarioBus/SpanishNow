@@ -7,6 +7,13 @@ const { fail } = require('../services/legalDocuments');
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
 const secure = [authMiddleware, (req, res, next) => req.impersonatedBy ? next(fail(403, 'forbidden')) : next()];
 const enabled = requireFeature('class_packages');
+const links = require('../services/packageLinks');
+router.get('/public/class-packages/:id', enabled, wrap(async (req, res) =>
+  res.set('Cache-Control','no-store').json(await links.preview(req.params.id))));
+router.post('/class-packages/:id/claim', ...secure, enabled, wrap(async (req, res) => {
+  const { offer, created } = await links.claim(req.user, req.params.id, req.body, req.ip);
+  res.status(created ? 201 : 200).json({ id: offer.id });
+}));
 router.get('/public/teachers/:id/class-packages', enabled, wrap(async (req, res) => res.json(await catalog.publicCatalog(req.params.id))));
 router.get('/teacher/class-settings', ...secure, wrap(async (req, res) => res.json(await catalog.settings(req.user))));
 router.patch('/teacher/class-settings', ...secure, enabled, wrap(async (req, res) => res.json(await catalog.saveSettings(req.user, req.body))));
