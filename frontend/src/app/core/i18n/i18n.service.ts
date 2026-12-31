@@ -4,7 +4,7 @@ import { signal } from '@angular/core';
 import { Subject } from 'rxjs';
 import { EN } from './catalogs/en';
 import { ES } from './catalogs/es';
-import { isLocale, Locale, resolveLocale, TranslationBundle, TranslationCatalog, TranslationParams } from './i18n.types';
+import { isLocale, Locale, resolveLocale, TranslationBundle, TranslationParams } from './i18n.types';
 
 export const LOCALE_STORAGE_KEY = 'spanishnow.locale';
 /** Registrar los bundles de cada paquete en el inyector raíz con multi: true. */
@@ -14,7 +14,7 @@ export const I18N_CATALOGS = new InjectionToken<readonly TranslationBundle[]>('I
 export class I18nService {
   private readonly document = inject(DOCUMENT);
   private readonly bundles = inject(I18N_CATALOGS, { optional: true }) ?? [];
-  private readonly catalogs = this.mergeCatalogs();
+  private readonly catalogs: Record<Locale, Record<string, import('./i18n.types').TranslationMessage>> = this.mergeCatalogs();
   private readonly anonymousLocale = signal(this.initialLocale());
   private readonly explicitLocale = signal<Locale | null>(null);
   private readonly accountLocale = signal<Locale | null>(null);
@@ -139,18 +139,25 @@ export class I18nService {
     this.document.documentElement.lang = this.locale();
   }
 
-  private mergeCatalogs(): Record<Locale, TranslationCatalog> {
+  private readonly added = new Set<TranslationBundle>();
+  /** Suma los textos de una pantalla diferida al abrirla, para no cargarlos al entrar a la plataforma. Repetirlo no hace nada. */
+  add(bundle: TranslationBundle): void {
+    if (this.added.has(bundle) || this.bundles.includes(bundle)) return;
+    this.merge(this.catalogs, bundle); this.added.add(bundle);
+  }
+
+  private mergeCatalogs(): Record<Locale, Record<string, import('./i18n.types').TranslationMessage>> {
     const result: Record<Locale, Record<string, import('./i18n.types').TranslationMessage>> = {
       en: { ...EN }, es: { ...ES }
     };
-    for (const bundle of this.bundles) {
-      for (const locale of ['en', 'es'] as const) {
-        for (const [key, value] of Object.entries(bundle[locale])) {
-          if (Object.hasOwn(result[locale], key)) throw new Error(`Clave I18N duplicada: ${locale}:${key}`);
-          result[locale][key] = value;
-        }
-      }
-    }
+    for (const bundle of this.bundles) this.merge(result, bundle);
     return result;
+  }
+
+  private merge(result: Record<Locale, Record<string, import('./i18n.types').TranslationMessage>>, bundle: TranslationBundle): void {
+    for (const locale of ['en', 'es'] as const) {
+      for (const key of Object.keys(bundle[locale])) if (Object.hasOwn(result[locale], key)) throw new Error(`Clave I18N duplicada: ${locale}:${key}`);
+      Object.assign(result[locale], bundle[locale]);
+    }
   }
 }

@@ -230,34 +230,38 @@ describe('rutas y conexión (CAL-01, CAL-08)', () => {
 });
 
 describe('confirmación con free/busy (CAL-03, AC05)', () => {
-  test('ocupación externa bloquea sin consumir saldo ni confirmar; liberada, confirma y encola un solo sync', async () => {
+  test('ocupación externa no bloquea: confirma, avisa solo a la docente y ella puede descartarlo', async () => {
     const { c, connection } = await withConnection();
+    const agenda = require('../src/services/teacherAgenda');
     const s = await proposed(c);
     fake.setBusy(fake.DEDICATED_ID, [{ start: new Date(s.startsAt).toISOString(), end: new Date(new Date(s.startsAt).getTime() + 600000).toISOString() }]);
-    await expect(sessions.accept(c.students[0], s.id, 1)).rejects.toMatchObject({ code: 'schedule_conflict', params: { reason: 'external_busy' } });
-    expect(await credits.balance(c.purchases[0].id)).toMatchObject({ available: 4, reserved: 0 });
-    expect((await M.ClassSession.findByPk(s.id)).status).toBe('proposed');
-    expect(await M.OutboxJob.count({ where: { topic: 'calendar.sync', aggregateId: s.id } })).toBe(0);
-
-    fake.setBusy(fake.DEDICATED_ID, []);
+    const flag = async () => (await agenda.week(c.teacher, { from: new Date(s.startsAt).toISOString(), to: new Date(s.endsAt).toISOString() })).sessions.find(x => x.id === s.id).googleBusy;
+    expect(await flag()).toBe(false);
     const done = await sessions.accept(c.students[0], s.id, 1);
     expect(done.status).toBe('confirmed');
-    expect(fake.calls().freeBusy).toBe(2);
+    expect(JSON.stringify(done)).not.toMatch(/busy/i); // el alumno no se entera de la agenda ajena
+    expect(fake.calls().freeBusy).toBe(1);
+    expect(await flag()).toBe(true);
+    await expect(agenda.dismissGoogle(await createUser('teacher', 'cal-otra'), s.id)).rejects.toMatchObject({ code: 'not_found' });
+    expect(await flag()).toBe(true);
+    await agenda.dismissGoogle(c.teacher, s.id); await agenda.dismissGoogle(c.teacher, s.id);
+    expect(await flag()).toBe(false);
+    expect(await M.AuditLog.count({ where: { entityType: 'class_sessions', entityId: s.id, action: 'session.external_busy_seen' } })).toBe(1);
     expect(await credits.balance(c.purchases[0].id)).toMatchObject({ available: 3, reserved: 1 });
     expect((await syncJobs(s.id)).length).toBe(1);
     expect((await refOf(s.id))).toMatchObject({ status: 'pending', externalId: null });
     expect(connection.status).toBe('connected');
   });
 
-  test('P2: pulsar «Reconectar» y abandonar no degrada la conexión: sigue exigiendo free/busy', async () => {
+  test('P2: pulsar «Reconectar» y abandonar no degrada la conexión y el alumno puede aceptar igual', async () => {
     for (const status of ['needs_attention', 'revoked']) {
       const { c, connection } = await withConnection();
       await connection.update({ status });
       await calendar.connect(c.teacher); // inicia OAuth y se abandona
       expect((await M.ExternalConnection.findByPk(connection.id)).status).toBe(status);
       const s = await proposed(c);
-      await expect(sessions.accept(c.students[0], s.id, 1)).rejects.toMatchObject({ code: 'provider_unavailable', params: { reason: 'integration_needs_attention' } });
-      expect((await M.ClassSession.findByPk(s.id)).status).toBe('proposed');
+      expect((await sessions.accept(c.students[0], s.id, 1)).status).toBe('confirmed');
+      expect(await refOf(s.id)).toMatchObject({ status: 'needs_attention' }); // queda para sincronizar al reconectar
     }
     // Una conexión desconectada tampoco queda en pending al volver a empezar.
     const { c, connection } = await withConnection();
@@ -266,13 +270,13 @@ describe('confirmación con free/busy (CAL-03, AC05)', () => {
     expect((await M.ExternalConnection.findByPk(connection.id)).status).toBe('disconnected');
   });
 
-  test('un fallo de lectura nunca confirma a ciegas: 503 recuperable y luego confirma', async () => {
+  test('si Google falla al leer, la clase se confirma igual y sin aviso', async () => {
     const { c } = await withConnection();
     const s = await proposed(c);
     fake.failNext('freeBusy', new IntegrationError(503, 'provider_unavailable', {}, { retryable: true }));
-    await expect(sessions.accept(c.students[0], s.id, 1)).rejects.toMatchObject({ code: 'provider_unavailable', statusCode: 503, params: { reason: 'availability_check_failed' } });
-    expect((await M.ClassSession.findByPk(s.id)).status).toBe('proposed');
     expect((await sessions.accept(c.students[0], s.id, 1)).status).toBe('confirmed');
+    expect(await credits.balance(c.purchases[0].id)).toMatchObject({ available: 3, reserved: 1 });
+    expect(await M.AuditLog.count({ where: { entityType: 'class_sessions', entityId: s.id, action: 'session.external_busy' } })).toBe(0);
   });
 
   test('un tercero no puede sondear la agenda ajena y la lectura no ocurre dentro de la transacción', async () => {
@@ -283,7 +287,7 @@ describe('confirmación con free/busy (CAL-03, AC05)', () => {
     expect(fake.calls().freeBusy || 0).toBe(0);
   });
 
-  test('reprogramar ignora el bloque del propio evento y respeta otros', async () => {
+  test('reprogramar ignora el bloque del propio evento y avisa de otros', async () => {
     const { c } = await withConnection();
     const s = await confirmed(c);
     await drain();
@@ -296,7 +300,10 @@ describe('confirmación con free/busy (CAL-03, AC05)', () => {
     const next = await sessions.reschedule(c.teacher, s.id, { version: moved.version, intent: { ...c.body.intent, localStart: c.body.intent.localStart.replace('09:00', '15:00') } });
     const target = time.resolveLocalIntent({ localStart: c.body.intent.localStart.replace('09:00', '15:00'), timeZone: c.body.intent.timeZone, offset: c.body.intent.offset, minutes: 50 });
     fake.setBusy(fake.DEDICATED_ID, [{ start: target.startsAt, end: target.endsAt }]);
-    await expect(sessions.accept(c.students[0], s.id, next.version)).rejects.toMatchObject({ code: 'schedule_conflict' });
+    const warnings = () => M.AuditLog.count({ where: { entityType: 'class_sessions', entityId: s.id, action: 'session.external_busy' } });
+    expect(await warnings()).toBe(0);
+    expect((await sessions.accept(c.students[0], s.id, next.version)).status).toBe('confirmed');
+    expect(await warnings()).toBe(1);
   });
 
   test('sin conexión no se consulta y la confirmación funciona como en W06', async () => {
@@ -398,7 +405,7 @@ describe('calendar.sync (CAL-02, CAL-04, CAL-05)', () => {
 });
 
 describe('recuperación (AC15, CAL-06, CAL-07, CAL-08)', () => {
-  test('revocación en Google: needs_attention con aviso, no se confirma a ciegas y reconectar no duplica', async () => {
+  test('revocación en Google: needs_attention con aviso, se puede seguir confirmando y reconectar no duplica', async () => {
     const { c, connection } = await withConnection();
     const s = await confirmed(c);
     await drain();
@@ -416,16 +423,19 @@ describe('recuperación (AC15, CAL-06, CAL-07, CAL-08)', () => {
     expect(await refOf(s.id)).toMatchObject({ status: 'needs_attention', lastError: 'authorization_lost' });
     expect((await M.ClassSession.findByPk(s.id)).status).toBe('confirmed'); // la clase y el saldo siguen intactos
     expect(await credits.balance(c.purchases[0].id)).toMatchObject({ reserved: 1 });
-    // No se confirman nuevas clases sin leer la ocupación.
+    // Las clases nuevas se confirman igual; su evento se crea al reconectar.
     const other = await sessions.create(c.teacher, { ...c.body, intent: { ...c.body.intent, localStart: c.body.intent.localStart.replace('09:00', '18:00') } }, uuid());
-    await expect(sessions.accept(c.students[0], other.session.id, 1)).rejects.toMatchObject({ code: 'provider_unavailable', params: { reason: 'integration_needs_attention' } });
+    expect((await sessions.accept(c.students[0], other.session.id, 1)).status).toBe('confirmed');
+    await drain();
+    expect(fake.eventCount(fake.DEDICATED_ID)).toBe(1);
 
     fake.revokeAuthorization(false);
     await connect(c.teacher);
     await drain();
     expect(await refOf(s.id)).toMatchObject({ status: 'ready', syncedVersion: moved.version });
-    expect(fake.eventCount(fake.DEDICATED_ID)).toBe(1);
-    expect(fake.events()[0].startsAt).toBe(new Date(moved.startsAt).toISOString());
+    expect(await refOf(other.session.id)).toMatchObject({ status: 'ready' });
+    expect(fake.eventCount(fake.DEDICATED_ID)).toBe(2);
+    expect(fake.events().map(e => e.startsAt).sort()).toEqual([moved.startsAt, other.session.startsAt].map(d => new Date(d).toISOString()).sort());
   });
 
   test('evento movido o borrado desde Google: avisa, no mueve la clase y se resuelve desde la app', async () => {

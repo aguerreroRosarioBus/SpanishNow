@@ -268,9 +268,9 @@ GROUP-08. Una dispensa o baja de participante después de comprar conserva la in
 
 CAL-01. OAuth por docente, calendario destino seleccionable y capacidades separadas de Classroom/Drive. Solicitar solo permisos necesarios para crear/editar eventos propios y consultar ocupación en calendarios elegidos. El alumno no necesita conectar Google para recibir una invitación.
 
-CAL-02. MVP de sincronización: **SpanishNow gobierna el horario de sus clases** y crea/actualiza/cancela un evento por sesión confirmada en el calendario del docente. Leer `free/busy` de calendarios seleccionados para advertir y bloquear conflictos nuevos. No importar todos los eventos privados ni mostrar títulos/participantes de eventos ajenos al alumno.
+CAL-02. MVP de sincronización: **SpanishNow gobierna el horario de sus clases** y crea/actualiza/cancela un evento por sesión confirmada en el calendario del docente. Leer `free/busy` de calendarios seleccionados para advertir de conflictos nuevos a la docente, sin bloquearlos (cambio aprobado por Andrés el 31/12/2026: puede haber eventos viejos). No importar todos los eventos privados ni mostrar títulos/participantes de eventos ajenos al alumno.
 
-CAL-03. Antes de confirmar, comprobar ocupación externa reciente además de conflictos internos. Un fallo de lectura no permite confirmar a ciegas: devolver estado recuperable para reintentar o revisión docente explícita. No se promete atomicidad entre Google y MySQL; reconciliar cambios externos posteriores y avisar de conflictos sin mover clases automáticamente.
+CAL-03. Antes de confirmar, comprobar ocupación externa reciente además de conflictos internos. Un fallo de lectura tampoco impide confirmar (cambio aprobado por Andrés el 31/12/2026: una falla de Google no puede dejar a la docente sin clases). No se promete atomicidad entre Google y MySQL; reconciliar cambios externos posteriores y avisar de conflictos sin mover clases automáticamente.
 
 CAL-04. Persistir `sessionId`, versión, `calendarId`, `eventId`, revisión/etag y estado de sync. Escrituras idempotentes/reconciliables: un timeout no crea duplicados al reintentar. El evento incluye horario inequívoco, zona, enlace a sesión interna y Zoom de participante cuando esté listo; nunca el enlace de anfitrión.
 

@@ -208,6 +208,8 @@ async function proposal(session, seats, desired, body, settings, transaction, no
   const acquired = await purchasesFor(session, seats, desired, transaction, { requireAll: !session.cohortId });
   if (renewGroup && !acquired.complete) fail('group_incomplete');
   await conflicts(session, seats, desired, settings, now, transaction);
+  // W39: lo que la docente anotó a mano también ocupa su lugar al proponer (no al aceptar: el alumno no lo causó).
+  if (await require('./teacherAgenda').occupied(session.teacherId, desired, settings.sessionBufferMinutes, transaction)) fail('schedule_conflict', { reason: 'agenda_entry' });
   const minHours = Math.max(acquired.rules.proposalLeadHours, settings.minLeadTimeHours);
   if (!time.isAtLeastHoursBefore(desired.startsAt, nowIso(now), minHours) && !body.leadTimeException) fail('lead_time_too_short', { hours: minHours }, 400);
   const expiry = Math.min(asDate(time.addElapsed(nowIso(now), { hours: acquired.rules.proposalTtlHours })).getTime(),

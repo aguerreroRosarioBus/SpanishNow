@@ -29,6 +29,8 @@ const LiveClassMember = require('./LiveClassMember');
 const GoogleConnection = require('./GoogleConnection');
 // W00: classes, chat, packages and integrations (docs/clases-chat-integraciones/CONTRATO.md)
 const TeacherClassSettings = require('./TeacherClassSettings');
+const TeacherAgendaEntry = require('./TeacherAgendaEntry');
+const TeacherStudentZone = require('./TeacherStudentZone');
 const Conversation = require('./Conversation');
 const ConversationParticipant = require('./ConversationParticipant');
 const Message = require('./Message');
@@ -275,6 +277,8 @@ module.exports = {
   AffiliatePayout,
   LessonComment,
   TeacherClassSettings,
+  TeacherAgendaEntry,
+  TeacherStudentZone,
   Conversation,
   ConversationParticipant,
   Message,

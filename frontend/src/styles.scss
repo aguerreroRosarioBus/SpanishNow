@@ -299,6 +299,8 @@ code { color: var(--color-ink); font-weight: 600; }
   max-width: var(--content-max);
   margin: 0 auto;
 }
+/* La semana de la agenda usa todo el ancho: una columna por día. */
+.content-wrapper:has(.schedule-page.is-wide) { max-width: 1464px; }
 
 /* Ruta de navegación */
 .breadcrumb-nav {

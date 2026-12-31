@@ -45,8 +45,8 @@ describe('DayTimePickerComponent', () => {
     expect(el.querySelector('.day.is-active')).toBeNull(); expect(emitted).toEqual([]);
   });
 
-  it('una hora escrita a mano que no está en la lista no marca otra', () => {
+  it('una hora que no está en la lista (16:30 del calendario o escrita a mano) se agrega y es la única marcada', () => {
     const { el } = create('2026-12-28T12:00:00Z', 'UTC', '2026-12-30T10:20');
-    expect(el.querySelectorAll('.hours [aria-pressed="true"]')).toHaveLength(0);
+    expect([...el.querySelectorAll('.hours [aria-pressed="true"]')].map(b => b.getAttribute('data-time'))).toEqual(['10:20']);
   });
 });

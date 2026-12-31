@@ -12,11 +12,13 @@ import { FeaturesService } from '../../core/services/features.service';
 import { UserPreferencesService } from '../../core/services/user-preferences.service';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
-import { Disambiguation, LocalIntent, TimeError, isTimeZone, resolveLocalIntent } from '../../core/time/class-time';
+import { AGENDA_MESSAGES } from './agenda.messages';
+import { Disambiguation, LocalIntent, TimeError, inTimeZone, isTimeZone, resolveLocalIntent } from '../../core/time/class-time';
 import { ClassSessionCardComponent } from './class-session-card.component';
 import { TimeZoneSelectComponent } from '../../shared/components/time-zone-select/time-zone-select.component';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { SessionTimeComponent } from './session-time.component';
+import { WeekAgendaComponent } from './week-agenda.component';
 import { DayTimePickerComponent } from './day-time-picker.component';
 import { isLapsed } from './session-lapse';
 import { DialogModule } from 'primeng/dialog';
@@ -24,7 +26,7 @@ import { RestoreFocusDirective } from '../../shared/directives/restore-focus.dir
 import { toastFrom } from '../../core/services/toast.service';
 
 interface Draft { localStart: string; timeZone: string; offset: string; disambiguation: Disambiguation; minutes: number }
-@Component({ selector: 'app-schedule', standalone: true, imports: [DateFieldComponent, EmptyStateComponent, LoadErrorComponent, FormsModule, RouterLink, TranslatePipe, ClassSessionCardComponent, SessionTimeComponent, DayTimePickerComponent, TimeZoneSelectComponent, IconComponent, DialogModule, RestoreFocusDirective],
+@Component({ selector: 'app-schedule', standalone: true, imports: [DateFieldComponent, EmptyStateComponent, LoadErrorComponent, FormsModule, RouterLink, TranslatePipe, ClassSessionCardComponent, SessionTimeComponent, DayTimePickerComponent, TimeZoneSelectComponent, IconComponent, DialogModule, RestoreFocusDirective, WeekAgendaComponent],
   templateUrl: './schedule.component.html',
   styleUrl: './schedule.component.scss'
 })
@@ -36,6 +38,11 @@ export class ScheduleComponent {
   readonly i18n = inject(I18nService);
   private route = inject(ActivatedRoute); private router = inject(Router); private destroyRef = inject(DestroyRef);
   listView=signal('upcoming');
+  /** Vistas de la docente (W39): semana, horario o la lista de siempre. El alumno solo tiene la lista. */
+  readonly views = ['week', 'hours', 'list'] as const;
+  private wanted = signal<string | null>(null);
+  view = computed(() => !this.teacher() || !this.features.enabled('class_scheduling') ? 'list' : (this.views as readonly string[]).includes(this.wanted() ?? '') ? this.wanted()! : 'week');
+  agendaVersion = signal(0);
   sessions = signal<ClassSession[]>([]);
   /** Una clase sin respuesta cuyo plazo o fecha pasó va al historial, no a «Próximas» (D-04). */
   private closed(s: ClassSession): boolean { return Date.parse(s.endsAt) < Date.now() || isLapsed(s) || ['completed','cancelled','declined','expired','student_no_show','teacher_no_show'].includes(s.status); }
@@ -86,6 +93,7 @@ export class ScheduleComponent {
   timeError = computed(() => this.choices().failure ? this.i18n.errorMessage({ error: this.choices().failure }) : '');
 
   constructor() {
+    this.i18n.add(AGENDA_MESSAGES);
     toastFrom(() => this.error());
     this.features.load();
     effect(() => {
@@ -119,6 +127,7 @@ export class ScheduleComponent {
         }
         previousAccount = account;
         this.conversationId = conversationId;
+        this.wanted.set(query?.get('view') ?? null);
         this.formOpen.set(conversationId > 0);
         this.selectedId = Number(query?.get('sessionId')) || 0;
         this.editingId = Number(query?.get('reschedule')) || 0;
@@ -126,7 +135,7 @@ export class ScheduleComponent {
       });
     });
     const timer = setInterval(() => {
-      if (document.visibilityState === 'visible' && this.auth.currentUser() && !this.busy() && !this.loading()) this.loadSessions(true);
+      if (document.visibilityState === 'visible' && this.auth.currentUser() && !this.busy() && !this.loading() && this.view() === 'list') this.loadSessions(true);
     }, 15000);
     this.destroyRef.onDestroy(() => { clearInterval(timer); this.reads.unsubscribe(); this.listRequest?.unsubscribe(); this.write?.unsubscribe(); });
   }
@@ -144,7 +153,7 @@ export class ScheduleComponent {
     this.reads.add(source.subscribe({ next: v => { if (generation === this.generation) next(v); }, error: e => { if (generation === this.generation) { this.failure.set(e); this.loading.set(false); } } }));
   }
   reload(): void {
-    this.failure.set(null);
+    this.failure.set(null); this.agendaVersion.update(v => v + 1);
     this.loadSessions();
     this.read(this.api.reminders(), page => this.notices.set(page.items));
     if (this.teacher()) this.loadOptions();
@@ -213,6 +222,11 @@ export class ScheduleComponent {
       if (generation === this.generation) { this.busy.set(false); this.failure.set(error); if (error.status === 409 && edited) this.read(this.api.get(edited.id), s => this.editing.set(s)); } } });
   }
   private endAttempt(): void { this.key = crypto.randomUUID(); this.submittedHash = ''; }
+  show(view: string): void { void this.router.navigate(['/schedule'], { queryParams: { view } }); }
+  /** Un lugar libre del calendario abre la propuesta de siempre, con el día y la hora puestos. */
+  proposeAt(startsAt: string): void { const zone = this.zone(); this.patch({ timeZone: zone, localStart: inTimeZone(startsAt, zone).localStart.slice(0, 16) }); this.openForm(); }
+  openSession(id: number): void { this.read(this.api.get(id), session => this.selected.set(session)); }
+  closeSession(): void { this.selected.set(null); }
   updated(session: ClassSession): void { if (this.selected()?.id === session.id) this.selected.set(session); this.reload(); }
   openForm(): void { this.formOpen.set(true); }
   closeForm(): void { this.formOpen.set(false); }

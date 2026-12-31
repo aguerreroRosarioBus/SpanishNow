@@ -205,14 +205,16 @@ test('dispensa docente de solicitud tardía queda auditada y libera la reserva',
 
 test('recordatorios durables: reentrega no duplica y cancelar invalida también el aviso de la app', async () => {
   const c = await chain(); const s = await confirmed(c);
-  const job = await M.OutboxJob.findOne({ where: { aggregateType: 'class_sessions', aggregateId: s.id, topic: 'reminder.session' }, order: [['runAt', 'ASC']] });
+  const jobs = await M.OutboxJob.findAll({ where: { aggregateType: 'class_sessions', aggregateId: s.id, topic: 'reminder.session' }, order: [['runAt', 'ASC']] });
+  const job = jobs.find(j => j.payload.userId === c.students[0].id);
   const outbox = require('../src/services/outbox');
-  await outbox.runOnce({ limit: 200, now: new Date(job.runAt.getTime() + 1) });
+  // La cola es común a todas las suites: el trabajo va primero para no depender de cuántos quedaron pendientes.
+  const runMine = async () => { await job.reload(); await job.update({ status: 'pending', runAt: new Date(0) }); await outbox.runOnce({ limit: 1 }); await job.reload(); expect(job.status).toBe('done'); };
+  await runMine();
   const first = await sessions.remindersFeed(c.students[0]);
   expect(first.items.some(i => i.sessionId === s.id)).toBe(true);
   const receiptCount = await M.AuditLog.count({ where: { entityType: 'class_sessions', entityId: s.id, action: 'session.reminder' } });
-  await job.reload(); await job.update({ status: 'pending', runAt: new Date() });
-  await outbox.runOnce({ limit: 1 });
+  await runMine();
   expect(await M.AuditLog.count({ where: { entityType: 'class_sessions', entityId: s.id, action: 'session.reminder' } })).toBe(receiptCount);
   await sessions.cancel(c.teacher, s.id, { version: s.version, reason: 'No se podrá dictar' });
   expect((await sessions.remindersFeed(c.students[0])).items.some(i => i.sessionId === s.id)).toBe(false);
