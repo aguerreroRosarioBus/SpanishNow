@@ -140,7 +140,19 @@ describe('Cobros de paquetes para docentes', () => {
     component.chooseTab('sales');
     fixture.detectChanges();
     expect(api.classSales).toHaveBeenCalledOnce();
-    expect(root.textContent).toContain('Tus ventas de paquetes');
+    expect(root.querySelector('.sales-tab')!.textContent).toContain('Todavía no hay ventas');
+  });
+  it('Ventas muestra primero los totales, sin sumar monedas, y después cada pago con su estado', () => {
+    const {api,component,fixture,root} = render();
+    const sale = {id:9,buyerName:'Lucía Prueba',createdAt:'2026-12-31T16:00:00Z',amount:10000,currency:'USD',status:'pending',nameEs:'4 × 50 min — individual',nameEn:'x',sessionsCount:4,minutesPerSession:50};
+    api.classSales.mockReturnValue(of({items:[sale],next:9,summary:{paid:3,pending:1,totals:[{currency:'EUR',amount:5050},{currency:'USD',amount:22000}]}}) as never);
+    component.chooseTab('sales'); fixture.detectChanges();
+    const text = () => root.querySelector('app-sales-list')!.textContent!.replace(/\u00a0/g,' ').replace(/\s+/g,' ');
+    expect(text()).toContain('EUR 50,50 + USD 220');expect(text()).toContain('3pagos confirmados');expect(text()).toContain('1pago pendiente');
+    expect(text()).toContain('4 clases de 50 minutos');expect(text()).toContain('31 dic 2026');expect(root.querySelector('.tag')!.getAttribute('data-status')).toBe('pending');
+    api.classSales.mockReturnValue(of({items:[{...sale,id:8}],next:null}) as never);
+    component.loadSales(9); fixture.detectChanges();
+    expect(root.querySelectorAll('.sales li')).toHaveLength(2);expect(text()).toContain('USD 220'); // «más ventas» no trae totales: se conservan
   });
 
   const approved = {...connected,approval:'connected' as const,approvedPackageIds:[8]};

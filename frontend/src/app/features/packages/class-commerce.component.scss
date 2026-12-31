@@ -50,24 +50,6 @@ app-hotmart-api-panel {
   border-radius: var(--radius-md);
 }
 
-.sales {
-  width: 100%;
-  list-style: none;
-  padding: 0;
-
-  li {
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: var(--spacing-sm);
-    padding: var(--spacing-sm) 0;
-    border-bottom: 1px solid var(--color-border);
-  }
-
-  p, span { color: var(--color-text-light); }
-}
-
-.sale-amount {
-  display: grid;
-  gap: var(--spacing-xs);
-}
+.sales-tab { display: grid; justify-items: start; gap: 16px; }
+.sales-tab > * { min-width: 0; }
+.sales-tab > app-sales-list, .sales-tab > app-empty-state, .sales-tab > .toolbar { width: 100%; }

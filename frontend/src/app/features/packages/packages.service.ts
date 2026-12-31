@@ -2,10 +2,10 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
 import { I18nService } from '../../core/i18n/i18n.service';
-import { ClassCohort, ClassHotmartSetup, ClassOffer, ClassSale, ClassSettings, ScheduleRules, PackageTemplate, ClassOrder, CheckoutState, ClassPurchase, RefundPreview, PaymentJob, ClassProviderState, ProviderVerifyBody, HotmartApiState, HotmartOffer, HotmartProduct } from './packages.model';
+import { ClassCohort, ClassHotmartSetup, ClassOffer, ClassSale, ClassSettings, ScheduleRules, PackageTemplate, ClassOrder, CheckoutState, ClassPurchase, RefundPreview, PaymentJob, ClassProviderState, ProviderVerifyBody, SalesSummary, TeacherFace, HotmartApiState, HotmartOffer, HotmartProduct } from './packages.model';
 export type PackageLink = Pick<import('./packages.model').PackageVersion,
   'nameEs'|'nameEn'|'descriptionEs'|'descriptionEn'|'sessionsCount'|'minutesPerSession'|'priceAmount'|'currency'|'validityHours'> &
-  {teacher:{id:number;name:string};versionId:number};
+  {teacher:{id:number;name:string}&TeacherFace;versionId:number;refundWindowHours:number|null};
 @Injectable({providedIn:'root'})
 export class PackagesService {
   private http = inject(HttpClient);
@@ -64,7 +64,7 @@ export class PackagesService {
   hotmartProducts() { return this.http.get<HotmartProduct[]>(`${this.hotmartApiUrl}/products`); }
   hotmartOffers(productId: string) { return this.http.get<HotmartOffer[]>(`${this.hotmartApiUrl}/products/${encodeURIComponent(productId)}/offers`); }
   classSales(before?:number) {
-    return this.http.get<{items:ClassSale[];next:number|null}>(`${this.base}/teacher/class-sales`,
+    return this.http.get<{items:ClassSale[];next:number|null;summary?:SalesSummary}>(`${this.base}/teacher/class-sales`,
       {params:before===undefined?{}:{before}});
   }
   detail(id: number) { return this.http.get<PackageTemplate>(`${this.base}/teacher/class-packages/${id}`); }
@@ -73,6 +73,9 @@ export class PackagesService {
   pause(salesPaused: boolean) { return this.http.patch<ClassSettings>(`${this.base}/teacher/class-settings`, {salesPaused}); }
   inquiries(acceptsInquiries: boolean) { return this.http.patch<ClassSettings>(`${this.base}/teacher/class-settings`, {acceptsInquiries}); }
   schedule(rules: ScheduleRules) { return this.http.patch<ClassSettings>(`${this.base}/teacher/class-settings`, rules); }
+  website(websiteUrl: string) { return this.http.patch<ClassSettings>(`${this.base}/teacher/class-settings`, {websiteUrl}); }
+  uploadPhoto(file: File) { const body = new FormData(); body.append('photo', file); return this.http.post<ClassSettings>(`${this.base}/teacher/class-settings/photo`, body); }
+  removePhoto() { return this.http.delete<ClassSettings>(`${this.base}/teacher/class-settings/photo`); }
   create(body: unknown) { return this.http.post<PackageTemplate>(`${this.base}/teacher/class-packages`, body); }
   save(id: number, body: unknown) { return this.http.post<PackageTemplate>(`${this.base}/teacher/class-packages/${id}/versions`, body); }
   status(id: number, status: string, version: number) { return this.http.patch<PackageTemplate>(`${this.base}/teacher/class-packages/${id}/status`, {status, version}); }

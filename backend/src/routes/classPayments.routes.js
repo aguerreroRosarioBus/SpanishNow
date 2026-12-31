@@ -41,7 +41,7 @@ router.get('/teacher/class-sales',...secure,requireFeature('class_packages'),wra
     order:[['id','DESC']],limit:pageSize+1
   });
   const items=rows.slice(0,pageSize).map(o=>({...checkout.present(o),createdAt:o.createdAt,buyerName:o.buyer?.name??null,
-    nameEn:o.offer.snapshot.nameEn,nameEs:o.offer.snapshot.nameEs}));
+    nameEn:o.offer.snapshot.nameEn,nameEs:o.offer.snapshot.nameEs,sessionsCount:o.offer.sessionsCount,minutesPerSession:o.offer.minutesPerSession}));
   res.json({items,next:rows.length>pageSize?items.at(-1).id:null,...(before===undefined?{summary:await salesSummary(req.user.id)}:{})});
 }));
 router.get('/admin/class-payments',...secure,requirePermission('class_payments.review'),wrap(async(req,res)=>{

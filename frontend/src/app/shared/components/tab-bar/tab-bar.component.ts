@@ -26,6 +26,7 @@ export interface TabBarItem { id: string; label: string; }
     .tab-bar__tab { flex: 0 0 auto; height: 44px; white-space: nowrap; }
     .tab-bar__tab[aria-pressed='false'] { border-color: transparent; }
     .tab-bar__tab[aria-pressed='true'] { background: var(--color-ink); border-color: var(--color-ink); color: #fff; }
+    @media (max-width: 480px) { .tab-bar__tab { --bs-btn-padding-x: .7rem; --bs-btn-font-size: .9375rem; } }
   `]
 })
 export class TabBarComponent {

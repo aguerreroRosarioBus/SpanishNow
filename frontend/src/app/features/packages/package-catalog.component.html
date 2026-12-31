@@ -18,6 +18,14 @@
         {{ (s.salesPausedAt ? 'packages.sales.resume' : 'packages.sales.pause') | t }}
       </button>
     </details>
+    <details class="sales-strip" aria-labelledby="storefrontTitle" data-testid="storefront"><summary>
+      <span class="sales-icon"><app-icon name="user" [size]="20" /></span>
+      <div class="sales-copy">
+        <h2 id="storefrontTitle">{{ 'packages.shop.presentation' | t }}</h2>
+        <p>{{ (s.photoUrl ? 'packages.shop.presentationReady' : 'packages.shop.presentationNone') | t }}</p>
+      </div>
+      </summary><app-teacher-storefront [settings]="s" (changed)="settings.set($event)" />
+    </details>
     <details class="sales-strip inquiries-strip" aria-labelledby="inquiriesTitle"><summary>
       <span class="sales-icon"><app-icon name="messages-square" [size]="20" /></span>
       <div class="sales-copy">

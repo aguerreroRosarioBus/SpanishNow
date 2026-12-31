@@ -1,94 +1,126 @@
 <div class="page-container offer-page pilot-ui">
   @if (offer(); as o) {
-    <a class="offer-back" [routerLink]="['/messages',o.conversationId]"><app-icon name="arrow-left" [size]="16" />{{ 'packages.offer.back' | t }}</a>
-    <div class="offer-layout">
-      <article class="offer-content">
-        <header class="offer-header">
-          <p class="eyebrow">{{ 'packages.ui.classOffer' | t }}</p>
-          <h1>{{ name() }}</h1>
-          @if (o.snapshot.teacherName) { <p class="offer-teacher">{{ 'packages.offer.teacher' | t:{name:o.snapshot.teacherName} }}</p> }
-          <dl class="offer-facts">
-            <div><dt>{{ 'packages.field.sessionsCount' | t }}</dt><dd>{{ o.sessionsCount }} × {{ o.minutesPerSession }} min</dd></div>
-            <div><dt>{{ 'packages.ui.seats' | t }}</dt><dd>{{ o.seatsCovered }}</dd></div>
-            @if (o.snapshot.validityHours != null) {
-              <div><dt>{{ 'packages.ui.validity' | t }}</dt><dd>{{ validityLabel(o.snapshot.validityHours) }} <small>{{ 'packages.ui.fromPayment' | t }}</small></dd></div>
+    <a class="offer-back" [routerLink]="['/messages',o.conversationId]"><app-icon name="arrow-left" [size]="18" />{{ 'packages.offer.back' | t }}</a>
+    @if (welcome(); as bought) {
+      <section class="done" role="status">
+        <div>
+          <h1>{{ doneTitle() }}</h1>
+          <p>{{ 'packages.shop.next' | t:{count:o.sessionsCount,name:teacherName()} }}</p>
+          <div class="done-actions">
+            <a class="btn btn-primary" [routerLink]="['/messages',o.conversationId]"><app-icon name="message-square" [size]="20" />{{ 'packages.shop.write' | t:{name:teacherName()} }}</a>
+            <a class="btn btn-secondary" [routerLink]="['/class-packages',bought.id]">{{ 'packages.shop.mine' | t }}</a>
+          </div>
+        </div>
+        <app-teacher-photo [name]="o.snapshot.teacherName" [url]="o.teacher?.photoUrl" [size]="200" />
+      </section>
+      <section class="offer-card">
+        <dl class="offer-facts">
+          <div><dt>{{ 'packages.shop.package' | t }}</dt><dd>{{ o.sessionsCount }} × {{ o.minutesPerSession }} min</dd></div>
+          <div><dt>{{ 'packages.shop.paid' | t }}</dt><dd>{{ money(o.amount,o.currency) }}</dd></div>
+          @if (moment(bought.expiresAt); as until) {
+            <div><dt>{{ 'packages.shop.useBy' | t:{count:o.sessionsCount} }}</dt><dd>{{ until.day }}</dd><small>{{ until.time }} · {{ until.timeZone }} · {{ until.offsetLabel }}</small></div>
+          }
+        </dl>
+        <ng-container [ngTemplateOutlet]="conditions" />
+      </section>
+    } @else if (paid() && purchase() === undefined) {
+      <p class="state-box loading-text" role="status">{{ 'packages.loading' | t }}</p>
+    } @else {
+      <div class="offer-layout">
+        <article class="offer-card">
+          <div class="offer-teacher">
+            <app-teacher-photo [name]="o.snapshot.teacherName" [url]="o.teacher?.photoUrl" />
+            <div>
+              @if (o.snapshot.teacherName) { <strong>{{ 'packages.shop.with' | t:{name:o.snapshot.teacherName} }}</strong> }
+              <p>{{ (o.snapshot.modality==='group' ? 'packages.shop.group' : 'packages.shop.individual') | t }}</p>
+            </div>
+          </div>
+          <h1>{{ title() }}</h1>
+          @if (!conditionsComplete()) {
+            <p class="alert alert-warning" role="alert" data-testid="incomplete-offer">{{ 'packages.ui.incompleteOffer' | t }}</p>
+          }
+          @if (payable()) { <app-perk-list [perks]="perks()" /> }
+          <ng-container [ngTemplateOutlet]="conditions" />
+        </article>
+        <aside class="offer-card offer-checkout" aria-labelledby="offerPrice">
+          @if (statusShown()) { <span class="offer-status" [attr.data-status]="o.status">{{ statusKey() | t }}</span> }
+          <strong>{{ 'packages.shop.total' | t }}</strong>
+          <p id="offerPrice" class="offer-price">{{ money(o.amount,o.currency) }}</p>
+          <p class="offer-note">{{ 'packages.ui.onePayment' | t }}</p>
+          @if (order(); as order) { <p class="offer-note" role="status">{{ ('packages.payment.'+order.status) | t }}</p> }
+          @if (purchaseId(); as id) {
+            <a class="btn btn-primary" [routerLink]="['/class-packages',id]">{{ 'packages.purchase.open' | t }}</a>
+          }
+          @if (payable()) {
+            @if (documents().length) { <app-legal-consent [documents]="documents()" [(accepted)]="accepted" /> }
+            <button type="button" class="btn btn-primary" data-testid="pay-button" [attr.aria-busy]="busy()" [disabled]="busy() || !conditionsComplete() || (needsConsent() && !accepted())" (click)="pay()">
+              @if (busy()) { <span class="btn-spinner" data-testid="pay-loading" aria-hidden="true"></span>{{ 'packages.payment.processing' | t }} } @else { <app-icon name="lock" [size]="18" />{{ 'packages.shop.payButton' | t }} }
+            </button>
+            @if (order()?.provider==='fake' && order()?.status==='pending') {
+              <p class="offer-note">{{ 'packages.payment.fakeNote' | t }}</p>
+              <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="completeFake()">{{ 'packages.payment.fakeComplete' | t }}</button>
+            }
+          }
+          @if (o.status==='sent' || o.status==='checkout_pending') {
+            @if (moment(o.expiresAt); as until) {
+              <p class="offer-note">{{ 'packages.shop.held' | t:{day:until.day} }}<small>{{ until.time }} · {{ until.timeZone }} · {{ until.offsetLabel }}</small></p>
+            }
+          }
+          @if (refreshable()) {
+            <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="reload()"><app-icon name="rotate-cw" [size]="18" />{{ 'packages.offer.refresh' | t }}</button>
+          }
+          @if (o.status==='expired') {
+            <p class="offer-note">{{ 'packages.offer.expiredOn' | t:{time:instant(o.expiresAt),zone:fmt.timeZone()} }}</p>
+          }
+          @if (o.canManage && (o.status==='sent' || o.status==='checkout_pending')) {
+            <details class="offer-more">
+              <summary>{{ 'packages.ui.manageOffer' | t }}</summary>
+              <label for="cancelReason" class="form-label">{{ 'packages.offer.cancelReason' | t }}</label>
+              <input id="cancelReason" class="form-control" maxlength="500" [ngModel]="reason()" (ngModelChange)="reason.set($event)">
+              <button type="button" class="btn btn-outline-danger" [disabled]="busy() || !reason().trim()" (click)="cancel()">{{ 'packages.offer.cancel' | t }}</button>
+              <a routerLink="/teacher/class-offers/new" [queryParams]="{conversationId:o.conversationId,replacesOfferId:o.id,cohortId:o.cohortId}">{{ 'packages.offer.replace' | t }}</a>
+            </details>
+          }
+        </aside>
+      </div>
+    }
+    <!-- Los mismos textos completos antes de pagar y después de comprar. -->
+    <ng-template #conditions>
+      <details class="offer-more" data-testid="offer-conditions" [open]="!o.canCheckout">
+        <summary>{{ 'packages.shop.conditions' | t }}</summary>
+        <dl class="offer-facts">
+          <div><dt>{{ 'packages.shop.package' | t }}</dt><dd>{{ name() }}</dd></div>
+          <div><dt>{{ 'packages.ui.seats' | t }}</dt><dd>{{ o.seatsCovered }}</dd></div>
+          @if (o.snapshot.validityHours != null) {
+            <div><dt>{{ 'packages.ui.validity' | t }}</dt><dd>{{ validityLabel(o.snapshot.validityHours) }} {{ 'packages.ui.fromPayment' | t }}</dd></div>
+          }
+        </dl>
+        @if (expectationEntries().length) {
+          <h2>{{ 'packages.ui.includes' | t }}</h2>
+          <dl class="offer-expectations">
+            @for (entry of expectationEntries(); track entry.field) {
+              <div><dt>{{ ('packages.expectations.'+entry.field) | t }}</dt><dd>{{ entry.text }}</dd></div>
             }
           </dl>
-        </header>
-        @if (!conditionsComplete()) {
-          <p class="alert alert-warning" role="alert" data-testid="incomplete-offer">{{ 'packages.ui.incompleteOffer' | t }}</p>
         }
-        @if (expectationEntries().length) {
-          <section class="offer-section" aria-labelledby="offerIncludes">
-            <h2 id="offerIncludes">{{ 'packages.ui.includes' | t }}</h2>
-            <dl class="offer-expectations">
-              @for (entry of expectationEntries(); track entry.field) {
-                <div><dt>{{ ('packages.expectations.'+entry.field) | t }}</dt><dd>{{ entry.text }}</dd></div>
-              }
-            </dl>
-          </section>
+        <h2>{{ 'packages.offer.rules' | t }}</h2>
+        @if (policyDetails(); as policy) {
+          <p>{{ 'packages.offer.rulesText' | t:{cancel:policy.freeCancelHours,pause:validityLabel(policy.maxPauseHours),pauses:policy.maxPauses} }}</p>
+          <p>{{ (policy.refundMode==='full_unused_then_review'?'packages.refund.policy':'packages.refund.legacy') | t:{period:validityLabel(policy.refundWindowHours)} }}</p>
+          <p>{{ 'packages.refund.beforePay' | t }}</p>
         }
-        <section class="offer-section" aria-labelledby="offerRules">
-          <h2 id="offerRules">{{ 'packages.offer.rules' | t }}</h2>
-          @if (policyDetails(); as policy) {
-            <p>{{ 'packages.offer.rulesText' | t:{cancel:policy.freeCancelHours,pause:validityLabel(policy.maxPauseHours),pauses:policy.maxPauses} }}</p>
-            <p>{{ (policy.refundMode==='full_unused_then_review'?'packages.refund.policy':'packages.refund.legacy') | t:{period:validityLabel(policy.refundWindowHours)} }}</p>
-            <p>{{ 'packages.refund.beforePay' | t }}</p>
+        <p>{{ 'packages.offer.validity' | t }}</p>
+        <h2>{{ 'packages.ui.agreedConditions' | t }}</h2>
+        <p>{{ 'packages.offer.immutable' | t }}</p>
+        @if (versionsAvailable()) { <p>{{ 'packages.offer.versions' | t:{template:o.snapshot.templateVersion,policy:o.snapshot.policyVersion} }}</p> }
+        <div class="legal-links">
+          @for (doc of o.snapshot.legalDocuments || []; track doc.documentKey) {
+            <a [routerLink]="['/legal',doc.documentKey]" [queryParams]="{version:doc.version}" target="_blank" rel="noopener">{{ doc.content[i18n.locale()].title }} ({{ doc.version }})</a>
           }
-          <p>{{ 'packages.offer.validity' | t }}</p>
-        </section>
-        <section class="offer-section offer-record" aria-labelledby="offerConditions">
-          <h2 id="offerConditions"><app-icon name="check" [size]="18" />{{ 'packages.ui.agreedConditions' | t }}</h2>
-          <p>{{ 'packages.offer.immutable' | t }}</p>
-          @if (versionsAvailable()) {
-            <p class="offer-version">{{ 'packages.offer.versions' | t:{template:o.snapshot.templateVersion,policy:o.snapshot.policyVersion} }}</p>
-          }
-          <div class="legal-links">
-            @for (doc of o.snapshot.legalDocuments || []; track doc.documentKey) {
-              <a [routerLink]="['/legal',doc.documentKey]" [queryParams]="{version:doc.version}" target="_blank" rel="noopener">{{ doc.content[i18n.locale()].title }} ({{ doc.version }})<app-icon name="chevron-right" [size]="13" /></a>
-            }
-            @if (o.replacesOfferId) { <a [routerLink]="['/class-offers',o.replacesOfferId]">{{ 'packages.offer.previous' | t }}</a> }
-          </div>
-        </section>
-      </article>
-      <aside class="offer-checkout" aria-labelledby="offerPrice">
-        <span class="offer-status" [attr.data-status]="o.status">{{ statusKey() | t }}</span>
-        <p id="offerPrice" class="offer-price">{{ i18n.formatMoney(o.amount,o.currency) }}</p>
-        <p class="offer-payment-kind">{{ 'packages.ui.onePayment' | t }}</p>
-        @if (o.status==='sent' || o.status==='checkout_pending') {
-          <p class="offer-deadline">{{ 'packages.offer.expires' | t:{time:instant(o.expiresAt),zone:fmt.timeZone()} }}</p>
-        }
-        @if (order(); as order) { <p class="payment-state" role="status">{{ ('packages.payment.'+order.status) | t }}</p> }
-        @if (purchaseId(); as id) {
-          <a class="btn btn-primary" [routerLink]="['/class-packages',id]">{{ 'packages.purchase.open' | t }}<app-icon name="arrow-right" [size]="16" /></a>
-        }
-        @if (payable()) {
-          @if (documents().length) { <app-legal-consent [documents]="documents()" [(accepted)]="accepted" /> }
-          <button type="button" class="btn btn-primary" data-testid="pay-button" [attr.aria-busy]="busy()" [disabled]="busy() || !conditionsComplete() || (needsConsent() && !accepted())" (click)="pay()">
-            @if (busy()) { <span class="btn-spinner" data-testid="pay-loading" aria-hidden="true"></span>{{ 'packages.payment.processing' | t }} } @else { {{ 'packages.payment.continue' | t }}<app-icon name="arrow-right" [size]="16" /> }
-          </button>
-          @if (order()?.provider==='fake' && order()?.status==='pending') {
-            <p class="fake-note">{{ 'packages.payment.fakeNote' | t }}</p>
-            <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="completeFake()">{{ 'packages.payment.fakeComplete' | t }}</button>
-          }
-        }
-        @if (o.canManage && (o.status==='sent' || o.status==='checkout_pending')) {
-          <details class="offer-management">
-            <summary>{{ 'packages.ui.manageOffer' | t }}</summary>
-            <label for="cancelReason" class="form-label">{{ 'packages.offer.cancelReason' | t }}</label>
-            <input id="cancelReason" class="form-control" maxlength="500" [ngModel]="reason()" (ngModelChange)="reason.set($event)">
-            <button type="button" class="btn btn-outline-danger" [disabled]="busy() || !reason().trim()" (click)="cancel()">{{ 'packages.offer.cancel' | t }}</button>
-            <a routerLink="/teacher/class-offers/new" [queryParams]="{conversationId:o.conversationId,replacesOfferId:o.id,cohortId:o.cohortId}">{{ 'packages.offer.replace' | t }}</a>
-          </details>
-        }
-        @if (o.status==='draft' || o.status==='sent' || o.status==='checkout_pending') {
-          <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="reload()"><app-icon name="rotate" [size]="16" />{{ 'packages.offer.refresh' | t }}</button>
-        }
-        @if (o.status==='expired') {
-          <p class="offer-deadline">{{ 'packages.offer.expiredOn' | t:{time:instant(o.expiresAt),zone:fmt.timeZone()} }}</p>
-        }
-      </aside>
-    </div>
+          @if (o.replacesOfferId) { <a [routerLink]="['/class-offers',o.replacesOfferId]">{{ 'packages.offer.previous' | t }}</a> }
+        </div>
+      </details>
+    </ng-template>
   } @else if (!error()) {
     <p class="state-box loading-text" role="status">{{ 'packages.loading' | t }}</p>
   }

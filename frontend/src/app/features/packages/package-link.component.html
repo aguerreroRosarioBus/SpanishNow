@@ -1,0 +1,40 @@
+<div class="buy-page">
+  @if (website(); as url) {
+    <a class="buy-back" [href]="url"><app-icon name="arrow-left" [size]="18" />{{ 'packages.shop.all' | t }}</a>
+  }
+  @if (page(); as p) {
+    <div class="buy-layout">
+      <header>
+        <div class="buy-teacher">
+          <app-teacher-photo [name]="p.teacher.name" [url]="p.teacher.photoUrl" />
+          <div><strong>{{ 'packages.shop.with' | t:{ name: p.teacher.name } }}</strong><p>{{ 'packages.shop.individual' | t }}</p></div>
+        </div>
+        <h1>{{ title() }}</h1>
+        <p class="buy-about">{{ description() }}</p>
+      </header>
+      <app-perk-list [perks]="perks()" />
+      <aside class="buy-card" [attr.aria-label]="'packages.shop.priceLabel' | t">
+        <p class="buy-price">{{ price() }}</p>
+        <p class="buy-muted">{{ 'packages.shop.onePayment' | t }} @if (eachClass()) { {{ 'packages.shop.perClass' | t:{ price: eachClass() } }} }</p>
+        @if (!auth.currentUser()) {
+          <a class="btn btn-primary" routerLink="/auth/register" [queryParams]="{returnUrl:'/p/'+id}">{{ 'packages.shop.register' | t }}</a>
+          <a class="btn btn-secondary" routerLink="/auth/login" [queryParams]="{returnUrl:'/p/'+id}">{{ 'packages.shop.login' | t }}</a>
+        } @else if (auth.currentUser()?.role==='student' && !auth.impersonating()) {
+          <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="buy(p)">{{ 'packages.link.buy' | t }}</button>
+        } @else { <p role="status">{{ 'packages.link.student' | t }}</p> }
+        <p class="buy-muted buy-note"><app-icon name="credit-card" [size]="20" />{{ 'packages.shop.payNote' | t }}</p>
+      </aside>
+    </div>
+  } @else if (paused(); as pause) {
+    <section class="buy-card buy-paused" role="status">
+      <app-teacher-photo [name]="pause.teacher" [url]="pause.photoUrl" />
+      <h1>{{ 'packages.shop.pausedTitle' | t }}</h1>
+      <p class="buy-about">{{ (pause.websiteUrl ? 'packages.shop.pausedList' : 'packages.shop.pausedText') | t:{ name: firstName(pause.teacher) } }}</p>
+      @if (pause.websiteUrl) { <a class="btn btn-primary" [href]="pause.websiteUrl">{{ 'packages.shop.waitlist' | t }}</a> }
+    </section>
+  } @else if (!error()) { <p class="state-box loading-text" role="status">{{ 'packages.loading' | t }}</p> }
+  @if (error()) {
+    <div class="buy-error"><p class="text-danger" role="alert">{{ error() }}</p>
+    <a [href]="'p/'+id">{{ 'packages.link.again' | t }}</a></div>
+  }
+</div>

@@ -1,0 +1,76 @@
+<div class="page-container"><h1 class="page-title">{{ (teacher ? 'packages.purchase.navTeacher' : 'packages.purchase.navStudent') | t }}</h1>
+@if(teacher){<app-package-orientation section="purchases" />}
+@if(error()&&items().length){<div class="toolbar"><button type="button" class="btn btn-secondary btn-sm toolbar-end" [disabled]="busy()" (click)="read()"><app-icon name="rotate-ccw" [size]="14" />{{'packages.purchase.retry'|t}}</button></div>}
+@if(busy()&&!items().length){<p role="status" class="loading-text">{{ 'packages.loading' | t }}</p>}
+@if(!id && (items().length>3 || search() || statusFilter()!=='all')){<div class="purchase-filters" role="search">
+<label for="purchaseSearch">{{(teacher?'refine.searchPurchases':'refine.searchPackages')|t}}<input id="purchaseSearch" type="search" class="form-control" [ngModel]="search()" (ngModelChange)="search.set($event)"></label>
+<label for="purchaseStatus">{{'student.status'|t}}<select id="purchaseStatus" class="form-select" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)"><option value="all">{{'refine.all'|t}}</option><option value="available">{{'refine.available'|t}}</option>@for(s of purchaseStatuses;track s){<option [value]="s">{{('packages.purchase.status.'+s)|t}}</option>}</select></label>
+</div>}
+<div class="purchases" [class.is-teacher]="teacher">
+@for(p of visibleItems();track p.id){
+  <article class="purchase-card" [class.is-inactive]="inactive(p)">
+    <div class="card-top">
+      @if(teacher){<app-teacher-photo [name]="p.buyerName||'·'" [size]="46" />}
+      <div class="card-title">
+        @if(badge(p)||refundKind(p)==='requested'){<div class="badges">
+          @if(badge(p)){<span class="badge-status status-{{stateTone(p)}}">{{stateKey(p)|t}}</span>}
+          @if(refundKind(p)==='requested'){<span class="badge-status status-warning">{{'packages.purchase.refund.requested'|t}}</span>}
+        </div>}
+        @if(teacher){<h2 [class.buyer]="p.buyerName">{{p.buyerName||shortTitle(p)}}</h2>
+          <p class="muted">@if(p.buyerName){ {{shortTitle(p)}} }@if(!closedNote(p)&&expiry(p);as e){<span [title]="e.time+' · '+e.timeZone+' · '+e.offsetLabel">{{(p.status==='expired'?'packages.purchase.expiredOn':'packages.purchase.expires')|t:{day:e.day} }}</span>}</p>
+        }@else{<h2>{{headline(p)}}</h2>
+          <p class="muted">{{summary(p)}} @if(!closedNote(p)&&expiry(p);as e){ {{(p.status==='expired'?'packages.purchase.expiredOn':'packages.shop.until')|t:{day:e.day,count:p.balance.granted} }} }</p>
+        }
+        @if(closedNote(p);as note){<p>{{note}}</p>}@else if(adjustNote(p)){<p class="muted">{{adjustNote(p)}}</p>}
+        @if(p.status==='paused'){<p class="muted">{{'packages.purchase.pausedNote'|t:{date:pauseResume(p)} }}</p>}
+      </div>
+      @if(teacher && !closedNote(p)){<div class="progress-cell"><div class="bars" aria-hidden="true">@for(state of states(p);track $index){<i [attr.data-state]="state"></i>}</div><p class="muted">{{progress(p)}}</p></div>}
+      <div class="card-actions">
+        @if(teacher){
+          @if(primary(p)==='schedule'){<a class="btn btn-secondary" routerLink="/schedule" [attr.aria-label]="label('packages.purchase.scheduleTeacher',p)">{{'packages.purchase.scheduleTeacher'|t}}</a>}
+          @else{<button type="button" class="btn btn-secondary" [disabled]="busy()" [attr.aria-label]="label('packages.purchase.renew',p)" (click)="conversation(p,true)">{{'packages.purchase.renew'|t}}</button>}
+        }@else if(primary(p)==='schedule'){
+          <button type="button" class="btn btn-primary" [disabled]="busy()" [attr.aria-label]="label('packages.shop.arrange',p)" (click)="conversation(p,false)">{{'packages.shop.arrange'|t}}</button>
+          <a class="btn btn-secondary" routerLink="/schedule" [attr.aria-label]="label('packages.purchase.scheduleStudent',p)">{{'packages.purchase.scheduleStudent'|t}}</a>
+        }@else{<button type="button" class="btn btn-primary" [disabled]="busy()" [attr.aria-label]="label('packages.purchase.contact',p)" (click)="conversation(p,false)">{{'packages.purchase.contact'|t}}</button>}
+      </div>
+    </div>
+    @if(!teacher && !closedNote(p)){<app-class-dials [balance]="p.balance" [minutes]="p.minutesPerSession" />}
+    @if(!teacher && !id && p.buyerId===auth.currentUser()?.id){<a class="refund-link" [routerLink]="['/class-packages',p.id]" fragment="refund" [attr.aria-label]="label(p.refund?'packages.refund.see':'packages.refund.ask',p)">{{(p.refund?'packages.refund.see':'packages.refund.ask')|t}}</a>}
+    <details class="card-more" [open]="!!id"><summary>{{(teacher?'packages.shop.moreTeacher':'packages.shop.more')|t}}</summary>
+      <p class="muted">{{name(p)}}. {{conditions(p)}}</p>
+      @if(!closedNote(p)&&expiry(p);as e){<p class="muted">{{(p.status==='expired'?'packages.purchase.expiredOn':'packages.purchase.expires')|t:{day:e.day} }}: {{'packages.purchase.expiryExact'|t:{time:e.time,zone:e.timeZone,offset:e.offsetLabel} }}</p>}
+      @if(teacher && renewSuggested(p)){<p class="muted">{{'packages.purchase.renewHint'|t}}</p>}
+      <div class="more-actions">
+        <a class="btn btn-secondary" [routerLink]="['/class-offers',p.offerId]" [attr.aria-label]="label('packages.offer.open',p)">{{ 'packages.offer.open' | t }}</a>
+        @if(!teacher && !id){<a class="btn btn-secondary" [routerLink]="['/class-packages',p.id]" [attr.aria-label]="label('packages.purchase.history',p)">{{ 'packages.purchase.history' | t }}</a>}
+        @if(teacher && primary(p)==='schedule'){<button type="button" class="btn btn-secondary" [disabled]="busy()" [attr.aria-label]="label('packages.purchase.renew',p)" (click)="conversation(p,true)">{{'packages.purchase.renew'|t}}</button>}
+        @if(!teacher && p.buyerId===auth.currentUser()?.id){
+          @if(p.status==='active' && p.pauseCount<p.snapshot.policy.maxPauses){<button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="pauseId.set(p.id);cancelId.set(0);blocked.set(null)">{{'packages.purchase.pause'|t}}</button>}
+          @if(p.status==='active' && p.snapshot.policy.maxPauses>0 && p.pauseCount>=p.snapshot.policy.maxPauses){<p class="muted">{{'packages.purchase.pauseUsed'|t}}</p>}
+          @if(p.status==='paused'){<button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="change(p,'resume')">{{'packages.purchase.resume'|t}}</button>}
+          @if(p.status==='active'||p.status==='paused'){
+            <button type="button" class="btn btn-ghost" [disabled]="busy()" (click)="cancelId.set(p.id);pauseId.set(0);blocked.set(null)">{{'packages.purchase.cancel'|t}}</button>
+          }
+        }
+      </div>
+    </details>
+    @if(pauseId()===p.id){
+      <div class="confirm"><p>{{'packages.purchase.pauseNote'|t:{limit:pauseLimit(p),date:pauseUntil(p)} }}</p>
+      <button type="button" class="btn btn-primary btn-sm mt-2" [disabled]="busy()" (click)="change(p,'pause')">{{'packages.purchase.pauseConfirm'|t}}</button>
+      <button type="button" class="btn btn-ghost btn-sm mt-2" [disabled]="busy()" (click)="pauseId.set(0)">{{'common.cancel'|t}}</button></div>
+    }
+    @if(blocked();as b){@if(b.id===p.id){<div class="alert alert-warning" role="alert"><p>{{(b.sessions.length?'packages.purchase.blocked':'packages.purchase.blockedReserved')|t:{count:b.count} }}</p>
+      @if(b.sessions.length){<ul>@for(s of b.sessions;track s.id){<li>{{instant(s.startsAt)}}</li>}</ul>}
+      <a class="btn btn-secondary btn-sm" routerLink="/schedule">{{'packages.purchase.openSchedule'|t}}</a></div>}}
+    @if(cancelId()===p.id){
+      <div class="confirm"><p>{{'packages.purchase.cancelNote'|t}}</p><label [for]="'reason-'+p.id" class="form-label mt-2">{{'packages.offer.cancelReason'|t}}</label>
+      <input [id]="'reason-'+p.id" class="form-control" maxlength="500" [ngModel]="reason()" (ngModelChange)="reason.set($event)">
+      <button type="button" class="btn btn-danger btn-sm mt-2" [disabled]="busy()||!reason().trim()" (click)="change(p,'cancel')">{{'packages.purchase.confirmCancel'|t}}</button></div>
+    }
+    @if(id && !teacher && p.buyerId===auth.currentUser()?.id){<app-refund-request [purchaseId]="p.id" [hours]="p.snapshot.policy.refundWindowHours" [mode]="p.snapshot.policy.refundMode" [expanded]="route.snapshot.fragment==='refund'" />}
+    @if(p.ledger){<details class="card-more" open><summary>{{'packages.purchase.history'|t}}</summary><ol class="ledger">@for(entry of p.ledger;track entry.id){<li>{{ledgerText(entry)}} · {{instant(entry.createdAt)}} @if(entry.reason){<span>— {{entry.reason}}</span>}</li>}</ol></details>}
+  </article>
+}@empty{@if(!busy()&&error()){<app-load-error (retry)="read()" />}@else if(!busy()){<app-empty-state [icon]="items().length?'search':'package'" [title]="(items().length?'refine.noResults':'packages.purchase.empty')|t" />}}
+</div>
+</div>

@@ -16,13 +16,14 @@ async function preview(id) {
   if (teacher?.role !== 'teacher' || teacher.suspendedAt || !settings?.classesEnabledAt ||
       version?.modality !== 'individual' || version.templateId !== item.id) throw missing();
   // Con las ventas en pausa se explica qué pasa y dónde anotarse, en vez de «no existe» (W37).
-  if (settings.salesPausedAt) throw fail(409, 'sales_paused', { teacher: teacher.name, websiteUrl: settings.websiteUrl });
+  if (settings.salesPausedAt) throw fail(409, 'sales_paused', { teacher: teacher.name, photoUrl: settings.photoUrl, websiteUrl: settings.websiteUrl });
   const policy = await Policy.findByPk(version.policyVersionId);
   const { nameEn, nameEs, descriptionEn, descriptionEs, sessionsCount, minutesPerSession,
     priceAmount, currency, validityHours } = version;
   return { teacher: { id: teacher.id, name: teacher.name, photoUrl: settings.photoUrl, websiteUrl: settings.websiteUrl }, versionId: version.id,
     nameEn, nameEs, descriptionEn, descriptionEs, sessionsCount, minutesPerSession, priceAmount, currency, validityHours,
-    refundWindowHours: policy?.rules?.refundWindowHours ?? null };
+    // Solo si la política promete la devolución completa sin usar: es lo que dice la página de compra.
+    refundWindowHours: policy?.rules?.refundMode === 'full_unused_then_review' ? policy.rules.refundWindowHours : null };
 }
 
 async function claim(student, id, body, ip) {

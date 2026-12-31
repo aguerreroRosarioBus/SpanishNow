@@ -17,72 +17,11 @@ import { presentInstant } from '../../core/time/class-time';
 import { PackageOrientationComponent } from './package-orientation.component';
 import { formatPackageValidity } from './package-validity';
 import { isClosedPurchase, purchaseStatusKey, purchaseTone, refundKind } from './purchase-state';
+import { ClassDialsComponent, classStates } from './class-dials.component';
+import { TeacherPhotoComponent } from './teacher-photo.component';
+import { firstName, packageTitle } from './package-text';
 import { toastFrom } from '../../core/services/toast.service';
-@Component({selector:'app-class-purchases',standalone:true,imports:[IconComponent, EmptyStateComponent, LoadErrorComponent, FormsModule,RouterLink,TranslatePipe,RefundRequestComponent,PackageOrientationComponent],styleUrl:'./purchases.component.scss',template:`
-<div class="page-container"><h1>{{ (teacher ? 'packages.purchase.navTeacher' : 'packages.purchase.navStudent') | t }}</h1>
-@if(teacher){<app-package-orientation section="purchases" />}
-@if(error()&&items().length){<div class="toolbar"><button type="button" class="btn btn-secondary btn-sm toolbar-end" [disabled]="busy()" (click)="read()"><app-icon name="rotate-ccw" [size]="14" />{{'packages.purchase.retry'|t}}</button></div>}
-@if(busy()){<p role="status" class="loading-text">{{ 'packages.loading' | t }}</p>}
-@if(!id && items().length){<div class="purchase-filters" role="search">
-<label for="purchaseSearch">{{(teacher?'refine.searchPurchases':'refine.searchPackages')|t}}<input id="purchaseSearch" type="search" class="form-control" [ngModel]="search()" (ngModelChange)="search.set($event)"></label>
-<label for="purchaseStatus">{{'student.status'|t}}<select id="purchaseStatus" class="form-select" [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)"><option value="all">{{'refine.all'|t}}</option><option value="available">{{'refine.available'|t}}</option>@for(s of purchaseStatuses;track s){<option [value]="s">{{('packages.purchase.status.'+s)|t}}</option>}</select></label>
-</div>}
-@for(p of visibleItems();track p.id){
-  <article class="purchase-card" [class.is-inactive]="inactive(p)" [class.is-teacher]="teacher">
-    <div class="card-head">
-      <div class="card-title"><h2>{{name(p)}}</h2>
-        @if(teacher && p.buyerName){<p class="buyer">{{p.buyerName}}</p>}
-        @if(!teacher && p.snapshot.teacherName){<p class="muted">{{'packages.offer.teacher'|t:{name:p.snapshot.teacherName} }}</p>}
-      </div>
-      <span class="badge-status badge-status--dot status-{{stateTone(p)}}">{{stateKey(p)|t}}</span>
-      @if(refundKind(p)==='requested'){<span class="badge-status badge-status--dot status-warning">{{'packages.purchase.refund.requested'|t}}</span>}
-    </div>
-    <div class="purchase-meta">@if(closedNote(p);as note){<p class="balance-closed">{{note}}</p>}@else{<p class="balance"><strong class="balance-num">{{p.balance.available}}</strong> {{'packages.purchase.availableOf'|t:{count:p.balance.available,granted:p.balance.granted} }}</p>
-    @if(adjustNote(p);as adjusted){<p class="muted">{{adjusted}}</p>}}
-    @if(others(p);as extra){<p class="muted">{{extra}}</p>}
-    @if(!closedNote(p)&&expiry(p);as e){
-      <p class="expiry">{{(p.status==='expired'?'packages.purchase.expiredOn':'packages.purchase.expires')|t:{day:e.day} }}</p>
-      <p class="muted">{{'packages.purchase.expiryExact'|t:{time:e.time,zone:e.timeZone,offset:e.offsetLabel} }}</p>
-    }
-    @if(p.status==='paused'){<p class="muted">{{'packages.purchase.pausedNote'|t:{date:pauseResume(p)} }}</p>}
-    </div><div class="card-actions primary-action">      @if(primary(p)==='schedule'){<a class="btn btn-primary" routerLink="/schedule" [attr.aria-label]="label(teacher?'packages.purchase.scheduleTeacher':'packages.purchase.scheduleStudent',p)">{{(teacher?'packages.purchase.scheduleTeacher':'packages.purchase.scheduleStudent')|t}}</a>}
-      @else{<button type="button" class="btn btn-primary" [disabled]="busy()" [attr.aria-label]="label(teacher?'packages.purchase.renew':'packages.purchase.contact',p)" (click)="conversation(p,teacher)">{{(teacher?'packages.purchase.renew':'packages.purchase.contact')|t}}</button>}
-      @if(!teacher && !id && p.buyerId===auth.currentUser()?.id){<a class="btn btn-ghost" [routerLink]="['/class-packages',p.id]" fragment="refund" [attr.aria-label]="label(p.refund?'packages.refund.see':'packages.refund.ask',p)">{{(p.refund?'packages.refund.see':'packages.refund.ask')|t}}</a>}
-</div>
-    <details class="purchase-conditions" [open]="!!id"><summary>{{'refine.conditions'|t}}</summary><p class="muted conditions">{{conditions(p)}}</p>
-    @if(teacher && renewSuggested(p)){<p class="muted">{{'packages.purchase.renewHint'|t}}</p>}
-    <div class="card-actions">
-      <a class="btn btn-secondary" [routerLink]="['/class-offers',p.offerId]" [attr.aria-label]="label('packages.offer.open',p)">{{ 'packages.offer.open' | t }}</a>
-      @if(!teacher && !id){<a class="btn btn-secondary" [routerLink]="['/class-packages',p.id]" [attr.aria-label]="label('packages.purchase.history',p)">{{ 'packages.purchase.history' | t }}</a>}
-      @if(primary(p)==='schedule'){<button type="button" class="btn btn-secondary" [disabled]="busy()" [attr.aria-label]="label(teacher?'packages.purchase.renew':'packages.purchase.contact',p)" (click)="conversation(p,teacher)">{{(teacher?'packages.purchase.renew':'packages.purchase.contact')|t}}</button>}
-      @if(!teacher && p.buyerId===auth.currentUser()?.id){
-        @if(p.status==='active' && p.pauseCount<p.snapshot.policy.maxPauses){<button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="pauseId.set(p.id);cancelId.set(0);blocked.set(null)">{{'packages.purchase.pause'|t}}</button>}
-        @if(p.status==='active' && p.snapshot.policy.maxPauses>0 && p.pauseCount>=p.snapshot.policy.maxPauses){<p class="muted">{{'packages.purchase.pauseUsed'|t}}</p>}
-        @if(p.status==='paused'){<button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="change(p,'resume')">{{'packages.purchase.resume'|t}}</button>}
-        @if(p.status==='active'||p.status==='paused'){
-          <button type="button" class="btn btn-ghost card-actions-end" [disabled]="busy()" (click)="cancelId.set(p.id);pauseId.set(0);blocked.set(null)">{{'packages.purchase.cancel'|t}}</button>
-        }
-      }
-    </div>
-    </details>
-    @if(pauseId()===p.id){
-      <div class="confirm"><p>{{'packages.purchase.pauseNote'|t:{limit:pauseLimit(p),date:pauseUntil(p)} }}</p>
-      <button type="button" class="btn btn-primary btn-sm mt-2" [disabled]="busy()" (click)="change(p,'pause')">{{'packages.purchase.pauseConfirm'|t}}</button>
-      <button type="button" class="btn btn-ghost btn-sm mt-2" [disabled]="busy()" (click)="pauseId.set(0)">{{'common.cancel'|t}}</button></div>
-    }
-    @if(blocked();as b){@if(b.id===p.id){<div class="alert alert-warning" role="alert"><p>{{(b.sessions.length?'packages.purchase.blocked':'packages.purchase.blockedReserved')|t:{count:b.count} }}</p>
-      @if(b.sessions.length){<ul>@for(s of b.sessions;track s.id){<li>{{instant(s.startsAt)}}</li>}</ul>}
-      <a class="btn btn-secondary btn-sm" routerLink="/schedule">{{'packages.purchase.openSchedule'|t}}</a></div>}}
-    @if(cancelId()===p.id){
-      <div class="confirm"><p>{{'packages.purchase.cancelNote'|t}}</p><label [for]="'reason-'+p.id" class="form-label mt-2">{{'packages.offer.cancelReason'|t}}</label>
-      <input [id]="'reason-'+p.id" class="form-control" maxlength="500" [ngModel]="reason()" (ngModelChange)="reason.set($event)">
-      <button type="button" class="btn btn-danger btn-sm mt-2" [disabled]="busy()||!reason().trim()" (click)="change(p,'cancel')">{{'packages.purchase.confirmCancel'|t}}</button></div>
-    }
-    @if(id && !teacher && p.buyerId===auth.currentUser()?.id){<app-refund-request [purchaseId]="p.id" [hours]="p.snapshot.policy.refundWindowHours" [mode]="p.snapshot.policy.refundMode" [expanded]="route.snapshot.fragment==='refund'" />}
-    @if(p.ledger){<details class="card-details" open><summary>{{'packages.purchase.history'|t}}</summary><ol class="ledger">@for(entry of p.ledger;track entry.id){<li>{{ledgerText(entry)}} · {{instant(entry.createdAt)}} @if(entry.reason){<span>— {{entry.reason}}</span>}</li>}</ol></details>}
-  </article>
-}@empty{@if(!busy()&&error()){<app-load-error (retry)="read()" />}@else if(!busy()){<app-empty-state [icon]="items().length?'search':'package'" [title]="(items().length?'refine.noResults':'packages.purchase.empty')|t" />}}
-</div>`})
+@Component({selector:'app-class-purchases',standalone:true,imports:[ClassDialsComponent, TeacherPhotoComponent, IconComponent, EmptyStateComponent, LoadErrorComponent, FormsModule,RouterLink,TranslatePipe,RefundRequestComponent,PackageOrientationComponent],styleUrl:'./purchases.component.scss',templateUrl:'./purchases.component.html'})
 export class PurchasesComponent implements OnInit{
   constructor() { toastFrom(() => this.error()); }
   private api=inject(PackagesService);readonly i18n=inject(I18nService);readonly fmt=inject(ChatFormat);readonly auth=inject(AuthService);
@@ -96,7 +35,6 @@ export class PurchasesComponent implements OnInit{
     return this.items().filter(p=>(!query || [p.buyerName,this.name(p),p.snapshot.teacherName].some(v=>v?.toLocaleLowerCase(this.i18n.intlLocale()).includes(query))) && (status==='all'||status==='available' ? status==='all'||p.status==='active'&&p.balance.available>0 : p.status===status))
       .slice().sort((a,b)=>Number(b.status==='active'&&b.balance.available>0)-Number(a.status==='active'&&a.balance.available>0)||Date.parse(a.expiresAt)-Date.parse(b.expiresAt)||a.id-b.id);
   });
-  readonly extras=['reserved','consumed','expired','refunded'] as const;
   items=signal<ClassPurchase[]>([]);busy=signal(false);cancelId=signal(0);pauseId=signal(0);blocked=signal<{id:number;count:number;sessions:{id:number;startsAt:string;status:string}[]}|null>(null);reason=signal('');private failure=signal<unknown>(null);error=computed(()=>this.failure()?this.api.error(this.failure()):'');
   ngOnInit(){this.destroy.onDestroy(()=>this.requests.unsubscribe());this.route.paramMap.pipe(takeUntilDestroyed(this.destroy)).subscribe(p=>{this.requests.unsubscribe();this.requests=new Subscription();this.id=Number(p.get('id'))||0;this.items.set([]);this.cancelId.set(0);this.pauseId.set(0);this.blocked.set(null);this.reason.set('');this.read();});}
   read(){this.busy.set(true);this.failure.set(null);if(this.id)this.watch(this.api.purchase(this.id),p=>{this.items.set([p]);this.busy.set(false);});else this.watch(this.api.purchases(this.teacher),p=>{this.items.set(p);this.busy.set(false);});}
@@ -118,16 +56,34 @@ export class PurchasesComponent implements OnInit{
     if(e.operation==='adjust'){const kind=e.fromBucket==='none'?'add':e.toBucket==='none'?'remove':'restore';return this.i18n.t('packages.ledger.adjust_'+kind,{units:e.units});}
     return this.i18n.t('packages.ledger.'+e.operation)+': '+e.units;
   }
-  /** Reservadas, utilizadas, vencidas y reembolsadas solo cuando son distintas de 0. */
-  others(p:ClassPurchase){return this.extras.filter(b=>p.balance[b]>0).map(b=>this.i18n.t('packages.balance.'+b)+' '+p.balance[b]).join(' · ');}
+  states(p:ClassPurchase){return classStates(p.balance);}
+  /** «1 usada, 1 reservada, 2 por agendar»: usadas y por agendar siempre; el resto, solo si hay. */
+  progress(p:ClassPurchase){const b=p.balance;return ([['used',b.consumed],['reserved',b.reserved],['available',b.available],['expired',b.expired],['refunded',b.refunded]] as const)
+    .filter(([key,count])=>count>0||key==='used'||key==='available').map(([key,count])=>this.i18n.t('packages.shop.count.'+key,{count})).join(', ');}
+  /** Lo primero que quiere saber el alumno: cuántas clases le quedan o qué pasó con el paquete. */
+  headline(p:ClassPurchase){
+    const t=(key:string,params={})=>this.i18n.t('packages.shop.'+key,params);
+    if(isClosedPurchase(p))return packageTitle(this.i18n,this.bought(p));
+    if(p.status==='paused')return t('pausedPackage');if(p.status==='expired')return t('expired');
+    if(p.balance.available>0)return t('left',{count:p.balance.available});
+    return t(p.balance.reserved>0?'allBooked':'allUsed');
+  }
+  summary(p:ClassPurchase){
+    const title=packageTitle(this.i18n,this.bought(p)),name=firstName(p.snapshot.teacherName);
+    return name?this.i18n.t('packages.shop.withTeacher',{title,name}):title+'.';
+  }
+  shortTitle(p:ClassPurchase){return this.i18n.t('packages.shop.shortTitle',{count:p.snapshot.sessionsCount,minutes:p.minutesPerSession});}
+  private bought(p:ClassPurchase){return {sessionsCount:p.snapshot.sessionsCount,minutesPerSession:p.minutesPerSession};}
+  /** «Activo» no agrega nada: la etiqueta aparece cuando hay algo distinto que saber. */
+  badge(p:ClassPurchase){return p.status!=='active'||isClosedPurchase(p);}
   /** Instante del vencimiento: fecha compacta y, aparte, hora exacta con zona IANA y desplazamiento (TZ-07). */
   expiry(p:ClassPurchase){try{return presentInstant(p.expiresAt,this.fmt.timeZone(),this.i18n.locale());}catch{return null;}}
   /** El vencimiento exacto (instante y zona) se muestra aparte; acá el plazo va en días cuando es múltiplo exacto de 24 h (TZ-16). */
   conditions(p:ClassPurchase){return this.i18n.t('packages.purchase.conditions',{count:p.snapshot.sessionsCount,minutes:p.minutesPerSession,seats:p.seatsCovered,period:formatPackageValidity(this.i18n,p.snapshot.validityHours)});}
   renewSuggested(p:ClassPurchase){return p.balance.available<=1||this.untilExpiry(p)<=168;}
-  /** Una acción principal por tarjeta: agendar mientras haya saldo; si no, renovar (docente) o hablar con la docente (alumna). */
+  /** Una acción principal por tarjeta: coordinar o ver la agenda mientras haya saldo; si no, renovar (docente) o hablar con la docente (alumna). */
   primary(p:ClassPurchase):'schedule'|'other'{return p.status==='active'&&p.balance.available>0?'schedule':'other';}
-  label(key:string,p:ClassPurchase){return this.i18n.t('packages.purchase.actionFor',{action:this.i18n.t(key),name:this.name(p)});}
+  label(key:string,p:ClassPurchase){return this.i18n.t('packages.purchase.actionFor',{action:this.i18n.t(key),name:p.buyerName&&this.teacher?p.buyerName:this.name(p)});}
   name(p:ClassPurchase){return this.i18n.locale()==='es'?p.snapshot.nameEs:p.snapshot.nameEn;}
   instant(value:string){try{const t=presentInstant(value,this.fmt.timeZone(),this.i18n.locale());return t.day+' '+t.time;}catch{return '';}}
   untilExpiry(p:ClassPurchase){return (Date.parse(p.expiresAt)-Date.now())/3600000;}

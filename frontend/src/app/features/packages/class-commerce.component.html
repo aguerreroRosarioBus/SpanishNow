@@ -240,33 +240,18 @@
       <app-package-catalog [embedded]="true" (linkRequested)="linkPackage($event)" />
     }
     @case ('sales') {
-      <section class="surface commerce-guide" [attr.aria-busy]="busy()">
-        <app-section-header [title]="'packages.commerce.salesTitle' | t" />
+      <section class="sales-tab" [attr.aria-busy]="busy()" [attr.aria-label]="'packages.commerce.salesTitle' | t">
         @if (sales(); as items) {
           @if (!items.length) {
-            <app-empty-state icon="receipt" class="w-100" [title]="'packages.commerce.salesEmptyTitle' | t" [hint]="'packages.commerce.salesEmpty' | t" />
-          }
-          <ul class="sales">
-            @for (sale of items; track sale.id) {
-              <li>
-                <div>
-                  <strong>{{ i18n.locale() === 'es' ? sale.nameEs : sale.nameEn }}</strong>
-                  <p>{{ sale.buyerName }} · {{ i18n.formatInstant(sale.createdAt, fmt.timeZone()) }}</p>
-                </div>
-                <div class="sale-amount">
-                  <strong>{{ i18n.formatMoney(sale.amount, sale.currency) }}</strong>
-                  <span>{{ ('packages.admin.orderStatus.' + sale.status) | t }}</span>
-                </div>
-              </li>
-            }
-          </ul>
+            <app-empty-state icon="receipt" [title]="'packages.commerce.salesEmptyTitle' | t" [hint]="'packages.commerce.salesEmpty' | t" />
+          } @else { <app-sales-list [sales]="items" [summary]="salesSummary()" /> }
           @if (nextSale(); as next) {
             <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="loadSales(next)">{{ 'packages.commerce.moreSales' | t }}</button>
           }
         } @else if (busy()) {
           <p role="status" class="loading-text">{{ 'packages.commerce.loading' | t }}</p>
         } @else {
-          <div class="toolbar w-100"><button type="button" class="btn btn-secondary btn-sm toolbar-end" (click)="loadSales()"><app-icon name="rotate-ccw" [size]="14" />{{ 'packages.admin.reload' | t }}</button></div>
+          <div class="toolbar"><button type="button" class="btn btn-secondary btn-sm toolbar-end" (click)="loadSales()"><app-icon name="rotate-ccw" [size]="14" />{{ 'packages.admin.reload' | t }}</button></div>
         }
       </section>
     }
