@@ -1,7 +1,9 @@
+import { payoneerTexts } from './payoneer.i18n';
 import { TranslationBundle } from '../../core/i18n/i18n.types';
 import { CLASS_COMMERCE_MESSAGES } from './class-commerce.i18n';
 export const PACKAGE_MESSAGES: TranslationBundle = {
   en: {
+    ...payoneerTexts.en,
     "packages.shop.title":{"one": "{count} class of {minutes} minutes", "other": "{count} classes of {minutes} minutes"},
     "packages.track.for":"Offer for {name}",
     "packages.track.sentOffer":"Offer sent",
@@ -82,7 +84,7 @@ export const PACKAGE_MESSAGES: TranslationBundle = {
     "packages.shop.count.refunded":{"one": "{count} refunded", "other": "{count} refunded"},
     "packages.shop.shortTitle":{"one": "{count} class of {minutes} min", "other": "{count} classes of {minutes} min"},
     "packages.shop.untilDay":"until {day}",
-    "packages.shop.sold":"sold, before Hotmart fees",
+    "packages.shop.sold":"sold, before fees",
     "packages.shop.confirmed":{"one": "confirmed payment", "other": "confirmed payments"},
     "packages.shop.pending":{"one": "pending payment", "other": "pending payments"},
     "packages.shop.presentation":"Your photo and your page",
@@ -514,6 +516,7 @@ export const PACKAGE_MESSAGES: TranslationBundle = {
     "packages.errors.payment_review_required":"This order is under review and cannot be changed this way.",
   },
   es: {
+    ...payoneerTexts.es,
     "packages.shop.title":{"one": "{count} clase de {minutes} minutos", "other": "{count} clases de {minutes} minutos"},
     "packages.track.for":"Oferta para {name}",
     "packages.track.sentOffer":"Oferta enviada",
@@ -594,7 +597,7 @@ export const PACKAGE_MESSAGES: TranslationBundle = {
     "packages.shop.count.refunded":{"one": "{count} devuelta", "other": "{count} devueltas"},
     "packages.shop.shortTitle":{"one": "{count} clase de {minutes} min", "other": "{count} clases de {minutes} min"},
     "packages.shop.untilDay":"hasta el {day}",
-    "packages.shop.sold":"vendidos, antes de comisiones de Hotmart",
+    "packages.shop.sold":"vendidos, antes de comisiones",
     "packages.shop.confirmed":{"one": "pago confirmado", "other": "pagos confirmados"},
     "packages.shop.pending":{"one": "pago pendiente", "other": "pagos pendientes"},
     "packages.shop.presentation":"Tu foto y tu página",

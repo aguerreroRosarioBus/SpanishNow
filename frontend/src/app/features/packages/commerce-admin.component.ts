@@ -110,6 +110,8 @@ template:`
       <p class="notice mt-2">{{'packages.pv.unfreezeHint'|t}}</p>
       <div class="item-actions"><button class="btn btn-secondary" [disabled]="!ready()||!o.frozenFromStatus" (click)="resolve(o,'unfreeze')">{{'packages.pv.unfreeze'|t}}</button></div>
       @if(!o.frozenFromStatus){<p class="notice">{{'packages.pv.unfreezeLegacy'|t}}</p>}
+    }@else if(o.provider==='payoneer'&&o.status==='paid'){<p class="notice">{{'packages.payoneer.refundHint'|t}}</p>
+      <div class="item-actions"><button class="btn btn-outline-danger" [disabled]="!ready()" (click)="resolve(o,'confirm_refund')">{{'packages.payoneer.refundDone'|t}}</button></div>
     }@else if(o.status==='paid_needs_review'||o.status==='paid'){<div class="item-actions">
       @if(o.status==='paid_needs_review'){<button class="btn btn-primary" [disabled]="!ready()" (click)="resolve(o,'credit')">{{'packages.admin.credit'|t}}</button>}
       <button class="btn btn-outline-danger" [disabled]="!ready()" (click)="resolve(o,'refund')">{{'packages.admin.approve'|t}}</button></div>}
@@ -131,8 +133,9 @@ template:`
     @if(v.reservationsPending){<p class="notice">{{'packages.refund.reservations'|t}}</p>}
     @if(r.status!=='confirmed'){
       <div class="item-actions">
-        <button class="btn btn-outline-danger" [disabled]="!ready()||v.reservationsPending||r.status==='queued'||r.status==='manual_hotmart'" (click)="reviewRefund(v,r.id,'approve')">{{'packages.admin.approve'|t}}</button>
-        @if(r.status==='queued'||r.status==='manual_hotmart'){<button class="btn btn-secondary" [disabled]="!ready()" (click)="reverseRefund(v,r.id)">{{'packages.admin.reverse'|t}}</button>}
+        <button class="btn btn-outline-danger" [disabled]="!ready()||v.reservationsPending||approved(r.status)" (click)="reviewRefund(v,r.id,'approve')">{{'packages.admin.approve'|t}}</button>
+        @if(r.status==='manual_payoneer'){<button class="btn btn-primary" [disabled]="!ready()" (click)="payoneerRefunded(v)">{{'packages.payoneer.refundDone'|t}}</button>}
+        @if(approved(r.status)){<button class="btn btn-secondary" [disabled]="!ready()" (click)="reverseRefund(v,r.id)">{{'packages.admin.reverse'|t}}</button>}
         <button class="btn btn-secondary" [disabled]="!ready()" (click)="reviewRefund(v,r.id,'needs_information')">{{'packages.admin.information'|t}}</button>
         <button class="btn btn-secondary" [disabled]="!ready()" (click)="reviewRefund(v,r.id,'manual_update')">{{'packages.admin.followup'|t}}</button>
       </div>
@@ -261,6 +264,9 @@ export class CommerceAdminComponent implements OnInit{
   jobTitle(j:PaymentJob){return j.aggregateType==='class_package_purchases'?this.i18n.t('packages.admin.job.titlePurchase',{id:j.aggregateId}):j.orderId?this.i18n.t('packages.admin.job.titleOrder',{id:j.orderId}):this.i18n.t('packages.admin.job.titleOther');}
   jobTopic(topic:string){const k=`packages.admin.topic.${topic}`;return this.i18n.has(k)?this.i18n.t(k):topic;}
   jobTone(s:string){return s==='failed'?'danger':s==='attention'||s==='pending'||s==='running'?'warning':s==='done'?'success':'neutral';}
+  approved(status:string){return ['queued','manual_hotmart','manual_payoneer'].includes(status);}
+  /** La devolución ya se hizo en Payoneer: se registra y se quitan las clases que quedan. */
+  payoneerRefunded(v:RefundPreview){this.requestOperation(this.i18n.t('refine.purchaseAction',{id:v.purchaseId,action:this.i18n.t('packages.payoneer.refundDone')})+' · '+this.i18n.formatMoney(v.amount,v.currency),reason=>this.api.resolvePayment(v.orderId,'confirm_refund',reason));}
   frozen(o:ClassOrder){return isFrozenOrder(o);}
   purchaseStatus(s:string){const k=`packages.purchase.status.${s}`;return this.i18n.has(k)?this.i18n.t(k):s;}
   revoker(r:{revokedBy:{name:string}|number|null}){const b=r.revokedBy;return b&&typeof b==='object'?b.name:b!=null?`#${b}`:'—';}

@@ -52,21 +52,55 @@
           <strong>{{ 'packages.shop.total' | t }}</strong>
           <p id="offerPrice" class="offer-price">{{ money(o.amount,o.currency) }}</p>
           <p class="offer-note">{{ 'packages.ui.onePayment' | t }}</p>
-          @if (order(); as order) { <p class="offer-note" role="status">{{ ('packages.payment.'+order.status) | t }}</p> }
+          @if (order(); as order) {
+            @if (!payoneerOrder()) { <p class="offer-note" role="status">{{ ('packages.payment.'+order.status) | t }}</p> }
+            @if (order.provider==='payoneer' && order.status==='failed') { <p class="offer-note">{{ 'packages.payoneer.closedText' | t:{name:teacherName()} }}</p> }
+          }
           @if (purchaseId(); as id) {
             <a class="btn btn-primary" [routerLink]="['/class-packages',id]">{{ 'packages.purchase.open' | t }}</a>
           }
-          @if (payable()) {
+          @if (payable() && acceptsPayoneer() && !reported()) {
+            <fieldset class="pay-methods">
+              <legend>{{ 'packages.payoneer.choose' | t }}</legend>
+              @for (option of methods; track option) {
+                <label [class.is-chosen]="method()===option">
+                  <input type="radio" name="payMethod" [value]="option" [checked]="method()===option" [disabled]="busy()" (change)="choose(option)">
+                  <span><strong>{{ 'packages.payoneer.'+option | t }}</strong><small>{{ 'packages.payoneer.'+option+'Text' | t:{name:teacherName()} }}</small></span>
+                </label>
+              }
+            </fieldset>
+          }
+          @if (payoneerOrder(); as pay) {
+            @if (method()==='payoneer') {
+              <div class="payoneer-step" role="status" data-testid="payoneer-step">
+                @if (pay.buyerReportedAt) {
+                  <strong>{{ 'packages.payoneer.reportedTitle' | t:{name:teacherName()} }}</strong>
+                  <p>{{ 'packages.payoneer.reportedText' | t:{name:teacherName()} }}</p>
+                } @else if (pay.payoneerUrl) {
+                  <strong>{{ 'packages.payoneer.linkTitle' | t }}</strong>
+                  <p>{{ 'packages.payoneer.linkText' | t:{amount:money(pay.amount,pay.currency)} }}</p>
+                } @else {
+                  <strong>{{ 'packages.payoneer.waitLinkTitle' | t:{name:teacherName()} }}</strong>
+                  <p>{{ 'packages.payoneer.waitLinkText' | t }}</p>
+                }
+              </div>
+              @if (pay.payoneerUrl && !pay.buyerReportedAt && payable()) {
+                <a class="btn btn-primary" [href]="pay.payoneerUrl" target="_blank" rel="noopener noreferrer"><app-icon name="lock" [size]="18" />{{ 'packages.payoneer.openLink' | t }}</a>
+                <button type="button" class="btn btn-secondary" data-testid="payoneer-reported" [disabled]="busy()" (click)="report()">{{ 'packages.payoneer.reportButton' | t }}</button>
+              }
+            }
+          }
+          @if (payable() && !(payoneerOrder() && method()==='payoneer')) {
             @if (documents().length) { <app-legal-consent [documents]="documents()" [(accepted)]="accepted" /> }
             <button type="button" class="btn btn-primary" data-testid="pay-button" [attr.aria-busy]="busy()" [disabled]="busy() || !conditionsComplete() || (needsConsent() && !accepted())" (click)="pay()">
-              @if (busy()) { <span class="btn-spinner" data-testid="pay-loading" aria-hidden="true"></span>{{ 'packages.payment.processing' | t }} } @else { <app-icon name="lock" [size]="18" />{{ 'packages.shop.payButton' | t }} }
+              @if (busy()) { <span class="btn-spinner" data-testid="pay-loading" aria-hidden="true"></span>{{ 'packages.payment.processing' | t }} } @else { <app-icon name="lock" [size]="18" />{{ (method()==='payoneer' ? 'packages.payoneer.payButton' : 'packages.shop.payButton') | t }} }
             </button>
             @if (order()?.provider==='fake' && order()?.status==='pending') {
               <p class="offer-note">{{ 'packages.payment.fakeNote' | t }}</p>
               <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="completeFake()">{{ 'packages.payment.fakeComplete' | t }}</button>
             }
           }
-          @if (o.status==='sent' || o.status==='checkout_pending') {
+          @if ((o.status==='sent' || o.status==='checkout_pending') && !reported()) {
             @if (moment(o.expiresAt); as until) {
               <p class="offer-note">{{ 'packages.shop.held' | t:{day:until.day} }}<small>{{ until.time }} · {{ until.timeZone }} · {{ until.offsetLabel }}</small></p>
             }

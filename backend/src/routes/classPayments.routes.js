@@ -7,6 +7,7 @@ const checkout=require('../services/classCheckout');
 const payments=require('../services/classPayments');
 const review=require('../services/classPaymentReview');
 const provider=require('../services/classPackageProvider');
+const payoneer=require('../services/classPayoneer');
 require('../services/classPackageJobs');
 require('../services/classSessionEmails'); // registra email.session al arrancar: tras un reinicio, los correos en cola se envían igual
 require('../services/hotmartSync');
@@ -17,6 +18,12 @@ const purchaseView=p=>({purchaseStatus:p?.status??null,frozenFromStatus:p?.froze
 router.post('/class-offers/:id/checkout',...secure,requireFeature('class_packages'),wrap(async(req,res)=>res.json(await checkout.start(req.user,req.params.id,req.get('Idempotency-Key'),req.body))));
 router.get('/class-offers/:id/checkout',...secure,wrap(async(req,res)=>res.json(await checkout.status(req.user,req.params.id))));
 router.post('/class-offers/:id/checkout/fake-complete',...secure,requireFeature('class_packages'),wrap(async(req,res)=>res.json(await checkout.completeFake(req.user,req.params.id))));
+// Payoneer: el alumno avisa que pagó y la docente manda el link, confirma o dice que no lo recibió. Sin la función habilitada
+// también se puede responder: el dinero de un pago ya hecho no puede quedar sin atender.
+router.post('/class-offers/:id/checkout/reported',...secure,wrap(async(req,res)=>res.json(await payoneer.report(req.user,req.params.id))));
+router.post('/teacher/class-sales/:orderId/payoneer-link',...secure,wrap(async(req,res)=>res.json(await payoneer.sendUrl(req.user,req.params.orderId,req.body))));
+router.post('/teacher/class-sales/:orderId/payoneer-confirm',...secure,wrap(async(req,res)=>res.json(await payoneer.confirm(req.user,req.params.orderId))));
+router.post('/teacher/class-sales/:orderId/payoneer-not-received',...secure,wrap(async(req,res)=>res.json(await payoneer.notReceived(req.user,req.params.orderId))));
 // Totales de todas las ventas del docente (no solo de la página). Lo cobrado descuenta lo reembolsado y no mezcla monedas.
 async function salesSummary(teacherId){
   const rows=await Order.findAll({include:[{association:'offer',where:{teacherId},attributes:[]}],attributes:['status','currency',
@@ -32,17 +39,17 @@ router.get('/teacher/class-sales',...secure,requireFeature('class_packages'),wra
   const {before}=req.query;
   if(before!==undefined&&!validId(before))throw fail(400,'validation_failed');
   const pageSize=50;
-  const rows=await Order.findAll({
-    where:before===undefined?{}:{id:{[Op.lt]:Number(before)}},
-    include:[
-      {association:'offer',where:{teacherId:req.user.id},attributes:['snapshot','sessionsCount','minutesPerSession']},
-      {association:'buyer',attributes:['name']}
-    ],
-    order:[['id','DESC']],limit:pageSize+1
-  });
-  const items=rows.slice(0,pageSize).map(o=>({...checkout.present(o),createdAt:o.createdAt,buyerName:o.buyer?.name??null,
-    nameEn:o.offer.snapshot.nameEn,nameEs:o.offer.snapshot.nameEs,sessionsCount:o.offer.sessionsCount,minutesPerSession:o.offer.minutesPerSession}));
-  res.json({items,next:rows.length>pageSize?items.at(-1).id:null,...(before===undefined?{summary:await salesSummary(req.user.id)}:{})});
+  const include=[
+    {association:'offer',where:{teacherId:req.user.id},attributes:['snapshot','sessionsCount','minutesPerSession','status']},
+    {association:'buyer',attributes:['name']}
+  ];
+  const rows=await Order.findAll({where:before===undefined?{}:{id:{[Op.lt]:Number(before)}},include,order:[['id','DESC']],limit:pageSize+1});
+  const view=o=>({...checkout.present(o),createdAt:o.createdAt,buyerName:o.buyer?.name??null,
+    nameEn:o.offer.snapshot.nameEn,nameEs:o.offer.snapshot.nameEs,sessionsCount:o.offer.sessionsCount,minutesPerSession:o.offer.minutesPerSession,canConfirm:payoneer.confirmable(o,o.offer)});
+  const items=rows.slice(0,pageSize).map(view);
+  // Pagos de Payoneer que esperan algo de la docente: van aparte para que no se pierdan entre las ventas anteriores.
+  const waiting=before===undefined?(await Order.findAll({where:{provider:'payoneer',status:'pending'},include,order:[['id','ASC']],limit:100})).map(view):undefined;
+  res.json({items,waiting,next:rows.length>pageSize?items.at(-1).id:null,...(before===undefined?{summary:await salesSummary(req.user.id)}:{})});
 }));
 router.get('/admin/class-payments',...secure,requirePermission('class_payments.review'),wrap(async(req,res)=>{
   const status=req.query.status||'paid_needs_review';if(!['paid_needs_review','paid','refunded','partially_refunded','pending','failed'].includes(status))throw fail(400,'validation_failed');
@@ -55,7 +62,7 @@ router.get('/admin/class-provider',...secure,requirePermission('class_provider.v
 router.post('/admin/class-provider/verify',...secure,requirePermission('class_provider.verify'),wrap(async(req,res)=>res.json(await provider.verify(req.user,req.body))));
 router.post('/admin/class-provider/revoke',...secure,requirePermission('class_provider.verify'),wrap(async(req,res)=>res.json(await provider.revoke(req.user,req.body))));
 router.post('/admin/class-payments/:orderId/resolve',...secure,requirePermission('class_payments.review'),wrap(async(req,res)=>res.json(await review.resolve(req.user,req.params.orderId,req.body))));
-const JOB_TOPICS=['payment.refund','review.class_payment','review.package_refund','review.incomplete_group','review.refunded_with_reservations','email.purchase_confirmed'];
+const JOB_TOPICS=['payment.refund','review.class_payment','review.package_refund','review.incomplete_group','review.refunded_with_reservations','email.purchase_confirmed','email.payoneer'];
 router.get('/admin/class-payment-jobs',...secure,requirePermission('class_payments.review'),wrap(async(req,res)=>{
   const jobs=await OutboxJob.findAll({where:{topic:JOB_TOPICS,[require('sequelize').Op.or]:[{status:['pending','running','failed']},{topic:{[require('sequelize').Op.like]:'review.%'},status:'done'}]},order:[['id','DESC']],limit:200});
   const closed=await AuditLog.findAll({where:{action:'payment.attention_resolved',entityType:'outbox_jobs',entityId:jobs.map(j=>Number(j.id))},attributes:['entityId']});

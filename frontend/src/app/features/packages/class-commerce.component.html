@@ -241,10 +241,11 @@
     }
     @case ('sales') {
       <section class="sales-tab" [attr.aria-busy]="busy()" [attr.aria-label]="'packages.commerce.salesTitle' | t">
+        <app-payoneer-sales #payoneer [sales]="waiting()" (changed)="loadSales()" />
         @if (sales(); as items) {
           @if (!items.length) {
             <app-empty-state icon="receipt" [title]="'packages.commerce.salesEmptyTitle' | t" [hint]="'packages.commerce.salesEmpty' | t" />
-          } @else { <app-sales-list [sales]="items" [summary]="salesSummary()" /> }
+          } @else { <app-sales-list [sales]="items" [summary]="salesSummary()" (received)="payoneer.ask.set({ sale: $event, received: true })" /> }
           @if (nextSale(); as next) {
             <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="loadSales(next)">{{ 'packages.commerce.moreSales' | t }}</button>
           }

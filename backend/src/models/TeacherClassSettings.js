@@ -9,6 +9,8 @@ module.exports = sequelize.define('TeacherClassSettings', {
   salesPausedAt: D.DATE,
   sessionBufferMinutes: { type: D.SMALLINT.UNSIGNED, allowNull: false, defaultValue: 10 },
   minLeadTimeHours: { type: D.SMALLINT.UNSIGNED, allowNull: false, defaultValue: 24 },
+  // Acepta pagos de paquetes con sus links de Payoneer, además de Hotmart.
+  payoneerEnabled: { type: D.BOOLEAN, allowNull: false, defaultValue: false },
   // Presentación en las pantallas de compra (W37).
   photoUrl: D.STRING(500),
   websiteUrl: D.STRING(300)

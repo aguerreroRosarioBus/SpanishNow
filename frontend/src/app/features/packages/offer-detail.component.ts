@@ -59,10 +59,21 @@ export class OfferDetailComponent implements OnInit {
   readonly title=computed(()=>{const o=this.offer();return o?packageTitle(this.i18n,o):'';});
   readonly teacherName=computed(()=>firstName(this.offer()?.snapshot.teacherName));
   readonly doneTitle=computed(()=>{const name=firstName(this.auth.currentUser()?.name);return this.i18n.t(name?'packages.shop.done':'packages.shop.doneNoName',{count:this.offer()?.sessionsCount??0,name});});
+  /** Medio de pago elegido; si ya hay un pago abierto, el de ese pago. */
+  private readonly chosen=signal<'hotmart'|'payoneer'|null>(null);
+  readonly payoneerOrder=computed(()=>{const o=this.order();return o?.provider==='payoneer'&&o.status==='pending'?o:null;});
+  readonly acceptsPayoneer=computed(()=>Boolean(this.offer()?.teacher?.acceptsPayoneer||this.payoneerOrder()));
+  readonly method=computed(()=>this.chosen()??(this.payoneerOrder()?'payoneer':'hotmart'));
+  readonly methods=['hotmart','payoneer'] as const;
+  readonly reported=computed(()=>Boolean(this.payoneerOrder()?.buyerReportedAt));
+  choose(method:'hotmart'|'payoneer'){if(!this.busy())this.chosen.set(method);}
+  report(){const o=this.offer();if(!o||!this.payoneerOrder()?.payoneerUrl||this.busy())return;this.busy.set(true);this.failure.set(null);
+    this.api.payoneerReported(o.id).pipe(takeUntil(this.routeChanges),takeUntilDestroyed(this.destroyRef)).subscribe({next:order=>{this.order.set(order);this.busy.set(false);},error:e=>{this.failure.set(e);this.busy.set(false);this.reload();}});}
   readonly perks=computed<Perk[]>(()=>{
     const o=this.offer();if(!o)return [];
     const perk=(icon:string,key:string,params:Record<string,string>={}):Perk=>({icon,title:this.i18n.t('packages.shop.'+key,{count:o.sessionsCount,...params}),text:this.i18n.t(`packages.shop.${key}Text`,{count:o.sessionsCount})});
-    return [perk('credit-card','payOn'),perk('package','arrive'),...(Number.isFinite(o.snapshot.validityHours)?[perk('clock','validity',{period:this.validityLabel(o.snapshot.validityHours)})]:[])];
+    const pay=this.acceptsPayoneer()?{icon:'credit-card',title:this.i18n.t('packages.payoneer.payOn'),text:this.i18n.t('packages.payoneer.payOnText')}:perk('credit-card','payOn');
+    return [pay,perk('package','arrive'),...(Number.isFinite(o.snapshot.validityHours)?[perk('clock','validity',{period:this.validityLabel(o.snapshot.validityHours)})]:[])];
   });
   /** Sin nada que esperar ni reparar, el botón de actualizar solo distrae de pagar. */
   readonly refreshable=computed(()=>{const o=this.offer();return Boolean(o&&['draft','sent','checkout_pending'].includes(o.status)&&(!o.canCheckout||this.order()||!this.conditionsComplete()));});
@@ -70,7 +81,7 @@ export class OfferDetailComponent implements OnInit {
   money(amount:number,currency:string){return shortMoney(this.i18n,amount,currency);}
   moment(value:string){try{return presentInstant(value,this.fmt.timeZone(),this.i18n.locale());}catch{return null;}}
   accepted=signal(false);busy=signal(false);private key=crypto.randomUUID();private routeChanges=new Subject<void>();
-  ngOnInit(){this.route.paramMap.pipe(switchMap(p=>{this.routeChanges.next();this.busy.set(false);this.failure.set(null);this.offer.set(null);this.order.set(null);this.purchaseId.set(null);this.purchase.set(undefined);this.accepted.set(false);this.key=crypto.randomUUID();return this.api.offer(Number(p.get('id')));}),takeUntilDestroyed(this.destroyRef)).subscribe({next:o=>{this.offer.set(o);if(o.canCheckout)this.loadState(o.id);},error:e=>this.failure.set(e)});}
+  ngOnInit(){this.route.paramMap.pipe(switchMap(p=>{this.routeChanges.next();this.busy.set(false);this.failure.set(null);this.offer.set(null);this.order.set(null);this.purchaseId.set(null);this.purchase.set(undefined);this.accepted.set(false);this.chosen.set(null);this.key=crypto.randomUUID();return this.api.offer(Number(p.get('id')));}),takeUntilDestroyed(this.destroyRef)).subscribe({next:o=>{this.offer.set(o);if(o.canCheckout)this.loadState(o.id);},error:e=>this.failure.set(e)});}
   instant(value:string){return this.i18n.formatInstant(value,this.fmt.timeZone());}
   private loadState(id:number){this.api.checkoutState(id).pipe(takeUntil(this.routeChanges),takeUntilDestroyed(this.destroyRef)).subscribe({next:s=>this.apply(s),error:e=>this.failure.set(e)});}
   private apply(s:CheckoutState){if(s.offer.id!==this.offer()?.id)return;this.offer.update(o=>({...s.offer,canCheckout:s.offer.canCheckout??o?.canCheckout,teacher:s.offer.teacher??o?.teacher}));this.order.set(s.order);this.purchaseId.set(s.purchaseId);
@@ -78,8 +89,8 @@ export class OfferDetailComponent implements OnInit {
   reload(){const o=this.offer();if(!o)return;if(o.canCheckout)this.loadState(o.id);else this.api.offer(o.id).pipe(takeUntil(this.routeChanges),takeUntilDestroyed(this.destroyRef)).subscribe({next:o=>this.offer.set(o),error:e=>this.failure.set(e)});}
   pay(){const o=this.offer();if(!o||!this.conditionsComplete()||!this.payable()||this.busy()||this.needsConsent()&&!this.accepted())return;this.busy.set(true);this.failure.set(null);
     const docs=o.snapshot.legalDocuments;
-    this.api.checkout(o.id,this.key,{locale:this.i18n.locale(),...(this.needsConsent()?{legalConsent:consentFor(docs)}:{})}).pipe(takeUntil(this.routeChanges),takeUntilDestroyed(this.destroyRef)).subscribe({next:r=>{
-      if(this.offer()?.id!==o.id)return;this.order.set(r.order);this.busy.set(false);if(r.order.status==='failed')this.key=crypto.randomUUID();
+    this.api.checkout(o.id,this.key,{locale:this.i18n.locale(),method:this.method(),...(this.needsConsent()?{legalConsent:consentFor(docs)}:{})}).pipe(takeUntil(this.routeChanges),takeUntilDestroyed(this.destroyRef)).subscribe({next:r=>{
+      if(this.offer()?.id!==o.id)return;this.order.set(r.order);this.chosen.set(null);this.busy.set(false);if(r.order.status==='failed')this.key=crypto.randomUUID();
       if(r.order.provider==='hotmart'&&r.order.status==='pending'&&r.checkoutUrl){const url=new URL(r.checkoutUrl);if(url.protocol==='https:'&&url.hostname==='pay.hotmart.com')this.document.defaultView?.location.assign(url.toString());}
     },error:e=>{this.failure.set(e);this.busy.set(false);}});
   }

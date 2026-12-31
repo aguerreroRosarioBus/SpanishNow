@@ -10,6 +10,7 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { formatPackageValidity } from './package-validity';
 import { EXPECTATION_FIELDS } from '../legal/legal.model';
 import { TeacherStorefrontComponent } from './teacher-storefront.component';
+import { PayoneerPackageLinkComponent } from './payoneer-package-link.component';
 import { PackagesService } from './packages.service';
 import { ClassSettings, PackageTemplate, SCHEDULE_LIMITS } from './packages.model';
 import { PackageOrientationComponent } from './package-orientation.component';
@@ -22,7 +23,7 @@ import { RestoreFocusDirective } from '../../shared/directives/restore-focus.dir
 import { toastFrom, toastWhen } from '../../core/services/toast.service';
 const editable = ['nameEn','nameEs','descriptionEn','descriptionEs','modality','groupSize','billing','sessionsCount','minutesPerSession','seatsCovered','priceAmount','currency','validityHours','policyVersionId','hotmartProductId','hotmartOfferCode','hotmartCheckoutUrl'] as const;
 @Component({
-  selector:'app-package-catalog', standalone:true, imports:[TeacherStorefrontComponent, EmptyStateComponent, LoadErrorComponent, TranslatePipe,FormsModule,ReactiveFormsModule,RouterLink,PackageOrientationComponent,DialogModule,NgbDropdownModule,IconComponent,RestoreFocusDirective,ConfirmDialogComponent],
+  selector:'app-package-catalog', standalone:true, imports:[TeacherStorefrontComponent, PayoneerPackageLinkComponent, EmptyStateComponent, LoadErrorComponent, TranslatePipe,FormsModule,ReactiveFormsModule,RouterLink,PackageOrientationComponent,DialogModule,NgbDropdownModule,IconComponent,RestoreFocusDirective,ConfirmDialogComponent],
   templateUrl:'./package-catalog.component.html', styleUrl:'./package-catalog.component.scss'
 })
 export class PackageCatalogComponent implements OnInit {
@@ -188,6 +189,10 @@ export class PackageCatalogComponent implements OnInit {
     const s=this.settings(); if(!s || this.busy()) return; this.busy.set(true); this.failure.set(null);
     this.api.inquiries(!s.acceptsInquiries).subscribe({next:s=>{this.settings.set(s);this.busy.set(false);},error:e=>this.fail(e)});
   }
+  togglePayoneer() {
+    const s=this.settings(); if(!s || this.busy()) return; this.busy.set(true); this.failure.set(null);
+    this.api.payoneer(!s.payoneerEnabled).subscribe({next:s=>{this.settings.set(s);this.busy.set(false);},error:e=>this.fail(e)});
+  }
   /** Descanso entre clases y aviso mínimo: solo se envían si ambos valores son válidos y alguno cambió. */
   saveSchedule() {
     const buffer=this.bufferValue(), lead=this.leadValue();
@@ -198,6 +203,6 @@ export class PackageCatalogComponent implements OnInit {
   modality(value: string) {
     const size=Number(value); this.form.patchValue({modality:size===1?'individual':'group',groupSize:size,billing:size===1?'per_buyer':size===2?'per_group':'per_seat',seatsCovered:size===2?2:1});
   }
-  private replace(t: PackageTemplate) { this.items.update(items=>items.map(x=>x.id===t.id?t:x)); }
+  replace(t: PackageTemplate) { this.items.update(items=>items.map(x=>x.id===t.id?t:x)); }
   private fail(e: unknown) { this.failure.set(e); this.busy.set(false); }
 }

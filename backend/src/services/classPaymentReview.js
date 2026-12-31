@@ -17,7 +17,8 @@ const creditablePrice=order=>order.reviewReason===paymentEvents.RECOVERED_REVIEW
 async function confirmRefund(actor,order,offer,body,transaction){
   const present=()=>({order:checkout.present(order),resolved:true});
   if(['refunded','partially_refunded'].includes(order.status))return present();
-  if(!frozenOrder(order))throw fail(409,'offer_not_payable');
+  // Payoneer no informa devoluciones: se registran acá, después de hacerlas en Payoneer.
+  if(!frozenOrder(order)&&!(order.provider==='payoneer'&&order.status==='paid'))throw fail(409,'offer_not_payable');
   const refundedAmount=body.refundedAmount??order.amount;
   if(!Number.isSafeInteger(refundedAmount)||refundedAmount<1||refundedAmount>order.amount)throw invalid(['refundedAmount']);
   const reviewReason=order.reviewReason;
@@ -70,7 +71,7 @@ async function resolve(actor,id,body){
     if(!['paid','paid_needs_review'].includes(order.status))throw fail(409,'offer_not_payable');
     // Con compra existente el reembolso solo sigue las condiciones de P01 (reservas, plazo, cancelación) de classRefunds.review.
     if(await Purchase.findOne({where:{orderId:order.id},transaction}))throw fail(409,'payment_review_required');
-    if(order.provider==='hotmart'){await AuditLog.create({actorId:actor.id,action:'payment.refund_manual',entityType:'class_package_orders',entityId:order.id,reason:body.reason.trim(),data:{amount:order.amount,currency:order.currency}},{transaction});return {order:checkout.present(order),refundRequested:true,manualRequired:true};}
+    if(order.provider!=='fake'){await AuditLog.create({actorId:actor.id,action:'payment.refund_manual',entityType:'class_package_orders',entityId:order.id,reason:body.reason.trim(),data:{amount:order.amount,currency:order.currency}},{transaction});return {order:checkout.present(order),refundRequested:true,manualRequired:true};}
     const {created}=await outbox.enqueue({topic:'payment.refund',aggregateType:'class_package_orders',aggregateId:order.id,dedupeKey:`payment.refund:${order.id}`,payload:{reason:body.reason.trim()},runAt:new Date()},{transaction});
     if(created)await AuditLog.create({actorId:actor.id,action:'payment.refund_requested',entityType:'class_package_orders',entityId:order.id,reason:body.reason.trim(),data:{amount:order.amount,currency:order.currency}},{transaction});
     return {order:checkout.present(order),refundRequested:true};

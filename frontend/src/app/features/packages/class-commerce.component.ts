@@ -16,6 +16,7 @@ import { PackageCatalogComponent } from './package-catalog.component';
 import { HotmartApiPanelComponent } from './hotmart-api-panel.component';
 import { ClassHotmartSetup, ClassSale, SalesSummary, HotmartApiState, HotmartOffer, HotmartProduct, PackageTemplate } from './packages.model';
 import { SalesListComponent } from './sales-list.component';
+import { PayoneerSalesComponent } from './payoneer-sales.component';
 import { PackagesService } from './packages.service';
 import { ToastService } from '../../core/services/toast.service';
 
@@ -25,7 +26,7 @@ const codePattern = /^[A-Za-z0-9-]{1,40}$/;
 
 @Component({
   selector: 'app-class-commerce',
-  imports: [SettleDirective, SkeletonComponent, IconComponent, EmptyStateComponent, TabBarComponent, FormsModule, RouterLink, TranslatePipe, HotmartGuideImageComponent, PackageCatalogComponent, HotmartApiPanelComponent, SalesListComponent],
+  imports: [SettleDirective, SkeletonComponent, IconComponent, EmptyStateComponent, TabBarComponent, FormsModule, RouterLink, TranslatePipe, HotmartGuideImageComponent, PackageCatalogComponent, HotmartApiPanelComponent, SalesListComponent, PayoneerSalesComponent],
   templateUrl: './class-commerce.component.html',
   styleUrl: './class-commerce.component.scss',
 })
@@ -59,6 +60,8 @@ export class ClassCommerceComponent {
   readonly chosenOffer = computed(() => this.hotmartOffers()?.find(offer => offer.code === this.offerCode()));
   readonly sales = signal<ClassSale[] | null>(null);
   readonly salesSummary = signal<SalesSummary | null>(null);
+  /** Pagos de Payoneer que esperan el link o la confirmación. */
+  readonly waiting = signal<ClassSale[]>([]);
   readonly nextSale = signal<number | null>(null);
   readonly products = computed(() => this.items().filter(item => item.current && item.status !== 'archived'));
   readonly selected = computed(() => this.products().find(item => item.id === this.selectedId()));
@@ -342,6 +345,7 @@ export class ClassCommerceComponent {
   loadSales(before?: number) {
     this.run(this.api.classSales(before), page => {
       this.sales.update(current => before ? [...(current ?? []), ...page.items] : page.items);
+      if (page.waiting) this.waiting.set(page.waiting);
       if (page.summary) this.salesSummary.set(page.summary);
       this.nextSale.set(page.next);
     });

@@ -1,3 +1,4 @@
+const { Op } = require('sequelize');
 const sequelize = require('../config/database');
 const { TeacherClassSettings, User, Conversation, ConversationParticipant, ClassPackageTemplate: Template, ClassPackageTemplateVersion: Version, ClassPolicyVersion: Policy, ClassOffer: Offer, ClassOfferBeneficiary: Beneficiary, ClassPackageOrder: Order, ClassCohort: Cohort, ClassCohortMember: Member } = require('../models');
 const legal = require('./legalDocuments');
@@ -66,8 +67,11 @@ function sameRequest(existing, conversationId, body, replacesOfferId) {
   return existing.conversationId === Number(conversationId) && existing.templateVersionId === body.templateVersionId && (existing.cohortId || null) === (body.cohortId || null) &&
     (existing.replacesOfferId || null) === (replacesOfferId || null) && JSON.stringify(sortedIds(existing.snapshot.beneficiaryIds)) === JSON.stringify(ids);
 }
+// Pago de Payoneer que el alumno dice haber hecho y la docente todavía no comprobó: la oferta no se cierra hasta que responda.
+const reportedPayment = (offerId, transaction) => Order.findOne({where:{offerId,status:'pending',buyerReportedAt:{[Op.ne]:null}},attributes:['id'],transaction});
 async function closePending(row, status, reason, transaction, now) {
   if(status!=='expired' && await Order.findOne({where:{offerId:row.id,status:'paid_needs_review'},transaction})) throw fail(409,'offer_payment_in_review'); // D3-DIN-21: cancelar o reemplazar no cabe con un pago en revisión
+  if(status!=='expired' && await reportedPayment(row.id,transaction)) throw fail(409,'payoneer_payment_reported');
   const orders = await Order.findAll({where:{offerId:row.id,status:'pending'},transaction,lock:transaction.LOCK.UPDATE});
   for (const order of orders) await order.update({status:'failed',failedAt:now},{transaction});
   await row.update({status,cancelledAt:status==='expired'?null:now,cancelReason:reason},{transaction});
@@ -162,7 +166,7 @@ async function expire(job) {
     await teacherSettings(ref.teacherId,transaction);
     await Conversation.findByPk(ref.conversationId,{transaction,lock:transaction.LOCK.UPDATE});
     const row=await Offer.findByPk(ref.id,{transaction,lock:transaction.LOCK.UPDATE});
-    if (!['sent','checkout_pending'].includes(row.status) || row.expiresAt>new Date()) return;
+    if (!['sent','checkout_pending'].includes(row.status) || row.expiresAt>new Date() || await reportedPayment(row.id,transaction)) return;
     await closePending(row,'expired',null,transaction,persistedSecond(new Date()));
   });
 }

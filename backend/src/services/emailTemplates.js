@@ -214,6 +214,19 @@ function packageSold({ teacherName, buyerName, packageName, locale }) {
   });
 }
 
+/** Avisos de un pago con Payoneer. kind: requested, reported y refund_approved (docente); link y not_received (alumno). */
+function payoneerNotice({ kind, name, other, packageName, amount, currency, locale, url }) {
+  const lang = emailLocale(locale);
+  const params = { other, package: packageName, amount: formatMoney(amount, currency, lang) };
+  const t = key => emailText(lang, `email.payoneer.${kind}.${key}`, params);
+  return build(t('subject'), {
+    lang,
+    title: t('title'),
+    paragraphs: [emailText(lang, 'email.greeting', { name: name || emailText(lang, 'email.defaultName') }), t('body')],
+    button: { label: t('button'), url }
+  });
+}
+
 /** Comprobante de un pedido de arrepentimiento. No repite el texto escrito: cualquiera pudo poner este correo. */
 function withdrawalReceipt({ code, contact, locale }) {
   const lang = emailLocale(locale);
@@ -273,4 +286,4 @@ function courseCheck({ teacherName, course, issues, locale }) {
   });
 }
 
-module.exports = { saleReview, courseCheck, withdrawalReceipt, withdrawalNotice, classSession, packageSold, purchaseConfirmation, purchaseRefunded, invitation, passwordReset, newQuestion, teacherReplied, chatUnread, formatMoney, passwordUrl, courseUrl };
+module.exports = { saleReview, courseCheck, withdrawalReceipt, withdrawalNotice, classSession, packageSold, payoneerNotice, purchaseConfirmation, purchaseRefunded, invitation, passwordReset, newQuestion, teacherReplied, chatUnread, formatMoney, passwordUrl, courseUrl };

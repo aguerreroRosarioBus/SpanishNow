@@ -64,7 +64,7 @@ export class PackagesService {
   hotmartProducts() { return this.http.get<HotmartProduct[]>(`${this.hotmartApiUrl}/products`); }
   hotmartOffers(productId: string) { return this.http.get<HotmartOffer[]>(`${this.hotmartApiUrl}/products/${encodeURIComponent(productId)}/offers`); }
   classSales(before?:number) {
-    return this.http.get<{items:ClassSale[];next:number|null;summary?:SalesSummary}>(`${this.base}/teacher/class-sales`,
+    return this.http.get<{items:ClassSale[];waiting?:ClassSale[];next:number|null;summary?:SalesSummary}>(`${this.base}/teacher/class-sales`,
       {params:before===undefined?{}:{before}});
   }
   detail(id: number) { return this.http.get<PackageTemplate>(`${this.base}/teacher/class-packages/${id}`); }
@@ -73,6 +73,12 @@ export class PackagesService {
   pause(salesPaused: boolean) { return this.http.patch<ClassSettings>(`${this.base}/teacher/class-settings`, {salesPaused}); }
   inquiries(acceptsInquiries: boolean) { return this.http.patch<ClassSettings>(`${this.base}/teacher/class-settings`, {acceptsInquiries}); }
   schedule(rules: ScheduleRules) { return this.http.patch<ClassSettings>(`${this.base}/teacher/class-settings`, rules); }
+  payoneer(payoneerEnabled: boolean) { return this.http.patch<ClassSettings>(`${this.base}/teacher/class-settings`, {payoneerEnabled}); }
+  payoneerPackageLink(id: number, url: string | null, version: number) { return this.http.put<PackageTemplate>(`${this.base}/teacher/class-packages/${id}/payoneer`, {url, version}); }
+  payoneerLink(orderId: number, url: string) { return this.http.post<ClassOrder>(`${this.base}/teacher/class-sales/${orderId}/payoneer-link`, {url}); }
+  payoneerConfirm(orderId: number) { return this.http.post<ClassOrder>(`${this.base}/teacher/class-sales/${orderId}/payoneer-confirm`, {}); }
+  payoneerNotReceived(orderId: number) { return this.http.post<ClassOrder>(`${this.base}/teacher/class-sales/${orderId}/payoneer-not-received`, {}); }
+  payoneerReported(offerId: number) { return this.http.post<ClassOrder>(`${this.base}/class-offers/${offerId}/checkout/reported`, {}); }
   website(websiteUrl: string) { return this.http.patch<ClassSettings>(`${this.base}/teacher/class-settings`, {websiteUrl}); }
   uploadPhoto(file: File) { const body = new FormData(); body.append('photo', file); return this.http.post<ClassSettings>(`${this.base}/teacher/class-settings/photo`, body); }
   removePhoto() { return this.http.delete<ClassSettings>(`${this.base}/teacher/class-settings/photo`); }

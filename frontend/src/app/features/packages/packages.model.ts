@@ -14,15 +14,17 @@ export interface PackageTemplate {
   /** `null` cuando la plantilla quedó sin versión vigente (ver backend `classCatalog.present`): hay que completarla o reimportar. */
   current: PackageVersion | null;
   hotmartCheck?: HotmartCheck | null;
+  /** Link fijo de Payoneer; `stale` si el precio cambió después de guardarlo. */
+  payoneer?: { url: string; stale: boolean } | null;
   /** Con `current` null y versiones guardadas: la última, para precargar «Completar datos» sin reescribirlo todo. */
   lastVersion?: PackageVersion; versions?: PackageVersion[]; policy?:{version:number;rules:{refundWindowHours:number;refundMode?:string}};
 }
 /** Plantilla con versión vigente: la única que se puede ofrecer, activar o agrupar. */
 export type CompleteTemplate = PackageTemplate & { current: PackageVersion };
 export const hasVersion = (t: PackageTemplate): t is CompleteTemplate => t.current != null;
-export interface ClassSettings { classesEnabledAt: string | null; salesPausedAt: string | null; acceptsInquiries: boolean; sessionBufferMinutes: number; minLeadTimeHours: number; photoUrl?: string | null; websiteUrl?: string | null }
+export interface ClassSettings { classesEnabledAt: string | null; salesPausedAt: string | null; acceptsInquiries: boolean; sessionBufferMinutes: number; minLeadTimeHours: number; photoUrl?: string | null; websiteUrl?: string | null; payoneerEnabled?: boolean }
 /** Lo que el alumno ve del docente en las pantallas de compra. */
-export interface TeacherFace { photoUrl?: string | null; websiteUrl?: string | null }
+export interface TeacherFace { photoUrl?: string | null; websiteUrl?: string | null; acceptsPayoneer?: boolean }
 /** Totales de todas las ventas; `totals` va por moneda y ya descuenta lo reembolsado. */
 export interface SalesSummary { paid: number; pending: number; totals: { currency: string; amount: number }[] }
 /** Reglas de agenda del docente; los topes son los mismos que valida el servidor (`SCHEDULE_LIMITS`). */
@@ -46,7 +48,7 @@ export interface ClassCohort {
   confirmedSession?: { id: number; startsAt: string } | null;
   members?:{userId:number;status:string;name?:string;conversationId?:number}[]; invitation?:{status:string};
 }
-export interface ClassOrder { id:number;offerId:number;provider:'fake'|'hotmart';status:'pending'|'paid'|'failed'|'paid_needs_review'|'partially_refunded'|'refunded';amount:number;currency:string;reviewReason:string|null;checkoutExpiresAt?:string|null;reportedAmount?:number|null;reportedCurrency?:string|null;providerTransactionId?:string|null;providerProductId?:string|null;providerOfferCode?:string|null;purchaseStatus?:string|null;frozenFromStatus?:string|null;unitsAvailable?:number|null;unitsReserved?:number|null;unitsConsumed?:number|null }
+export interface ClassOrder { id:number;offerId:number;provider:'fake'|'hotmart'|'payoneer';/** Payoneer: link con el que se paga y cuándo dijo el alumno que pagó. */payoneerUrl?:string|null;buyerReportedAt?:string|null;status:'pending'|'paid'|'failed'|'paid_needs_review'|'partially_refunded'|'refunded';amount:number;currency:string;reviewReason:string|null;checkoutExpiresAt?:string|null;reportedAmount?:number|null;reportedCurrency?:string|null;providerTransactionId?:string|null;providerProductId?:string|null;providerOfferCode?:string|null;purchaseStatus?:string|null;frozenFromStatus?:string|null;unitsAvailable?:number|null;unitsReserved?:number|null;unitsConsumed?:number|null }
 export interface CheckoutState {offer:ClassOffer;order:ClassOrder|null;purchaseId:number|null}
 export interface ClassPurchase {
   id:number;offerId:number;buyerId:number;/** Solo en la vista docente (GET /api/teacher/class-purchases). */buyerName?:string|null;teacherId:number;version:number;status:'active'|'paused'|'exhausted'|'expired'|'cancelled';
@@ -59,9 +61,9 @@ export interface ClassPurchase {
   /** Solo en la vista de administración (GET /api/admin/class-purchases/:id). */adjustments?:{id:number;units:number;direction:'add'|'remove'|'restore';reason:string|null;createdAt:string}[];
 }
 
-export interface PurchaseRefund{status:'requested'|'needs_information'|'manual_followup'|'manual_hotmart'|'queued'|'confirmed'|'reverted';amount:number;currency:string;refundedAmount:number}
+export interface PurchaseRefund{status:'requested'|'needs_information'|'manual_followup'|'manual_hotmart'|'manual_payoneer'|'queued'|'confirmed'|'reverted';amount:number;currency:string;refundedAmount:number}
 export interface RefundPreview {
-  purchaseId:number;orderId:number;provider:'fake'|'hotmart';version:number;amount:number;currency:string;orderStatus:string;refundedAmount:number;deadline:string;deadlineVerified:boolean;
+  purchaseId:number;orderId:number;provider:'fake'|'hotmart'|'payoneer';version:number;amount:number;currency:string;orderStatus:string;refundedAmount:number;deadline:string;deadlineVerified:boolean;
   classification:'standard_full_unused'|'individual_review';reservationsPending:boolean;consumed:number;available:number;reserved:number;type:string;quote:string;
   buyerId?:number;teacherId?:number;buyerName?:string|null;teacherName?:string|null;
   /** `reason` (nota interna) solo llega a administración; el comprador ve `message`. */
@@ -101,4 +103,6 @@ export interface ClassSale extends ClassOrder {
   nameEn: string;
   sessionsCount: number;
   minutesPerSession: number;
+  /** Pago de Payoneer que la docente todavía puede confirmar. */
+  canConfirm?: boolean;
 }
