@@ -57,19 +57,19 @@ describe('W21 oferta, mensajes y reembolso',()=>{
   function detail(status:string,order:object|null=null){
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({imports:[OfferDetailComponent],providers:[provideRouter([]),catalogs,zone,{provide:ActivatedRoute,useValue:{paramMap:of(convertToParamMap({id:'10'}))}},
-      {provide:PackagesService,useValue:{offer:()=>of(offer(status)),checkoutState:()=>of({offer:offer(status),order,purchaseId:null}),error:()=> 'Error'}}]});
+      {provide:AuthService,useValue:{currentUser:()=>({id:4})}},{provide:PackagesService,useValue:{offer:()=>of(offer(status)),checkoutState:()=>of({offer:offer(status),order,purchaseId:null}),error:()=> 'Error'}}]});
     TestBed.inject(I18nService).setLocale('es');
     const f=TestBed.createComponent(OfferDetailComponent);f.detectChanges();return f.nativeElement as HTMLElement;
   }
   it('D3-DIN-16: cancelada no habla de vencimiento ni ofrece actualizar; vencida lo dice en pasado',()=>{
     const cancelled=detail('cancelled');expect(cancelled.textContent).not.toContain('La oferta vence');expect(cancelled.textContent).not.toContain('Actualizar estado');
     const expired=detail('expired');expect(expired.textContent).toContain('La oferta venció');expect(expired.textContent).not.toContain('La oferta vence:');expect(expired.textContent).not.toContain('Actualizar estado');
-    expect(detail('sent').textContent).toContain('Actualizar estado');
+    expect(detail('sent',{id:1,status:'pending',provider:'fake'}).textContent).toContain('Actualizar estado');
   });
   it('D3-DIN-16/21: la etiqueta sigue al pago: pendiente tras ir a pagar y en revisión si llegó con diferencias',()=>{
     expect(detail('sent',{id:1,status:'pending',provider:'fake'}).querySelector('.offer-status')?.textContent?.trim()).toBe('Pago pendiente');
     expect(detail('checkout_pending',{id:1,status:'paid_needs_review',provider:'fake'}).querySelector('.offer-status')?.textContent?.trim()).toBe('Pago en revisión');
-    expect(detail('sent').querySelector('.offer-status')?.textContent?.trim()).toBe('Enviada — pendiente de pago');
+    expect(detail('sent').querySelector('.offer-status')).toBeNull(); // quien está por pagar ve el botón, no una etiqueta (W37)
   });
   it('D3-DIN-12 y D3-DIN-21: mensajes específicos por código',()=>{
     TestBed.configureTestingModule({providers:[catalogs]});TestBed.inject(I18nService).setLocale('es');const api=TestBed.inject(PackagesService);

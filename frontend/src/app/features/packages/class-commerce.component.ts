@@ -1,6 +1,5 @@
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state/empty-state.component';
-import { SectionHeaderComponent } from '../../shared/components/section-header/section-header.component';
 import { TabBarComponent } from '../../shared/components/tab-bar/tab-bar.component';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -15,7 +14,8 @@ import { SettleDirective } from '../../shared/components/settle/settle.directive
 import { SkeletonComponent } from '../../shared/components/settle/skeleton.component';
 import { PackageCatalogComponent } from './package-catalog.component';
 import { HotmartApiPanelComponent } from './hotmart-api-panel.component';
-import { ClassHotmartSetup, ClassSale, HotmartApiState, HotmartOffer, HotmartProduct, PackageTemplate } from './packages.model';
+import { ClassHotmartSetup, ClassSale, SalesSummary, HotmartApiState, HotmartOffer, HotmartProduct, PackageTemplate } from './packages.model';
+import { SalesListComponent } from './sales-list.component';
 import { PackagesService } from './packages.service';
 import { ToastService } from '../../core/services/toast.service';
 
@@ -25,7 +25,7 @@ const codePattern = /^[A-Za-z0-9-]{1,40}$/;
 
 @Component({
   selector: 'app-class-commerce',
-  imports: [SettleDirective, SkeletonComponent, IconComponent, EmptyStateComponent, SectionHeaderComponent, TabBarComponent, FormsModule, RouterLink, TranslatePipe, HotmartGuideImageComponent, PackageCatalogComponent, HotmartApiPanelComponent],
+  imports: [SettleDirective, SkeletonComponent, IconComponent, EmptyStateComponent, TabBarComponent, FormsModule, RouterLink, TranslatePipe, HotmartGuideImageComponent, PackageCatalogComponent, HotmartApiPanelComponent, SalesListComponent],
   templateUrl: './class-commerce.component.html',
   styleUrl: './class-commerce.component.scss',
 })
@@ -58,6 +58,7 @@ export class ClassCommerceComponent {
   readonly pickFailed = signal(false);
   readonly chosenOffer = computed(() => this.hotmartOffers()?.find(offer => offer.code === this.offerCode()));
   readonly sales = signal<ClassSale[] | null>(null);
+  readonly salesSummary = signal<SalesSummary | null>(null);
   readonly nextSale = signal<number | null>(null);
   readonly products = computed(() => this.items().filter(item => item.current && item.status !== 'archived'));
   readonly selected = computed(() => this.products().find(item => item.id === this.selectedId()));
@@ -341,6 +342,7 @@ export class ClassCommerceComponent {
   loadSales(before?: number) {
     this.run(this.api.classSales(before), page => {
       this.sales.update(current => before ? [...(current ?? []), ...page.items] : page.items);
+      if (page.summary) this.salesSummary.set(page.summary);
       this.nextSale.set(page.next);
     });
   }

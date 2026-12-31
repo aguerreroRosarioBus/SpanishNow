@@ -69,6 +69,7 @@ describe('migration runner', () => {
     const before = await schemaOf(EMPTY_DB);
     const reverted = await emptyMigrator.umzug.down({ to: '20261021000000-add-keyframe-tooltips.js' });
     expect(reverted.map(m => m.name)).toEqual([
+      '20261231000000-add-teacher-storefront-fields.js',
       '20261230000100-google-identities.js',
       '20261230000000-add-hotmart-reviewer.js',
       '20261229000000-harden-course-sales.js',
@@ -96,7 +97,7 @@ describe('migration runner', () => {
       '20261101000000-add-course-sales-fields.js', '20261027120000-create-zoom-webhook-receipts.js', '20261023000000-add-keyframe-images.js', '20261022180000-create-hotmart-product-locks.js', '20261022010000-create-sales-legal.js', '20261022000000-drop-legacy-progress.js',
       '20261021000000-add-keyframe-tooltips.js'
     ]);
-    expect((await status(emptyMigrator)).pending).toHaveLength(41);
+    expect((await status(emptyMigrator)).pending).toHaveLength(42);
     await emptyMigrator.umzug.up();
     expect(diff(before, await schemaOf(EMPTY_DB))).toEqual([]);
   });

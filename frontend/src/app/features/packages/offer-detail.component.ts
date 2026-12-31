@@ -1,6 +1,5 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, switchMap, takeUntil } from 'rxjs';
@@ -9,13 +8,20 @@ import { I18nService } from '../../core/i18n/i18n.service';
 import { formatPackageValidity } from './package-validity';
 import { ChatFormat } from '../chat/chat-format';
 import { PackagesService } from './packages.service';
-import { ClassOffer, ClassOrder, CheckoutState } from './packages.model';
+import { ClassOffer, ClassOrder, ClassPurchase, CheckoutState } from './packages.model';
 import { EXPECTATION_FIELDS } from '../legal/legal.model';
 import { LegalConsentComponent } from '../legal/legal-consent/legal-consent.component';
 import { consentFor } from '../legal/legal.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
+import { AuthService } from '../../core/services/auth.service';
+import { presentInstant } from '../../core/time/class-time';
+import { firstName, packageTitle, shortMoney } from './package-text';
+import { Perk, PerkListComponent } from './perk-list.component';
+import { TeacherPhotoComponent } from './teacher-photo.component';
+import { OfferTrackingComponent } from './offer-tracking.component';
+import { NgTemplateOutlet } from '@angular/common';
 import { toastFrom } from '../../core/services/toast.service';
-@Component({selector:'app-offer-detail',standalone:true,imports:[FormsModule,RouterLink,TranslatePipe,LegalConsentComponent,IconComponent],templateUrl:'./offer-detail.component.html',styleUrl:'./offer-detail.component.scss'})
+@Component({selector:'app-offer-detail',standalone:true,imports:[RouterLink,TranslatePipe,LegalConsentComponent,IconComponent,PerkListComponent,TeacherPhotoComponent,OfferTrackingComponent,NgTemplateOutlet],templateUrl:'./offer-detail.component.html',styleUrl:'./offer-detail.component.scss'})
 export class OfferDetailComponent implements OnInit {
   constructor() { toastFrom(() => this.error()); }
   readonly api=inject(PackagesService); readonly i18n=inject(I18nService); readonly fmt=inject(ChatFormat);
@@ -44,11 +50,31 @@ export class OfferDetailComponent implements OnInit {
   readonly payable=computed(()=>Boolean(this.offer()?.canCheckout&&['sent','checkout_pending'].includes(this.offer()!.status)&&(!this.order()||['pending','failed'].includes(this.order()!.status))));
   /** La etiqueta sigue al pago: «Pago pendiente» tras ir a pagar y «Pago en revisión» cuando se recibió con diferencias (D3-DIN-16). */
   readonly statusKey=computed(()=>{const o=this.offer();if(!o)return '';const status=this.order()?.status;return status==='paid_needs_review'?'packages.offer.status.under_review':o.status==='sent'&&status==='pending'?'packages.offer.status.checkout_pending':`packages.offer.status.${o.status}`;});
-  accepted=signal(false);busy=signal(false);reason=signal('');private key=crypto.randomUUID();private routeChanges=new Subject<void>();
-  ngOnInit(){this.route.paramMap.pipe(switchMap(p=>{this.routeChanges.next();this.busy.set(false);this.failure.set(null);this.offer.set(null);this.order.set(null);this.purchaseId.set(null);this.accepted.set(false);this.key=crypto.randomUUID();return this.api.offer(Number(p.get('id')));}),takeUntilDestroyed(this.destroyRef)).subscribe({next:o=>{this.offer.set(o);if(o.canCheckout)this.loadState(o.id);},error:e=>this.failure.set(e)});}
+  /** La compra, para la pantalla de «¡Listo!»: `undefined` mientras se lee y `null` si no se pudo. */
+  readonly purchase=signal<ClassPurchase|null|undefined>(undefined);
+  readonly paid=computed(()=>Boolean(this.offer()?.canCheckout&&this.offer()!.status==='paid'&&this.purchaseId()));
+  /** La bienvenida es para una compra sin usar; después, esta página vuelve a ser el detalle de la oferta. */
+  readonly welcome=computed(()=>{const p=this.purchase();return this.paid()&&p?.status==='active'&&p.balance.available===p.balance.granted?p:null;});
+  private readonly auth=inject(AuthService);
+  readonly title=computed(()=>{const o=this.offer();return o?packageTitle(this.i18n,o):'';});
+  readonly teacherName=computed(()=>firstName(this.offer()?.snapshot.teacherName));
+  readonly doneTitle=computed(()=>{const name=firstName(this.auth.currentUser()?.name);return this.i18n.t(name?'packages.shop.done':'packages.shop.doneNoName',{count:this.offer()?.sessionsCount??0,name});});
+  readonly perks=computed<Perk[]>(()=>{
+    const o=this.offer();if(!o)return [];
+    const perk=(icon:string,key:string,params:Record<string,string>={}):Perk=>({icon,title:this.i18n.t('packages.shop.'+key,{count:o.sessionsCount,...params}),text:this.i18n.t(`packages.shop.${key}Text`,{count:o.sessionsCount})});
+    return [perk('credit-card','payOn'),perk('package','arrive'),...(Number.isFinite(o.snapshot.validityHours)?[perk('clock','validity',{period:this.validityLabel(o.snapshot.validityHours)})]:[])];
+  });
+  /** Sin nada que esperar ni reparar, el botón de actualizar solo distrae de pagar. */
+  readonly refreshable=computed(()=>{const o=this.offer();return Boolean(o&&['draft','sent','checkout_pending'].includes(o.status)&&(!o.canCheckout||this.order()||!this.conditionsComplete()));});
+  readonly statusShown=computed(()=>!(this.payable()&&!this.order()));
+  money(amount:number,currency:string){return shortMoney(this.i18n,amount,currency);}
+  moment(value:string){try{return presentInstant(value,this.fmt.timeZone(),this.i18n.locale());}catch{return null;}}
+  accepted=signal(false);busy=signal(false);private key=crypto.randomUUID();private routeChanges=new Subject<void>();
+  ngOnInit(){this.route.paramMap.pipe(switchMap(p=>{this.routeChanges.next();this.busy.set(false);this.failure.set(null);this.offer.set(null);this.order.set(null);this.purchaseId.set(null);this.purchase.set(undefined);this.accepted.set(false);this.key=crypto.randomUUID();return this.api.offer(Number(p.get('id')));}),takeUntilDestroyed(this.destroyRef)).subscribe({next:o=>{this.offer.set(o);if(o.canCheckout)this.loadState(o.id);},error:e=>this.failure.set(e)});}
   instant(value:string){return this.i18n.formatInstant(value,this.fmt.timeZone());}
   private loadState(id:number){this.api.checkoutState(id).pipe(takeUntil(this.routeChanges),takeUntilDestroyed(this.destroyRef)).subscribe({next:s=>this.apply(s),error:e=>this.failure.set(e)});}
-  private apply(s:CheckoutState){if(s.offer.id!==this.offer()?.id)return;this.offer.set(s.offer);this.order.set(s.order);this.purchaseId.set(s.purchaseId);}
+  private apply(s:CheckoutState){if(s.offer.id!==this.offer()?.id)return;this.offer.update(o=>({...s.offer,canCheckout:s.offer.canCheckout??o?.canCheckout,teacher:s.offer.teacher??o?.teacher}));this.order.set(s.order);this.purchaseId.set(s.purchaseId);
+    if(this.paid()&&!this.purchase())this.api.purchase(s.purchaseId!).pipe(takeUntil(this.routeChanges),takeUntilDestroyed(this.destroyRef)).subscribe({next:p=>this.purchase.set(p),error:()=>this.purchase.set(null)});}
   reload(){const o=this.offer();if(!o)return;if(o.canCheckout)this.loadState(o.id);else this.api.offer(o.id).pipe(takeUntil(this.routeChanges),takeUntilDestroyed(this.destroyRef)).subscribe({next:o=>this.offer.set(o),error:e=>this.failure.set(e)});}
   pay(){const o=this.offer();if(!o||!this.conditionsComplete()||!this.payable()||this.busy()||this.needsConsent()&&!this.accepted())return;this.busy.set(true);this.failure.set(null);
     const docs=o.snapshot.legalDocuments;
@@ -58,6 +84,6 @@ export class OfferDetailComponent implements OnInit {
     },error:e=>{this.failure.set(e);this.busy.set(false);}});
   }
   completeFake(){const o=this.offer();if(!o||this.order()?.provider!=='fake'||this.busy())return;this.busy.set(true);this.failure.set(null);this.api.fakeComplete(o.id).pipe(takeUntil(this.routeChanges),takeUntilDestroyed(this.destroyRef)).subscribe({next:s=>{this.apply(s);this.busy.set(false);},error:e=>{this.failure.set(e);this.busy.set(false);}});}
-  cancel(){const o=this.offer();if(!o||!o.canManage||!this.reason().trim()||this.busy())return;this.busy.set(true);this.api.cancelOffer(o.id,this.reason().trim()).pipe(takeUntil(this.routeChanges),takeUntilDestroyed(this.destroyRef)).subscribe({next:s=>{this.offer.set({...s,canManage:true});this.busy.set(false);},error:e=>{this.failure.set(e);this.busy.set(false);}});}
+  cancel(reason:string){const o=this.offer();if(!o||!o.canManage||!reason||this.busy())return;this.busy.set(true);this.api.cancelOffer(o.id,reason).pipe(takeUntil(this.routeChanges),takeUntilDestroyed(this.destroyRef)).subscribe({next:s=>{this.offer.set({...s,canManage:true,teacher:o.teacher,buyerName:o.buyerName});this.busy.set(false);},error:e=>{this.failure.set(e);this.busy.set(false);}});}
   validityLabel(hours: number) { return formatPackageValidity(this.i18n, hours); }
 }

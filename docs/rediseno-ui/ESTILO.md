@@ -110,3 +110,4 @@ Viven en `frontend/src/styles.scss`. Los contrastes están medidos.
 | Administración: usuarios, pagos de clases, documentos legales | Revisadas una por una |
 | Editor de lecciones y sala de clase en vivo | Rehechos los controles; misma forma de trabajar |
 | Fechas en todo el sitio | Calendario propio (`app-date-field`) |
+| Comprar, pagar y confirmar un paquete; Mis paquetes; Ventas y Paquetes vendidos | Rehechas (W37): foto de la docente, precio a la vista y un reloj por clase |

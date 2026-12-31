@@ -224,8 +224,9 @@ async function publicCatalog(id) {
   const settings = await TeacherClassSettings.findByPk(id);
   if (!teacher || teacher.role !== 'teacher' || teacher.suspendedAt || !settings?.classesEnabledAt) throw fail(404, 'not_found');
   const salesPaused = Boolean(settings.salesPausedAt);
-  const rows = salesPaused ? [] : await Template.findAll({ where: { teacherId: id, status: 'active' }, order: [['id', 'ASC']] });
-  return { teacher: { id: teacher.id, name: teacher.name }, salesPaused, items: await Promise.all(rows.map(row => present(row, { publicView: true }))) };
+  // En pausa se siguen mostrando los precios: la página del docente cambia el botón de compra por la lista de espera (W37).
+  const rows = await Template.findAll({ where: { teacherId: id, status: 'active' }, order: [['id', 'ASC']] });
+  return { teacher: { id: teacher.id, name: teacher.name, photoUrl: settings.photoUrl }, salesPaused, items: await Promise.all(rows.map(row => present(row, { publicView: true }))) };
 }
 async function settings(user) {
   if (user.role !== 'teacher') throw fail(403, 'forbidden');
@@ -236,12 +237,13 @@ async function settings(user) {
 // defecto del modelo son 10 y 24; el tope evita cargar por error un descanso de días o un aviso de años.
 const SCHEDULE_LIMITS = { sessionBufferMinutes: 120, minLeadTimeHours: 720 };
 async function saveSettings(user, body) {
-  if (!only(body, ['salesPaused', 'acceptsInquiries', 'sessionBufferMinutes', 'minLeadTimeHours'])) throw invalid();
+  if (!only(body, ['salesPaused', 'acceptsInquiries', 'sessionBufferMinutes', 'minLeadTimeHours', 'websiteUrl'])) throw invalid();
   if (body.salesPaused === false) await require('./classPackageProvider').assertSelling({teacherId:user.id});
   const values = {};
   for (const key of ['salesPaused', 'acceptsInquiries']) if (body[key] !== undefined && typeof body[key] !== 'boolean') throw invalid([key]);
   if (body.salesPaused !== undefined) values.salesPausedAt = body.salesPaused ? new Date() : null;
   if (body.acceptsInquiries !== undefined) values.acceptsInquiries = body.acceptsInquiries;
+  if (body.websiteUrl !== undefined) values.websiteUrl = require('./teacherStorefront').websiteUrl(body.websiteUrl);
   for (const key of Object.keys(SCHEDULE_LIMITS)) if (body[key] !== undefined) {
     if (!Number.isInteger(body[key]) || body[key] < 0 || body[key] > SCHEDULE_LIMITS[key]) throw invalid([key]);
     values[key] = body[key];

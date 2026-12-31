@@ -1,5 +1,5 @@
 const { randomUUID } = require('node:crypto');
-const { ClassPackageTemplate: Template, ClassPackageTemplateVersion: Version, TeacherClassSettings, User } = require('../models');
+const { ClassPackageTemplate: Template, ClassPackageTemplateVersion: Version, ClassPolicyVersion: Policy, TeacherClassSettings, User } = require('../models');
 const { fail, validId, only } = require('./legalDocuments');
 const { isEnabled } = require('../config/features');
 
@@ -14,11 +14,16 @@ async function preview(id) {
     Version.findByPk(item.currentVersionId)
   ]);
   if (teacher?.role !== 'teacher' || teacher.suspendedAt || !settings?.classesEnabledAt ||
-      settings.salesPausedAt || version?.modality !== 'individual' || version.templateId !== item.id) throw missing();
+      version?.modality !== 'individual' || version.templateId !== item.id) throw missing();
+  // Con las ventas en pausa se explica qué pasa y dónde anotarse, en vez de «no existe» (W37).
+  if (settings.salesPausedAt) throw fail(409, 'sales_paused', { teacher: teacher.name, photoUrl: settings.photoUrl, websiteUrl: settings.websiteUrl });
+  const policy = await Policy.findByPk(version.policyVersionId);
   const { nameEn, nameEs, descriptionEn, descriptionEs, sessionsCount, minutesPerSession,
     priceAmount, currency, validityHours } = version;
-  return { teacher: { id: teacher.id, name: teacher.name }, versionId: version.id,
-    nameEn, nameEs, descriptionEn, descriptionEs, sessionsCount, minutesPerSession, priceAmount, currency, validityHours };
+  return { teacher: { id: teacher.id, name: teacher.name, photoUrl: settings.photoUrl, websiteUrl: settings.websiteUrl }, versionId: version.id,
+    nameEn, nameEs, descriptionEn, descriptionEs, sessionsCount, minutesPerSession, priceAmount, currency, validityHours,
+    // Solo si la política promete la devolución completa sin usar: es lo que dice la página de compra.
+    refundWindowHours: policy?.rules?.refundMode === 'full_unused_then_review' ? policy.rules.refundWindowHours : null };
 }
 
 async function claim(student, id, body, ip) {

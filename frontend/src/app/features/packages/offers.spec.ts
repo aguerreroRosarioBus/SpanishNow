@@ -6,6 +6,7 @@ import { OfferCreateComponent } from './offer-create.component';
 import { OfferDetailComponent } from './offer-detail.component';
 import { PackagesService } from './packages.service';
 import { ChatService } from '../../core/services/chat.service';
+import { AuthService } from '../../core/services/auth.service';
 import { ChatFormat } from '../chat/chat-format';
 import { I18N_CATALOGS, I18nService } from '../../core/i18n/i18n.service';
 import { PACKAGE_MESSAGES } from './packages.i18n';
@@ -22,7 +23,7 @@ describe('W05 ofertas UI',()=>{
   });
   it('detalle usa snapshot; idioma no vuelve al catálogo ni altera dinero',()=>{
     const get=vi.fn(()=>of(offer));
-    TestBed.configureTestingModule({imports:[OfferDetailComponent],providers:[provideRouter([]),{provide:I18N_CATALOGS,multi:true,useValue:PACKAGE_MESSAGES},{provide:ActivatedRoute,useValue:{paramMap:of(convertToParamMap({id:'10'}))}},{provide:ChatFormat,useValue:{timeZone:()=> 'America/Argentina/Cordoba'}},{provide:PackagesService,useValue:{offer:get,error:()=> 'Error'}}]});
+    TestBed.configureTestingModule({imports:[OfferDetailComponent],providers:[provideRouter([]),{provide:I18N_CATALOGS,multi:true,useValue:PACKAGE_MESSAGES},{provide:ActivatedRoute,useValue:{paramMap:of(convertToParamMap({id:'10'}))}},{provide:ChatFormat,useValue:{timeZone:()=> 'America/Argentina/Cordoba'}},{provide:AuthService,useValue:{currentUser:()=>null}},{provide:PackagesService,useValue:{offer:get,error:()=> 'Error'}}]});
     const f=TestBed.createComponent(OfferDetailComponent);f.detectChanges();const c=f.componentInstance;const before=c.offer();TestBed.inject(I18nService).setLocale('es');f.detectChanges();
     expect(f.nativeElement.textContent).toContain('90 días');expect(c.name()).toBe('Cuatro sesiones');expect(c.offer()).toBe(before);expect(c.offer()!.amount).toBe(9000);expect(get).toHaveBeenCalledTimes(1);expect(f.nativeElement.textContent).toContain('America/Argentina/Cordoba');
   });

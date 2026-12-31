@@ -7,6 +7,7 @@ const { fail } = require('../services/legalDocuments');
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
 const secure = [authMiddleware, (req, res, next) => req.impersonatedBy ? next(fail(403, 'forbidden')) : next()];
 const enabled = requireFeature('class_packages');
+const requireTeacher = (req, res, next) => (req.user.role === 'teacher' ? next() : next(fail(403, 'forbidden')));
 const links = require('../services/packageLinks');
 router.get('/public/class-packages/:id', enabled, wrap(async (req, res) =>
   res.set('Cache-Control','no-store').json(await links.preview(req.params.id))));
@@ -14,9 +15,15 @@ router.post('/class-packages/:id/claim', ...secure, enabled, wrap(async (req, re
   const { offer, created } = await links.claim(req.user, req.params.id, req.body, req.ip);
   res.status(created ? 201 : 200).json({ id: offer.id });
 }));
-router.get('/public/teachers/:id/class-packages', enabled, wrap(async (req, res) => res.json(await catalog.publicCatalog(req.params.id))));
+// La página comercial del docente (otro dominio) lee de acá precios y pausa. Es público, de solo lectura y sin cookies: el
+// permiso vale para esta ruta y no abre el resto de la API.
+const anySite = (req, res, next) => { if (!res.get('Access-Control-Allow-Origin')) { res.removeHeader('Access-Control-Allow-Credentials'); res.set('Access-Control-Allow-Origin', '*'); } next(); };
+router.get('/public/teachers/:id/class-packages', enabled, anySite, wrap(async (req, res) => res.set('Cache-Control', 'no-store').json(await catalog.publicCatalog(req.params.id))));
 router.get('/teacher/class-settings', ...secure, wrap(async (req, res) => res.json(await catalog.settings(req.user))));
 router.patch('/teacher/class-settings', ...secure, enabled, wrap(async (req, res) => res.json(await catalog.saveSettings(req.user, req.body))));
+const storefront = require('../services/teacherStorefront');
+router.post('/teacher/class-settings/photo', ...secure, enabled, requireTeacher, require('../middlewares/photoUpload.middleware'), wrap(async (req, res) => res.json(await storefront.savePhoto(req.user, req.file))));
+router.delete('/teacher/class-settings/photo', ...secure, enabled, requireTeacher, wrap(async (req, res) => res.json(await storefront.removePhoto(req.user))));
 router.get('/teacher/class-packages', ...secure, enabled, wrap(async (req, res) => res.json(await catalog.list(req.user, req.query.teacherId))));
 const hotmartScope = { classPackages: true };
 router.get('/teacher/class-packages/hotmart', ...secure, enabled, wrap(async (req, res) => {
@@ -32,7 +39,7 @@ router.put('/teacher/class-packages/hotmart', ...secure, enabled, wrap(async (re
   res.set('Cache-Control','no-store').json({...hotmart.present(await hotmart.stage(req.user.id,token,hotmartScope),req,hotmartScope),...sales});
 }));
 // Conexión con la API de Hotmart (issue #130). Las claves entran y nunca vuelven a salir.
-const teacherOnly = (req, res, next) => (req.user.role === 'teacher' ? next() : next(fail(403, 'forbidden')));
+const teacherOnly = requireTeacher;
 const hotmartApi = () => require('../services/hotmartApiConnection');
 const privately = fn => wrap(async (req, res) => res.set('Cache-Control', 'no-store').json(await fn(req)));
 router.get('/teacher/class-packages/hotmart/api', ...secure, enabled, teacherOnly, privately(req => hotmartApi().read(req.user.id)));

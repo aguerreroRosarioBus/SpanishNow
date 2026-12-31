@@ -1,88 +1,57 @@
 :host { display: block; }
+p { margin: 0; }
+h1 { margin-bottom: 20px; }
 
-// Misma tarjeta plana que la clase de la Agenda (#69): borde de 1px, sombra mínima y estado como etiqueta.
-.purchase-card {
-  margin: var(--spacing-md) 0;
-  padding: var(--spacing-md);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-bg);
-  box-shadow: var(--shadow-sm);
-}
-.purchase-card.is-inactive {
-  background: var(--color-bg-light);
-  box-shadow: none;
-  h2, .balance { color: var(--color-text-light); }
-}
-
-.card-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--spacing-sm);
-  margin-bottom: var(--spacing-sm);
-}
-.card-title { min-width: 0; }
-h2 { margin: 0; font-size: 1rem; overflow-wrap: anywhere; }
-.buyer { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; }
-.badge-status { flex: none; }
+.purchases { display: grid; gap: 16px; }
+.purchase-card { min-width: 0; padding: 28px; border: 1px solid var(--color-card-border); border-radius: var(--radius-lg); background: #fff; }
+.card-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px 28px; align-items: center; }
+.card-title { min-width: 0; overflow-wrap: anywhere; }
+h2 { margin: 0 0 4px; font-size: 1.4375rem; line-height: 1.25; }
+.muted { color: var(--color-text-light); overflow-wrap: anywhere; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
 .status-success { background: var(--color-success-soft); color: var(--color-success-text); }
 .status-warning { background: var(--color-warning-soft); color: #6b4a00; }
 .status-danger { background: var(--color-danger-soft); color: var(--color-danger); }
-.status-neutral { background: var(--color-bg-dark); color: var(--color-text-light); }
+.status-neutral { background: var(--color-bg-dark); color: var(--color-text); }
+.card-actions, .more-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+app-class-dials { display: block; margin-top: 26px; }
+.refund-link { display: inline-block; margin-top: 14px; padding: 10px 0; font-weight: 700; }
 
-p { margin: 0; }
-.muted { margin-top: 2px; font-size: .9375rem; color: var(--color-text-light); overflow-wrap: anywhere; }
-.balance { font-size: 1rem; }
-.balance-closed { font-size: 1rem; color: var(--color-text-light); overflow-wrap: anywhere; }
-.balance-num { font-size: 1.75rem; line-height: 1.1; font-weight: 700; }
-.expiry { margin-top: var(--spacing-sm); font-weight: 600; }
-.conditions { margin-top: var(--spacing-sm); }
-
-.card-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--spacing-sm);
-  margin-top: var(--spacing-md);
+.card-more { margin-top: 12px; border-top: 1px solid var(--color-border);
+  summary { padding: 16px 0 6px; font-weight: 700; cursor: pointer; }
+  p + p { margin-top: 6px; }
 }
-.card-actions-end { margin-left: auto; }
+.more-actions { margin-top: 16px; }
+.ledger { margin: 4px 0 0; padding-left: 24px; }
+.confirm { margin-top: 16px; padding: 16px; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-bg-light); }
 
-.confirm {
-  margin-top: var(--spacing-md);
-  padding: var(--spacing-md);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-bg-light);
+/* Docente: una lista de alumnos en una sola tarjeta, con el avance de cada uno. */
+.is-teacher { gap: 0; padding: 6px 28px; border: 1px solid var(--color-card-border); border-radius: var(--radius-lg); background: #fff;
+  &:has(> app-empty-state, > app-load-error) { padding: 0; border: 0; }
+  .purchase-card { padding: 18px 0 10px; border: 0; border-radius: 0; }
+  .purchase-card + .purchase-card { border-top: 1px solid var(--color-border); }
+  .card-top { grid-template-columns: 46px minmax(0, 1.3fr) minmax(150px, 1fr) 210px; gap: 8px 16px; }
+  h2 { margin: 0; font: 700 1.0625rem/1.4 var(--font-body); letter-spacing: 0; }
+  .card-title .muted span::before { content: ' · '; }
+  .card-actions { grid-column: 4; justify-self: end; .btn { white-space: normal; } }
+  .card-more { margin: 0 0 0 62px; border: 0; summary { padding: 8px 0; font-weight: 400; color: var(--color-text-light); } }
 }
-
-.card-details {
-  margin-top: var(--spacing-md);
-  padding-top: var(--spacing-sm);
-  border-top: 1px solid var(--color-divider);
-  font-size: .9375rem;
-
-  summary { cursor: pointer; font-weight: 600; color: var(--color-text); padding: var(--spacing-xs) 0; }
-  summary:hover { text-decoration: underline; text-underline-offset: 2px; }
-}
-.ledger { margin: var(--spacing-xs) 0 0; padding-left: var(--spacing-lg); }
-
-.page-actions { margin-top: var(--spacing-md); }
-
-@media (max-width: 480px) {
-  .card-actions .btn { flex: 1 1 auto; }
-  .card-actions-end { margin-left: 0; }
+.bars { display: flex; gap: 4px; max-width: 160px; margin-bottom: 4px;
+  i { flex: 1; height: 9px; border-radius: 5px; background: var(--color-primary); }
+  [data-state=used] { background: #a08c7c; }
+  [data-state=reserved] { background: var(--color-amber); }
+  [data-state=expired], [data-state=refunded] { background: var(--color-track); }
 }
 
-.purchase-filters { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; margin: 16px 0 24px; }
-.purchase-filters label { display: grid; gap: 6px; flex: 1 1 220px; font-size: .9375rem; }
-.purchase-conditions { margin-top: 12px; border-top: 1px solid var(--color-divider); }
-.purchase-conditions summary { cursor: pointer; min-height: 44px; padding: 12px 0; font-size: .9375rem; font-weight: 600; }
+.purchase-filters { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; margin: 0 0 20px; label { display: grid; gap: 6px; flex: 1 1 220px; font-weight: 600; } }
 
-@media(min-width:1000px) {
- .purchase-card.is-teacher { display: grid; grid-template-columns: minmax(240px, 1.4fr) minmax(220px, 1fr) auto; gap: 0 24px; }
- .is-teacher .card-head { grid-column: 1; grid-row: 1; flex-direction: column; justify-content: flex-start; gap: 8px; }
- .is-teacher .purchase-meta { grid-column: 2; grid-row: 1; }
- .is-teacher .primary-action { grid-column: 3; grid-row: 1; margin-top: 0; align-items: start; }
- .is-teacher .purchase-conditions, .is-teacher .card-details, .is-teacher .confirm { grid-column: 1 / -1; }
+@media (max-width: 760px) {
+  .purchase-card { padding: 20px 16px; }
+  .card-top { grid-template-columns: 1fr; }
+  .card-actions .btn, .more-actions .btn { flex: 1 1 100%; }
+  .is-teacher { padding: 4px 16px;
+    .card-top { grid-template-columns: 46px minmax(0, 1fr); }
+    .progress-cell, .card-actions { grid-column: 2; justify-self: stretch; }
+    .card-more { margin-left: 62px; }
+  }
 }

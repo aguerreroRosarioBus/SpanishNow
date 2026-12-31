@@ -8,5 +8,8 @@ module.exports = sequelize.define('TeacherClassSettings', {
   acceptsInquiries: { type: D.BOOLEAN, allowNull: false, defaultValue: false },
   salesPausedAt: D.DATE,
   sessionBufferMinutes: { type: D.SMALLINT.UNSIGNED, allowNull: false, defaultValue: 10 },
-  minLeadTimeHours: { type: D.SMALLINT.UNSIGNED, allowNull: false, defaultValue: 24 }
+  minLeadTimeHours: { type: D.SMALLINT.UNSIGNED, allowNull: false, defaultValue: 24 },
+  // Presentación en las pantallas de compra (W37).
+  photoUrl: D.STRING(500),
+  websiteUrl: D.STRING(300)
 }, { tableName: 'teacher_class_settings', timestamps: true });
