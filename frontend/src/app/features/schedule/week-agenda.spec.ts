@@ -55,11 +55,11 @@ describe('W39: cálculo de la agenda', () => {
 });
 
 describe('W39: pantallas de la agenda', () => {
-  let api: Record<'week' | 'saveHours' | 'saveZone' | 'addEntry' | 'changeEntry' | 'removeEntry', ReturnType<typeof vi.fn>>, chat: { send: ReturnType<typeof vi.fn> };
+  let api: Record<'week' | 'saveHours' | 'saveZone' | 'addEntry' | 'changeEntry' | 'removeEntry' | 'dismissGoogle', ReturnType<typeof vi.fn>>, chat: { send: ReturnType<typeof vi.fn> };
   beforeEach(() => {
     localStorage.clear(); localStorage.setItem('spanishnow.locale', 'es');
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'], now: new Date('2027-01-04T12:00:00Z') });
-    api = { week: vi.fn(() => of(page())), saveHours: vi.fn(() => of(page().hours)), saveZone: vi.fn(() => of({})), addEntry: vi.fn(() => of({ id: 9 })), changeEntry: vi.fn(() => of({ id: 9 })), removeEntry: vi.fn(() => of({ removed: true })) };
+    api = { week: vi.fn(() => of(page())), saveHours: vi.fn(() => of(page().hours)), saveZone: vi.fn(() => of({})), addEntry: vi.fn(() => of({ id: 9 })), changeEntry: vi.fn(() => of({ id: 9 })), removeEntry: vi.fn(() => of({ removed: true })), dismissGoogle: vi.fn(() => of({ dismissed: true })) };
     chat = { send: vi.fn(() => of({})) };
     TestBed.configureTestingModule({ providers: [{ provide: AgendaService, useValue: api }, { provide: ChatService, useValue: chat },
       { provide: I18N_CATALOGS, multi: true, useValue: AGENDA_MESSAGES }, { provide: I18N_CATALOGS, multi: true, useValue: SCHEDULE_MESSAGES }] });
@@ -122,6 +122,16 @@ describe('W39: pantallas de la agenda', () => {
     (f.nativeElement.querySelector('[data-date="2027-01-04"] .gap') as HTMLElement).click(); f.detectChanges();
     el(f, '[data-testid="gap-propose"]').click(); expect(propose).toHaveBeenCalledWith('2027-01-04T19:00:00.000Z');
     el(f, '[data-key="s5"]').click(); f.detectChanges(); el(f, '[data-testid="open-session"]').click(); expect(session).toHaveBeenCalledWith(5);
+    f.destroy();
+  });
+  it('avisa de una clase sobre algo ocupado en Google y deja descartarlo', () => {
+    const p = page(); api.week.mockReturnValue(of({ ...p, sessions: [{ ...p.sessions[0], startsAt: '2027-01-05T19:00:00.000Z', endsAt: '2027-01-05T19:50:00.000Z', googleBusy: true }] }));
+    const f = open();
+    expect(el(f, '[data-testid="problems"]').textContent).toContain('Noah Demo');
+    el(f, '[data-key="s5"]').click(); f.detectChanges();
+    expect(el(f, '[data-testid="agenda-panel"]').textContent).toContain('Tu Google Calendar marca algo a esta hora. La clase está confirmada.');
+    api.week.mockReturnValue(of(p)); el(f, '[data-testid="dismiss-google"]').click(); f.detectChanges();
+    expect(api.dismissGoogle).toHaveBeenCalledExactlyOnceWith(5); expect(el(f, '[data-testid="problems"]')).toBeNull();
     f.destroy();
   });
   it('la primera vez propone el horario según sus clases y lo guarda sin pausa', () => {

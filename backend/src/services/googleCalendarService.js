@@ -193,9 +193,10 @@ async function disconnect(user) {
 /**
  * CAL-03: ocupación externa en el intervalo [startsAt, endsAt) de los calendarios elegidos. Se lee en el momento (nada
  * cacheado) y un fallo de lectura nunca equivale a «libre». `own`: intervalo del evento propio que se está moviendo.
- * Devuelve { checked } o lanza 409 schedule_conflict / 503 provider_unavailable.
+ * Lo ocupado no impide confirmar (decisión del 31/12/2026: puede ser un evento viejo): solo se avisa a la docente.
+ * Devuelve { checked, busy } o lanza 503 provider_unavailable.
  */
-async function assertAvailable({ teacherId, startsAt, endsAt, own = null }) {
+async function externalOccupancy({ teacherId, startsAt, endsAt, own = null }) {
   if (!features.isEnabled('google_calendar')) return { checked: false };
   const row = await connections.find(teacherId, PROVIDER);
   if (!row || !REQUIRES_CHECK.includes(row.status)) return { checked: false };
@@ -211,8 +212,7 @@ async function assertAvailable({ teacherId, startsAt, endsAt, own = null }) {
   const ownFrom = own && Date.parse(own.startsAt), ownTo = own && Date.parse(own.endsAt);
   // Se ignora lo que cae por completo dentro del evento propio (la clase que se mueve), sin revelar títulos ajenos.
   const external = busy.filter(b => !(own && Date.parse(b.start) >= ownFrom && Date.parse(b.end) <= ownTo));
-  if (external.length) throw new IntegrationError(409, 'schedule_conflict', { reason: 'external_busy' });
-  return { checked: true };
+  return { checked: true, busy: external.length > 0 };
 }
 
-module.exports = { PROVIDER, CALENDAR_NAME, REQUIRES_CHECK, call, status, connect, callback, complete, recover, scheduleTick, update, disconnect, assertAvailable, redirectUri, frontendUrl, TICK_MS };
+module.exports = { PROVIDER, CALENDAR_NAME, REQUIRES_CHECK, call, status, connect, callback, complete, recover, scheduleTick, update, disconnect, externalOccupancy, redirectUri, frontendUrl, TICK_MS };

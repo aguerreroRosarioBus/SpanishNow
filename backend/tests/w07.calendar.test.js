@@ -230,19 +230,23 @@ describe('rutas y conexión (CAL-01, CAL-08)', () => {
 });
 
 describe('confirmación con free/busy (CAL-03, AC05)', () => {
-  test('ocupación externa bloquea sin consumir saldo ni confirmar; liberada, confirma y encola un solo sync', async () => {
+  test('ocupación externa no bloquea: confirma, avisa solo a la docente y ella puede descartarlo', async () => {
     const { c, connection } = await withConnection();
+    const agenda = require('../src/services/teacherAgenda');
     const s = await proposed(c);
     fake.setBusy(fake.DEDICATED_ID, [{ start: new Date(s.startsAt).toISOString(), end: new Date(new Date(s.startsAt).getTime() + 600000).toISOString() }]);
-    await expect(sessions.accept(c.students[0], s.id, 1)).rejects.toMatchObject({ code: 'schedule_conflict', params: { reason: 'external_busy' } });
-    expect(await credits.balance(c.purchases[0].id)).toMatchObject({ available: 4, reserved: 0 });
-    expect((await M.ClassSession.findByPk(s.id)).status).toBe('proposed');
-    expect(await M.OutboxJob.count({ where: { topic: 'calendar.sync', aggregateId: s.id } })).toBe(0);
-
-    fake.setBusy(fake.DEDICATED_ID, []);
+    const flag = async () => (await agenda.week(c.teacher, { from: new Date(s.startsAt).toISOString(), to: new Date(s.endsAt).toISOString() })).sessions.find(x => x.id === s.id).googleBusy;
+    expect(await flag()).toBe(false);
     const done = await sessions.accept(c.students[0], s.id, 1);
     expect(done.status).toBe('confirmed');
-    expect(fake.calls().freeBusy).toBe(2);
+    expect(JSON.stringify(done)).not.toMatch(/busy/i); // el alumno no se entera de la agenda ajena
+    expect(fake.calls().freeBusy).toBe(1);
+    expect(await flag()).toBe(true);
+    await expect(agenda.dismissGoogle(await createUser('teacher', 'cal-otra'), s.id)).rejects.toMatchObject({ code: 'not_found' });
+    expect(await flag()).toBe(true);
+    await agenda.dismissGoogle(c.teacher, s.id); await agenda.dismissGoogle(c.teacher, s.id);
+    expect(await flag()).toBe(false);
+    expect(await M.AuditLog.count({ where: { entityType: 'class_sessions', entityId: s.id, action: 'session.external_busy_seen' } })).toBe(1);
     expect(await credits.balance(c.purchases[0].id)).toMatchObject({ available: 3, reserved: 1 });
     expect((await syncJobs(s.id)).length).toBe(1);
     expect((await refOf(s.id))).toMatchObject({ status: 'pending', externalId: null });
@@ -283,7 +287,7 @@ describe('confirmación con free/busy (CAL-03, AC05)', () => {
     expect(fake.calls().freeBusy || 0).toBe(0);
   });
 
-  test('reprogramar ignora el bloque del propio evento y respeta otros', async () => {
+  test('reprogramar ignora el bloque del propio evento y avisa de otros', async () => {
     const { c } = await withConnection();
     const s = await confirmed(c);
     await drain();
@@ -296,7 +300,10 @@ describe('confirmación con free/busy (CAL-03, AC05)', () => {
     const next = await sessions.reschedule(c.teacher, s.id, { version: moved.version, intent: { ...c.body.intent, localStart: c.body.intent.localStart.replace('09:00', '15:00') } });
     const target = time.resolveLocalIntent({ localStart: c.body.intent.localStart.replace('09:00', '15:00'), timeZone: c.body.intent.timeZone, offset: c.body.intent.offset, minutes: 50 });
     fake.setBusy(fake.DEDICATED_ID, [{ start: target.startsAt, end: target.endsAt }]);
-    await expect(sessions.accept(c.students[0], s.id, next.version)).rejects.toMatchObject({ code: 'schedule_conflict' });
+    const warnings = () => M.AuditLog.count({ where: { entityType: 'class_sessions', entityId: s.id, action: 'session.external_busy' } });
+    expect(await warnings()).toBe(0);
+    expect((await sessions.accept(c.students[0], s.id, next.version)).status).toBe('confirmed');
+    expect(await warnings()).toBe(1);
   });
 
   test('sin conexión no se consulta y la confirmación funciona como en W06', async () => {

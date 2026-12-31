@@ -16,6 +16,8 @@ const pairs: Record<string, [string, string]> = {
   theyMove: ['You keep your time and it changes for the student: {names}.', 'Tú conservas tu hora y cambia la del alumno: {names}.'],
   attention: ['Needs your attention:', 'Necesita tu atención:'],
   'problem.overlap': ['It overlaps with something else.', 'Se superpone con otra cosa.'], 'problem.outside': ['It is outside your hours.', 'Queda fuera de tu horario.'], 'problem.dayOff': ['You marked this day as off.', 'Marcaste ese día como libre.'],
+  'problem.google': ['Your Google Calendar shows something at this time. The class is confirmed. If the event is old, you can dismiss this.', 'Tu Google Calendar marca algo a esta hora. La clase está confirmada. Si el evento es viejo, puedes descartar el aviso.'],
+  dismissGoogle: ['Dismiss notice', 'Descartar aviso'], dismissed: ['Notice dismissed.', 'Aviso descartado.'],
   confirmed: ['Confirmed', 'Confirmada'], waiting: ['Awaiting reply', 'Espera respuesta'], problem: ['Needs attention', 'Necesita atención'], busy: ['Busy', 'Ocupado'], done: ['Taught', 'Dictada'], external: ['Outside the platform', 'Por fuera de la plataforma'],
   free: ['Free, tap to use it', 'Libre, toca para usarlo'], off: ['Outside your hours', 'Fuera de tu horario'], foldedHours: ['{from} to {to}', '{from} a {to}'], freeAt: ['Free, {day} {time}', 'Libre, {day} {time}'],
   next: ['Your next class', 'Tu próxima clase'], nothing: ['No upcoming classes in the next days.', 'No hay clases en los próximos días.'], forStudent: ['{time} for {name}', '{time} para {name}'],

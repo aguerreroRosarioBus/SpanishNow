@@ -137,6 +137,7 @@
             <p class="big">{{ dayTime(b.startsAt) }}</p>
             @if (b.zone) { <dl><dt>{{ 'agenda.theirs' | t }}</dt><dd>{{ studentTime(b.startsAt, b.zone) }}</dd></dl> }
             @if (b.problem) { <p class="bad">{{ 'agenda.problem.' + b.problem | t }}</p> }
+            @if (b.problem === 'google' && canWrite()) { <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="dismissGoogle(b)" data-testid="dismiss-google">{{ 'agenda.dismissGoogle' | t }}</button> }
             @if (selectedEntry()?.shifted) { <p class="bad">{{ 'agenda.shifted' | t }}</p> }
             @for (s of selectedStudents(); track s.id) {
               <label [for]="'student-' + s.id">{{ 'agenda.studentZone' | t }}@if (selectedStudents().length > 1) { : {{ s.name }} }</label>

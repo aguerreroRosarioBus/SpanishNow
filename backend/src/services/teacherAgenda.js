@@ -81,6 +81,23 @@ function suggest(items, timeZone) {
   return entries.length ? Object.fromEntries(entries.map(([day, r]) => [day, [r.map(clock)]])) : null;
 }
 
+const BUSY = 'session.external_busy', SEEN = 'session.external_busy_seen';
+/** Clases confirmadas sobre algo ocupado en Google, para su horario vigente y mientras la docente no lo descarte. */
+async function googleBusy(sessions, transaction) {
+  const active = sessions.filter(s => s.status === 'confirmed');
+  if (!active.length) return new Set();
+  const logs = await M.AuditLog.findAll({ where: { entityType: 'class_sessions', entityId: active.map(s => s.id), action: [BUSY, SEEN] }, order: [['id', 'ASC']], transaction });
+  return new Set(active.filter(s => logs.filter(l => l.entityId === s.id && l.data?.startsAt === s.startsAt.toISOString()).at(-1)?.action === BUSY).map(s => s.id));
+}
+async function dismissGoogle(user, sessionId) {
+  return sequelize.transaction(async transaction => {
+    const session = await M.ClassSession.findOne({ where: { id: integer(sessionId, 'id'), teacherId: user.id }, transaction, lock: transaction.LOCK.UPDATE });
+    if (!session) missing();
+    if ((await googleBusy([session], transaction)).has(session.id)) await M.AuditLog.create({ actorId: user.id, action: SEEN, entityType: 'class_sessions', entityId: session.id, data: { startsAt: session.startsAt.toISOString() } }, { transaction });
+    return { dismissed: true };
+  });
+}
+
 async function week(user, query, { now = new Date() } = {}) {
   const { from, to } = range(query), timeZone = zoneOf(user);
   const settings = await M.TeacherClassSettings.findByPk(user.id);
@@ -105,9 +122,10 @@ async function week(user, query, { now = new Date() } = {}) {
     return { id: p.id, name: p.name, conversationId: conversations.find(c => c.studentId === p.id)?.id || null, timeZone: noted || account, notedTimeZone: noted,
       accountTimeZone: account, hasPackage: !p.suspendedAt && beneficiaries.some(b => b.userId === p.id) };
   }).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  const overGoogle = await googleBusy(rows);
   const studentIds = id => seats.filter(s => s.sessionId === id).map(s => s.userId);
   const sessions = rows.map(s => ({ id: s.id, status: s.status, kind: s.kind, minutes: s.minutes, startsAt: s.startsAt, endsAt: s.endsAt, studentIds: studentIds(s.id),
-    attendancePending: s.status === 'confirmed' && s.endsAt <= now, waiting: pending.some(p => p.sessionId === s.id) }));
+    attendancePending: s.status === 'confirmed' && s.endsAt <= now, waiting: pending.some(p => p.sessionId === s.id), googleBusy: overGoogle.has(s.id) }));
   const near28 = configured ? [] : entries.filter(e => e.kind === 'class').flatMap(e => occurrences(e, near[Op.gte], near[Op.lt]));
   return {
     serverNow: now, timeZone, hours: presentHours(settings), suggestedHours: configured ? null : suggest([...recent, ...near28], timeZone), students, sessions,
@@ -220,4 +238,4 @@ async function removeEntry(user, id, body) {
     return { removed: true };
   });
 }
-module.exports = { week, saveHours, saveZone, createEntry, updateEntry, removeEntry, occupied, occurrences, suggest };
+module.exports = { dismissGoogle, week, saveHours, saveZone, createEntry, updateEntry, removeEntry, occupied, occurrences, suggest };

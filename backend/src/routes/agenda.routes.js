@@ -13,6 +13,7 @@ const write = requireFeature('class_scheduling');
 router.get('/', handle(async (req, res) => res.json(await agenda.week(req.user, req.query))));
 router.put('/hours', write, handle(async (req, res) => res.json(await agenda.saveHours(req.user, req.body))));
 router.put('/students/:id/time-zone', write, handle(async (req, res) => res.json(await agenda.saveZone(req.user, req.params.id, req.body))));
+router.post('/sessions/:id/google-seen', write, handle(async (req, res) => res.json(await agenda.dismissGoogle(req.user, req.params.id))));
 router.post('/entries', write, handle(async (req, res) => res.status(201).json(await agenda.createEntry(req.user, req.body))));
 router.put('/entries/:id', write, handle(async (req, res) => res.json(await agenda.updateEntry(req.user, req.params.id, req.body))));
 router.post('/entries/:id/remove', write, handle(async (req, res) => res.json(await agenda.removeEntry(req.user, req.params.id, req.body))));

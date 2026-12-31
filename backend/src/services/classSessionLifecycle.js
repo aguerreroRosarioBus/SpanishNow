@@ -75,8 +75,8 @@ module.exports = core => {
     if (!p) return null;
     const desired = scheduleOf(p);
     const own = session.status === 'confirmed' ? { startsAt: session.startsAt.toISOString(), endsAt: session.endsAt.toISOString() } : null;
-    const result = await calendar.assertAvailable({ teacherId: session.teacherId, startsAt: desired.startsAt, endsAt: desired.endsAt, own });
-    return result.checked ? { startsAt: desired.startsAt, endsAt: desired.endsAt } : null;
+    const result = await calendar.externalOccupancy({ teacherId: session.teacherId, startsAt: desired.startsAt, endsAt: desired.endsAt, own });
+    return result.checked ? { startsAt: desired.startsAt, endsAt: desired.endsAt, busy: result.busy } : null;
   }
   async function calendarCheckRequired(teacherId, transaction) {
     if (!features.isEnabled('google_calendar')) return false;
@@ -121,6 +121,8 @@ module.exports = core => {
         await audit(session, user.id, 'accepted', { version: wanted, acknowledgeCharge: body.acknowledgeCharge === true }, transaction);
       }
       if (activeSeats.every(s => s.acceptedVersion === wanted)) {
+        // Google marca ocupado ese horario: la clase se confirma igual y el aviso queda solo en la agenda de la docente.
+        const warnBusy = target => checked?.busy && audit(target, session.teacherId, 'external_busy', { startsAt: desired.startsAt }, transaction);
         if (terms?.late) {
           const chargedPurchase = seats.find(s => s.userId === terms.requestedByStudentId)?.purchaseId;
           for (const purchase of acquired.purchases) {
@@ -142,6 +144,7 @@ module.exports = core => {
           await syncIntents(session, transaction); await syncIntents(next, transaction);
           await audit(session, user.id, 'replaced', { proposalVersion: wanted, replacementSessionId: next.id }, transaction);
           await audit(next, user.id, 'confirmed', { replacesSessionId: session.id }, transaction);
+          await warnBusy(next);
           if (activeSeats.length < seats.length) await audit(next, session.teacherId, 'group_continue', { version: 1 }, transaction, 'Conserva decisión docente de grupo reducido');
           await notify(next, nextSeats, 'session_confirmed', 1, transaction);
           return core.detail(user, next.id, transaction);
@@ -157,6 +160,7 @@ module.exports = core => {
         await syncIntents(session, transaction);
         await notify(session, seats, p.kind === 'initial' ? 'session_confirmed' : 'session_rescheduled', wanted, transaction);
         await audit(session, user.id, p.kind === 'initial' ? 'confirmed' : 'rescheduled', { version: wanted }, transaction);
+        await warnBusy(session);
       }
       return core.detail(user, session.id, transaction);
     });

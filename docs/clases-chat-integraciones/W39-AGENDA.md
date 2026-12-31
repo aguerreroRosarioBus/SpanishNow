@@ -14,10 +14,10 @@ La docente tiene tres vistas en `/schedule?view=`: `week` (por defecto), `hours`
 - Cambiar o quitar una semanal pide alcance: solo esa fecha o esa y las siguientes. Las anteriores no se reescriben.
 - Proponer una clase sobre algo anotado responde `409 schedule_conflict` con `reason: agenda_entry`. Aceptar no lo revisa: el choque se ve en rojo en la semana.
 - El horario solo define lugares libres y avisos; la docente puede agendar fuera de él.
-- Google Calendar no se muestra en la semana: puede tener eventos viejos. La comprobación al aceptar (CAL-03) no cambió.
+- Google Calendar no se muestra en la semana: puede tener eventos viejos. Si al aceptar una clase Google marca ocupado, se confirma igual y la docente ve un aviso que puede descartar. El alumno no se entera. Un fallo al leer Google sigue impidiendo aceptar (CAL-03).
 
 ## API (`/api/agenda`, solo docentes, sin suplantación)
-`GET /?from&to` (hasta 42 días) · `PUT /hours` · `PUT /students/:id/time-zone` (`null` la quita) · `POST /entries` · `PUT /entries/:id` (`{ date, scope, entry }`) · `POST /entries/:id/remove` (`{ date, scope }`).
+`GET /?from&to` (hasta 42 días) · `PUT /hours` · `PUT /students/:id/time-zone` (`null` la quita) · `POST /sessions/:id/google-seen` · `POST /entries` · `PUT /entries/:id` (`{ date, scope, entry }`) · `POST /entries/:id/remove` (`{ date, scope }`).
 
 ## Pendiente
-Clases semanales de la plataforma (con paquete), próxima clase en el inicio y decidir cómo pesa Google Calendar.
+Clases semanales de la plataforma (con paquete) y próxima clase en el inicio.

@@ -207,6 +207,7 @@ export class WeekAgendaComponent {
     if (e.weekly && !scope) { this.asking.set('remove'); return; }
     this.run(this.api.removeEntry(e.id, e.date, scope ?? 'one'), 'agenda.removed', () => this.home());
   }
+  dismissGoogle(b: Block): void { this.run(this.api.dismissGoogle(b.id), 'agenda.dismissed', () => this.home()); }
   private run(source: import('rxjs').Observable<unknown>, message: string, done?: () => void): void {
     this.busy.set(true);
     source.subscribe({ next: () => { this.busy.set(false); this.toast.success(this.i18n.t(message)); done?.(); this.load(true); }, error: error => { this.busy.set(false); this.toast.error(this.i18n.errorMessage(error)); } });

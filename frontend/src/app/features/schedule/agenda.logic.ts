@@ -78,7 +78,7 @@ export function isSummer(zone: string, instant: number): boolean {
 export interface Block {
   key: string; type: 'session' | 'move' | 'class' | 'busy'; id: number; title: string; zone: string | null; studentIds: number[];
   date: string; start: number; end: number; startsAt: string; endsAt: string; status: 'confirmed' | 'waiting' | 'done' | 'busy';
-  attendancePending: boolean; problem: 'overlap' | 'outside' | 'dayOff' | null; lane: number; lanes: number;
+  attendancePending: boolean; problem: 'overlap' | 'outside' | 'dayOff' | 'google' | null; lane: number; lanes: number;
 }
 export const rangesOf = (hours: WeeklyHours | null, daysOff: string[], date: string): [number, number][] =>
   !hours || daysOff.includes(date) ? [] : (hours[weekday(date)] || []).map(([a, b]) => [minutesOf(a), minutesOf(b)]);
@@ -107,6 +107,7 @@ export function blocksOf(page: AgendaPage, hours: WeeklyHours | null): Block[] {
     if (block.type === 'busy' || Date.parse(block.endsAt) <= now || block.status === 'done') continue;
     if (clashes.length) block.problem = 'overlap';
     else if (hours) block.problem = page.hours.daysOff.includes(block.date) ? 'dayOff' : rangesOf(hours, page.hours.daysOff, block.date).some(([a, b]) => block.start >= a && block.end <= b) ? null : 'outside';
+    if (!block.problem && block.type === 'session' && page.sessions.find(s => s.id === block.id)?.googleBusy) block.problem = 'google';
   }
   return list;
 }
