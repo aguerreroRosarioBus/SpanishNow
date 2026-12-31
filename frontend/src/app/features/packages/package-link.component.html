@@ -22,7 +22,7 @@
         } @else if (auth.currentUser()?.role==='student' && !auth.impersonating()) {
           <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="buy(p)">{{ 'packages.link.buy' | t }}</button>
         } @else { <p role="status">{{ 'packages.link.student' | t }}</p> }
-        <p class="buy-muted buy-note"><app-icon name="credit-card" [size]="20" />{{ 'packages.shop.payNote' | t }}</p>
+        <p class="buy-muted buy-note"><app-icon name="credit-card" [size]="20" />{{ (p.paymentMethod==='both' ? 'packages.payoneer.payNoteBoth' : p.paymentMethod==='payoneer' ? 'packages.payoneer.payNotePayoneer' : 'packages.shop.payNote') | t }}</p>
       </aside>
     </div>
   } @else if (paused(); as pause) {

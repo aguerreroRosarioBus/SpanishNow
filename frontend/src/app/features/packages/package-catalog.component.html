@@ -18,6 +18,17 @@
         {{ (s.salesPausedAt ? 'packages.sales.resume' : 'packages.sales.pause') | t }}
       </button>
     </details>
+    <details class="sales-strip" aria-labelledby="payoneerTitle" data-testid="payoneer"><summary>
+      <span class="sales-icon"><app-icon name="credit-card" [size]="20" /></span>
+      <div class="sales-copy">
+        <h2 id="payoneerTitle">Payoneer</h2>
+        <p>{{ (s.payoneerEnabled ? 'packages.payoneer.on' : 'packages.payoneer.off') | t }}</p>
+      </div>
+      </summary><p class="mt-3 mb-0">{{ 'packages.payoneer.how' | t }}</p>
+      <button type="button" class="btn btn-secondary mt-3" data-testid="toggle-payoneer" [disabled]="busy()" (click)="togglePayoneer()">
+        {{ (s.payoneerEnabled ? 'packages.payoneer.turnOff' : 'packages.payoneer.turnOn') | t }}
+      </button>
+    </details>
     <details class="sales-strip" aria-labelledby="storefrontTitle" data-testid="storefront"><summary>
       <span class="sales-icon"><app-icon name="user" [size]="20" /></span>
       <div class="sales-copy">
@@ -99,6 +110,9 @@
                   <input class="form-control" readonly [value]="shared()?.url" (focus)="$any($event.target).select()" [attr.aria-label]="'packages.link.copy' | t">
                 }
               </div>
+            }
+            @if (settings()?.payoneerEnabled && item.status !== 'archived') {
+              <app-package-payment [item]="$any(item)" (saved)="replace($event)" />
             }
             <footer class="package-card__footer">
               <small>{{ 'packages.version' | t:{version:current.version} }}</small>

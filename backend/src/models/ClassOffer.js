@@ -19,6 +19,9 @@ module.exports = sequelize.define('ClassOffer', {
   seatsCovered: { type: D.TINYINT.UNSIGNED, allowNull: false },
   validityHours: { type: D.INTEGER, allowNull: false },
   hotmartProductId: D.STRING(40), hotmartOfferCode: D.STRING(40),
+  // Cómo se paga, según eligió la docente. Con 'payoneer' o 'both' el link es obligatorio.
+  paymentMethod: { type: D.ENUM('hotmart', 'payoneer', 'both'), allowNull: false, defaultValue: 'hotmart' },
+  payoneerUrl: D.STRING(500),
   idempotencyKey: D.STRING(64),
   sentAt: D.DATE, expiresAt: D.DATE, cancelledAt: D.DATE, cancelReason: D.STRING(500)
 }, { tableName: 'class_offers', timestamps: true });

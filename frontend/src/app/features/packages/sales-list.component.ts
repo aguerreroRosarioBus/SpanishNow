@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { TranslatePipe } from '../../core/i18n/translate.pipe';
 import { presentInstant } from '../../core/time/class-time';
@@ -24,7 +24,8 @@ import { TeacherPhotoComponent } from './teacher-photo.component';
         <li>
           <app-teacher-photo [name]="sale.buyerName || '·'" [size]="46" />
           <div class="who"><strong>{{ sale.buyerName }}</strong><p>{{ day(sale.createdAt) }}</p></div>
-          <p class="what">{{ title(i18n, sale) }}</p>
+          <p class="what">{{ title(i18n, sale) }}@if (sale.provider === 'payoneer') { · Payoneer }
+            @if (sale.canConfirm && sale.status === 'failed') { <button type="button" class="btn btn-secondary btn-sm late" (click)="received.emit(sale)">{{ 'packages.payoneer.received' | t }}</button> }</p>
           <strong class="amount">{{ money(sale.amount, sale.currency) }}</strong>
           <span class="tag" [attr.data-status]="sale.status">{{ ('packages.admin.orderStatus.' + sale.status) | t }}</span>
         </li>
@@ -42,6 +43,7 @@ import { TeacherPhotoComponent } from './teacher-photo.component';
     li + li { border-top: 1px solid var(--color-border); }
     .who p { color: var(--color-text-light); }
     .who, .what { overflow-wrap: anywhere; }
+    .late { display: block; margin-top: 8px; }
     .amount { font: 600 1.125rem/1.4 var(--font-heading); text-align: right; }
     .tag { justify-self: end; padding: 3px 10px; border-radius: 8px; background: var(--color-bg-dark); font-size: .9375rem; font-weight: 700; }
     .tag[data-status=paid] { background: var(--color-success-soft); color: var(--color-success-text); }
@@ -63,6 +65,8 @@ export class SalesListComponent {
   private readonly fmt = inject(ChatFormat);
   readonly title = packageTitle;
   readonly sales = input.required<ClassSale[]>();
+  /** Llegó el dinero de un pago de Payoneer que ya se había cerrado. */
+  readonly received = output<ClassSale>();
   readonly summary = input<SalesSummary | null>(null);
   /** Cada moneda por separado: nunca se suman entre sí. */
   readonly total = computed(() => this.summary()?.totals.map(t => this.money(t.amount, t.currency)).join(' + ') || '0');

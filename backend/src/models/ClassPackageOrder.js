@@ -9,12 +9,14 @@ module.exports = sequelize.define('ClassPackageOrder', {
   buyerId: { type: D.INTEGER, allowNull: false },
   amount: { type: D.INTEGER, allowNull: false },
   currency: { type: D.CHAR(3), allowNull: false },
-  provider: { type: D.ENUM('hotmart', 'fake'), allowNull: false },
+  provider: { type: D.ENUM('hotmart', 'fake', 'payoneer'), allowNull: false },
   status: { type: D.ENUM('pending', 'paid', 'failed', 'refunded', 'partially_refunded', 'paid_needs_review'), allowNull: false, defaultValue: 'pending' },
   // Sent to Hotmart as the tracking parameter; the webhook finds the order with it.
   checkoutRef: { type: D.CHAR(32), allowNull: false, unique: true },
   // Los intentos anteriores a la conexión docente conservan el destino compartido.
   hotmartConnectionId: D.UUID,
+  // Payoneer: link con el que paga el alumno y cuándo dijo que pagó.
+  payoneerUrl: D.STRING(500), buyerReportedAt: D.DATE,
   idempotencyKey: D.STRING(64),
   providerTransactionId: { type: D.STRING(64), unique: true },
   providerProductId: D.STRING(40), providerOfferCode: D.STRING(40),

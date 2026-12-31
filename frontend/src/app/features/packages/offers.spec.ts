@@ -15,7 +15,7 @@ const offer={id:10,conversationId:9,amount:9000,currency:'USD',sessionsCount:4,m
 describe('W05 ofertas UI',()=>{
   it('preview muestra destinatario, precio y términos; reintento conserva clave y nueva selección la cambia',()=>{
     const send=vi.fn().mockReturnValue(throwError(()=>new Error('network')));
-    TestBed.configureTestingModule({imports:[OfferCreateComponent],providers:[provideRouter([]),{provide:I18N_CATALOGS,multi:true,useValue:PACKAGE_MESSAGES},{provide:ActivatedRoute,useValue:{snapshot:{queryParamMap:convertToParamMap({conversationId:'9'})}}},{provide:ChatService,useValue:{get:()=>of({counterpart:{name:'Alumno ficticio'}})}},{provide:PackagesService,useValue:{list:()=>of([{id:2,status:'active',current}]),sendOffer:send,error:()=> 'Error'}}]});
+    TestBed.configureTestingModule({imports:[OfferCreateComponent],providers:[provideRouter([]),{provide:I18N_CATALOGS,multi:true,useValue:PACKAGE_MESSAGES},{provide:ActivatedRoute,useValue:{snapshot:{queryParamMap:convertToParamMap({conversationId:'9'})}}},{provide:ChatService,useValue:{get:()=>of({counterpart:{name:'Alumno ficticio'}})}},{provide:PackagesService,useValue:{settings:()=>of({}),list:()=>of([{id:2,status:'active',current}]),sendOffer:send,error:()=> 'Error'}}]});
     const f=TestBed.createComponent(OfferCreateComponent);f.detectChanges();const c=f.componentInstance;c.select(2);f.detectChanges();
     expect(f.nativeElement.textContent).toContain('Alumno ficticio');expect(f.nativeElement.textContent).toContain('USD');expect(f.nativeElement.querySelector('script')).toBeNull();
     c.send();c.send();expect(send.mock.calls[0][2]).toBe(send.mock.calls[1][2]);expect(send.mock.calls[0][1]).toEqual({templateVersionId:33});
@@ -30,7 +30,7 @@ describe('W05 ofertas UI',()=>{
 });
 describe('Tanda B: ofertas con plantillas sin versión',()=>{
   const setup=(items:unknown[],send=vi.fn(()=>of({id:77})))=>{
-    TestBed.configureTestingModule({imports:[OfferCreateComponent],providers:[provideRouter([]),{provide:I18N_CATALOGS,multi:true,useValue:PACKAGE_MESSAGES},{provide:ActivatedRoute,useValue:{snapshot:{queryParamMap:convertToParamMap({conversationId:'9'})}}},{provide:ChatService,useValue:{get:()=>of({counterpart:{id:5,name:'Alumno ficticio'}})}},{provide:PackagesService,useValue:{list:()=>of(items),sendOffer:send,error:()=> 'Error'}}]});
+    TestBed.configureTestingModule({imports:[OfferCreateComponent],providers:[provideRouter([]),{provide:I18N_CATALOGS,multi:true,useValue:PACKAGE_MESSAGES},{provide:ActivatedRoute,useValue:{snapshot:{queryParamMap:convertToParamMap({conversationId:'9'})}}},{provide:ChatService,useValue:{get:()=>of({counterpart:{id:5,name:'Alumno ficticio'}})}},{provide:PackagesService,useValue:{settings:()=>of({}),list:()=>of(items),sendOffer:send,error:()=> 'Error'}}]});
     TestBed.inject(I18nService).setLocale('es');
     const f=TestBed.createComponent(OfferCreateComponent);f.detectChanges();return {f,c:f.componentInstance,send};
   };
@@ -54,11 +54,18 @@ describe('Tanda B: ofertas con plantillas sin versión',()=>{
     const {f}=setup([{id:2,status:'active',templateKey:'individual-4x50',current}]);
     expect(f.nativeElement.querySelector('[data-testid="offer-empty"]')).toBeNull();expect(f.nativeElement.querySelector('#packageChoice')).toBeTruthy();
   });
+  it('las opciones se eligen tocándolas; dos paquetes iguales se distinguen por su nombre',()=>{
+    const {f,c}=setup([{id:2,status:'active',templateKey:'a',current},{id:3,status:'active',templateKey:'b',current:{...current,id:44,nameEs:'Conversación avanzada',priceAmount:10000}}]);
+    expect(f.nativeElement.querySelector('.send button')).toBeNull();expect(f.nativeElement.textContent).toContain('Elige un paquete para ver el total');
+    const labels=f.nativeElement.querySelectorAll('#packageChoice label');expect(labels[1].textContent).toContain('Conversación avanzada');
+    labels[1].querySelector('input').click();f.detectChanges();
+    expect(c.selectedId()).toBe(3);expect(f.nativeElement.querySelector('.send-price').textContent).toMatch(/USD\s100/);expect(f.nativeElement.querySelector('article').textContent).toContain('Lo que recibe Alumno');
+  });
   it('con un paquete individual activo con versión aparece en el selector aunque haya otro sin versión, y la oferta se envía (sandbox)',()=>{
     const {f,c,send}=setup([{id:1,status:'draft',templateKey:'individual-1x30',current:null},{id:2,status:'active',templateKey:'individual-4x50',current}]);
     expect(c.items().map(p=>p.id)).toEqual([2]);
-    const options=Array.from<HTMLElement>(f.nativeElement.querySelectorAll('#packageChoice option')).map(o=>o.textContent!.trim());
-    expect(options).toContain('Cuatro sesiones');
+    const options=Array.from<HTMLElement>(f.nativeElement.querySelectorAll('#packageChoice label')).map(o=>[...o.querySelectorAll('strong,small,b')].map(x=>x.textContent!.replace(/\s+/g,' ').trim()));
+    expect(options).toEqual([['4 clases de 50 min','90 días para usarlas','USD 90']]);
     c.select(2);f.detectChanges();expect(f.nativeElement.textContent).toContain('USD');expect(f.nativeElement.textContent).toContain('90 días');
     const button=Array.from<HTMLButtonElement>(f.nativeElement.querySelectorAll('button')).find(b=>b.textContent!.includes('Enviar esta oferta'));
     expect(button).toBeTruthy();c.send();
@@ -69,7 +76,7 @@ describe('Tanda B: ofertas con plantillas sin versión',()=>{
 describe('D-05: oferta sin conversación',()=>{
   it('redirige a Mensajes con un aviso y no consulta la conversación 0',()=>{
     const get=vi.fn();const list=vi.fn(()=>of([]));
-    TestBed.configureTestingModule({imports:[OfferCreateComponent],providers:[provideRouter([]),{provide:I18N_CATALOGS,multi:true,useValue:PACKAGE_MESSAGES},{provide:ActivatedRoute,useValue:{snapshot:{queryParamMap:convertToParamMap({})}}},{provide:ChatService,useValue:{get}},{provide:PackagesService,useValue:{list,error:()=> 'Error'}}]});
+    TestBed.configureTestingModule({imports:[OfferCreateComponent],providers:[provideRouter([]),{provide:I18N_CATALOGS,multi:true,useValue:PACKAGE_MESSAGES},{provide:ActivatedRoute,useValue:{snapshot:{queryParamMap:convertToParamMap({})}}},{provide:ChatService,useValue:{get}},{provide:PackagesService,useValue:{settings:()=>of({}),list,error:()=> 'Error'}}]});
     TestBed.inject(I18nService).setLocale('es');
     const router=TestBed.inject(Router);const nav=vi.spyOn(router,'navigate').mockResolvedValue(true);
     const toast=TestBed.inject(ToastService);

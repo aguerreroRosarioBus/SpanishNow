@@ -10,7 +10,7 @@ import { CALENDAR_MESSAGES } from '../../features/integrations/calendar.messages
 import { TUTORIAL_MESSAGES } from '../tutorials/tutorial.messages';
 
 /** C-01: el español de la interfaz usa tuteo neutro (tú), sin voseo rioplatense («Elegí», «tenés», «vos»). */
-const NOT_VOSEO = new Set(['está', 'aquí', 'allí', 'allá', 'ahí', 'así', 'acá', 'jamás', 'además', 'demás', 'detrás', 'atrás', 'después', 'través', 'inglés', 'francés', 'estás', 'estés', 'más', 'tú', 'sí', 'país', 'interés', 'mes', 'ves', 'vas']);
+const NOT_VOSEO = new Set(['está', 'aquí', 'allí', 'allá', 'ahí', 'así', 'acá', 'jamás', 'además', 'demás', 'detrás', 'atrás', 'después', 'través', 'inglés', 'francés', 'estás', 'estés', 'más', 'tú', 'sí', 'país', 'interés', 'mes', 'ves', 'vas', 'recibí']); // «Recibí el pago»: pasado, no voseo
 // Imperativos en -rá/-ná que se parecen al futuro («configurá» frente a «configurará»).
 const L = String.raw`(?<![\p{L}])`, R = String.raw`(?![\p{L}])`; // \b no entiende las tildes
 const VOSEO_AMBIGUOUS = new RegExp(`${L}(?:configur|import|registr|administr|acord|prepar|repar|gener|recarg|encontr|mir|pas|cobr|termin|borr|elimin)á${R}`, 'giu');

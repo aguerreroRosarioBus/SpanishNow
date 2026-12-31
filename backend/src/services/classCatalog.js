@@ -68,6 +68,9 @@ async function assertProductFree(productId, { transaction } = {}) {
   await require('./hotmartProductLocks').lock(productId, transaction);
   if (await Course.findOne({ where: { hotmartProductId: productId }, attributes: ['id'], transaction, lock: transaction.LOCK.UPDATE })) throw fail(409, 'hotmart_product_conflict');
 }
+// `stale`: el precio cambió después de guardar el link, así que no se usa hasta que la docente cargue otro.
+const payment = (row, current) => ({ method: row.paymentMethod, url: row.payoneerUrl ?? null,
+  stale: Boolean(row.payoneerUrl) && (!current || row.payoneerAmount !== current.priceAmount || row.payoneerCurrency !== current.currency) });
 async function present(row, { versions = false, publicView = false, transaction } = {}) {
   const current = await Version.findByPk(row.currentVersionId, { transaction });
   const currentPolicy = current && await Policy.findByPk(current.policyVersionId, { transaction });
@@ -80,7 +83,7 @@ async function present(row, { versions = false, publicView = false, transaction 
   // si quedó alguna versión guardada se devuelve la última para precargar «completar datos».
   const orphan = current ? null : await Version.findOne({ where: { templateId: row.id }, order: [['version', 'DESC']], transaction });
   const check = !publicView && row.hotmartCheck?.versionId === row.currentVersionId ? row.hotmartCheck : null;
-  return { id: row.id, teacherId: row.teacherId, templateKey: row.templateKey, status: row.status, ...(publicView ? {} : { hotmartCheck: check }), current: visible(current), policy: currentPolicy ? { version: currentPolicy.version, rules: currentPolicy.rules } : null,
+  return { id: row.id, teacherId: row.teacherId, templateKey: row.templateKey, status: row.status, ...(publicView ? {} : { hotmartCheck: check, payment: payment(row, current) }), current: visible(current), policy: currentPolicy ? { version: currentPolicy.version, rules: currentPolicy.rules } : null,
     ...(orphan ? { lastVersion: visible(orphan) } : {}),
     ...(versions ? { versions: (await Version.findAll({ where: { templateId: row.id }, order: [['version', 'DESC']], transaction })).map(visible) } : {}) };
 }
@@ -237,11 +240,12 @@ async function settings(user) {
 // defecto del modelo son 10 y 24; el tope evita cargar por error un descanso de días o un aviso de años.
 const SCHEDULE_LIMITS = { sessionBufferMinutes: 120, minLeadTimeHours: 720 };
 async function saveSettings(user, body) {
-  if (!only(body, ['salesPaused', 'acceptsInquiries', 'sessionBufferMinutes', 'minLeadTimeHours', 'websiteUrl'])) throw invalid();
+  if (!only(body, ['salesPaused', 'acceptsInquiries', 'sessionBufferMinutes', 'minLeadTimeHours', 'websiteUrl', 'payoneerEnabled'])) throw invalid();
   if (body.salesPaused === false) await require('./classPackageProvider').assertSelling({teacherId:user.id});
   const values = {};
-  for (const key of ['salesPaused', 'acceptsInquiries']) if (body[key] !== undefined && typeof body[key] !== 'boolean') throw invalid([key]);
+  for (const key of ['salesPaused', 'acceptsInquiries', 'payoneerEnabled']) if (body[key] !== undefined && typeof body[key] !== 'boolean') throw invalid([key]);
   if (body.salesPaused !== undefined) values.salesPausedAt = body.salesPaused ? new Date() : null;
+  if (body.payoneerEnabled !== undefined) values.payoneerEnabled = body.payoneerEnabled;
   if (body.acceptsInquiries !== undefined) values.acceptsInquiries = body.acceptsInquiries;
   if (body.websiteUrl !== undefined) values.websiteUrl = require('./teacherStorefront').websiteUrl(body.websiteUrl);
   for (const key of Object.keys(SCHEDULE_LIMITS)) if (body[key] !== undefined) {

@@ -19,6 +19,7 @@ function render(failure?:unknown, teacher:object={}) {
     {provide:AuthService,useValue:{currentUser,impersonating:signal(false)}},
     {provide:PackagesService,useValue:{link:()=>failure ? throwError(()=>failure) : of(page),claim}}
   ]});
+  TestBed.inject(I18nService).setLocale('en'); // sin depender del idioma que haya guardado otra prueba
   const fixture = TestBed.createComponent(PackageLinkComponent);
   fixture.detectChanges();
   return { fixture, root:fixture.nativeElement as HTMLElement, claim, currentUser };

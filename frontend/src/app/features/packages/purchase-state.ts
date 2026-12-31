@@ -6,7 +6,7 @@ export type RefundKind = 'requested' | 'processing' | 'refunded';
 export function refundKind(p: Pick<ClassPurchase, 'refund'>): RefundKind | null {
   const status = p.refund?.status;
   if (!status || status === 'reverted') return null; // aprobación revertida: la compra vuelve a ser normal
-  return status === 'confirmed' ? 'refunded' : status === 'queued' || status === 'manual_hotmart' ? 'processing' : 'requested';
+  return status === 'confirmed' ? 'refunded' : status === 'queued' || status === 'manual_hotmart' || status === 'manual_payoneer' ? 'processing' : 'requested';
 }
 
 /** Un reembolso aprobado o confirmado pesa más que «Cancelado»: la compra sigue guardada, pero ya no es utilizable. */

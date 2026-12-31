@@ -91,6 +91,8 @@ async function grant(order,offer,transaction){
   await Beneficiary.bulkCreate(people.map(b=>({purchaseId:purchase.id,userId:b.userId})),{transaction});
   await credits.apply({purchaseId:purchase.id,operation:'grant',units:offer.sessionsCount,operationKey:`grant:order:${order.id}`},{transaction});
   await offer.update({status:'paid'},{transaction});
+  // Un intento por el otro medio de pago que siga abierto ya no se espera; si igual llega dinero, queda en revisión.
+  await Order.update({status:'failed',failedAt:persistedSecond(new Date()),reviewReason:'paid_with_other_method'},{where:{offerId:offer.id,status:'pending',id:{[Op.ne]:order.id}},transaction});
   await outbox.cancel({aggregateType:'class_offers',aggregateId:offer.id,topicPrefix:'offer.expire'},{transaction});
   await outbox.enqueue({topic:'purchase.expire',aggregateType:'class_package_purchases',aggregateId:purchase.id,dedupeKey:`purchase.expire:${purchase.id}:initial`,payload:{},runAt:purchase.expiresAt},{transaction});
   await chat.appendSystemMessage(offer.conversationId,{eventCode:'package_payment_confirmed',offerId:offer.id,eventParams:{purchaseId:purchase.id,offerId:offer.id,units:offer.sessionsCount},dedupeKey:`order:${order.id}:paid`},{transaction});

@@ -15,7 +15,7 @@ import { toastFrom } from '../../core/services/toast.service';
   @if(v.orderStatus!=='refunded'){<p class="refund-class">{{('packages.refund.'+v.classification)|t}}</p>
   <p class="amount">{{'packages.refund.amount'|t:{amount:i18n.formatMoney(v.amount,v.currency)} }}</p>}
   <p class="muted">{{(mode()==='full_unused_then_review'?'packages.refund.policy':'packages.refund.legacy')|t:{period:period()} }}</p>
-  <p class="muted">{{'packages.refund.deadline'|t:{time:when(v.deadline),kind:('packages.refund.'+(v.deadlineVerified?'verified':'calculated')|t)} }}</p>
+  <p class="muted">{{'packages.refund.deadline'|t:{time:when(v.deadline),kind:('packages.refund.'+(v.deadlineVerified?'verified':v.provider==='payoneer'?'calculatedPayoneer':'calculated')|t)} }}</p>
   @if(v.orderStatus!=='refunded'){<p class="muted">{{'packages.refund.breakdown'|t:{available:v.available,reserved:v.reserved,consumed:v.consumed} }}</p>}
   @if(v.reservationsPending){<p class="muted">{{'packages.refund.reservations'|t}}</p>}
   @if(v.orderStatus!=='refunded'){<p class="muted">{{'packages.refund.notReturned'|t}}</p>}

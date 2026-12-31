@@ -59,14 +59,13 @@ for (const locale of ['es', 'en'] as const) {
   test(`${locale}: nueva oferta, destinatario y resumen sin enviar al seleccionar`, async ({ page }, info) => {
     const { errors, writes } = await setup(page, locale);
     await page.goto('/teacher/class-offers/new?conversationId=1');
-    await expect(page.locator('.recipient-strip')).toContainText('Jane');
-    await page.locator('#packageChoice').selectOption({ label: locale === 'es' ? 'Conversación individual' : 'Individual conversation' });
-    await expect(page.locator('.summary-price')).toContainText('90');
-    await sameHeight(page.locator('.send-actions .btn-primary'), page.locator('.send-actions .btn-secondary'));
-    await expect(page.locator('.preview-expectations dd')).toHaveCount(1);
+    await expect(page.getByTestId('offer-recipient')).toContainText('Jane');
+    await page.locator('#packageChoice input').first().check();
+    await expect(page.locator('.send-price')).toContainText('90');
+    await expect(page.locator('.expectations dd')).toHaveCount(1);
     await page.locator('.language-select').selectOption(locale === 'es' ? 'en' : 'es');
-    await expect(page.locator('.summary-price')).toContainText('90');
-    await expect(page.locator('#packageChoice')).not.toHaveValue('0');
+    await expect(page.locator('.send-price')).toContainText('90');
+    await expect(page.locator('#packageChoice input').first()).toBeChecked();
     await healthy(page, errors); expect(writes).toEqual(['PATCH /me/preferences']);
     await page.screenshot({ path: info.outputPath('nueva-oferta.png'), fullPage: true });
   });
