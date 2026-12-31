@@ -453,7 +453,8 @@ Notas de W04 (1.1): el contexto (`{ type: course|package|session, id }`) viaja e
 
 | Método y ruta | Uso |
 | --- | --- |
-| `GET` / `PATCH /api/teacher/class-settings` | Pausa de ventas, consultas, descanso entre clases (`sessionBufferMinutes`, 0–120) y aviso mínimo (`minLeadTimeHours`, 0–720); valida enteros y es todo o nada |
+| `GET` / `PATCH /api/teacher/class-settings` | Pausa de ventas, consultas, descanso entre clases (`sessionBufferMinutes`, 0–120) y aviso mínimo (`minLeadTimeHours`, 0–720); valida enteros y es todo o nada. W37: `websiteUrl` (https, sin credenciales, o `null`); la lectura incluye `photoUrl` |
+| `POST` / `DELETE /api/teacher/class-settings/photo` | W37. Foto del docente (`multipart`, campo `photo`; JPG, PNG o WebP hasta 5 MB); `413 photo_too_large` |
 | `GET /api/teacher/class-packages` | Plantillas propias (`?teacherId=` con `class_packages.manage_all`) |
 | `POST /api/teacher/class-packages` | Crear plantilla + versión 1 (`draft`) |
 | `POST /api/teacher/class-packages/import-initial` | Importar explícitamente las seis variantes como borradores; idempotente, no pisa las existentes; `?teacherId=` solo con capacidad global |
@@ -463,7 +464,9 @@ Notas de W04 (1.1): el contexto (`{ type: course|package|session, id }`) viaja e
 | `GET` / `PUT` / `DELETE /api/teacher/class-packages/hotmart/api` | W28: estado, conectar `{ clientId, clientSecret, basic }` y desconectar la consulta a Hotmart (§7.8); las claves no se devuelven |
 | `GET /api/teacher/class-packages/hotmart/api/products` y `…/products/:productId/offers` | W28: productos y precios de la cuenta conectada |
 | `POST /api/teacher/class-packages/hotmart/api/sync` | W28: buscar pagos ahora; 10 por hora |
-| `GET /api/public/teachers/:id/class-packages` | *Pública*: catálogo activo con instantánea vigente |
+| `GET /api/public/teachers/:id/class-packages` | *Pública*: catálogo activo con instantánea vigente. W37: `teacher.photoUrl`; en pausa devuelve los paquetes con `salesPaused: true`; se lee desde cualquier origen, sin credenciales |
+| `GET /api/public/class-packages/:id` | *Pública* (W36). W37: agrega `teacher.photoUrl`, `teacher.websiteUrl` y `refundWindowHours`; en pausa responde `409 sales_paused` con `params { teacher, photoUrl, websiteUrl }` |
+| `GET /api/teacher/class-sales?before` | Ventas propias, de a 50. W37: cada una trae `sessionsCount` y `minutesPerSession`; la primera página trae `summary { paid, pending, totals[{ currency, amount }] }`, sin sumar monedas |
 | `GET /api/admin/class-teachers`, `PATCH /api/admin/class-teachers/:userId` | `class_teachers.manage`: activar docentes |
 | `GET` / `POST /api/admin/class-policies` | `class_packages.manage_all`: versiones de política |
 
