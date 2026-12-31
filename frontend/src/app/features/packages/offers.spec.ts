@@ -54,11 +54,18 @@ describe('Tanda B: ofertas con plantillas sin versión',()=>{
     const {f}=setup([{id:2,status:'active',templateKey:'individual-4x50',current}]);
     expect(f.nativeElement.querySelector('[data-testid="offer-empty"]')).toBeNull();expect(f.nativeElement.querySelector('#packageChoice')).toBeTruthy();
   });
+  it('las opciones se eligen tocándolas; dos paquetes iguales se distinguen por su nombre',()=>{
+    const {f,c}=setup([{id:2,status:'active',templateKey:'a',current},{id:3,status:'active',templateKey:'b',current:{...current,id:44,nameEs:'Conversación avanzada',priceAmount:10000}}]);
+    expect(f.nativeElement.querySelector('.send button')).toBeNull();expect(f.nativeElement.textContent).toContain('Elige un paquete para ver el total');
+    const labels=f.nativeElement.querySelectorAll('#packageChoice label');expect(labels[1].textContent).toContain('Conversación avanzada');
+    labels[1].querySelector('input').click();f.detectChanges();
+    expect(c.selectedId()).toBe(3);expect(f.nativeElement.querySelector('.send-price').textContent).toMatch(/USD\s100/);expect(f.nativeElement.querySelector('article').textContent).toContain('Lo que recibe Alumno');
+  });
   it('con un paquete individual activo con versión aparece en el selector aunque haya otro sin versión, y la oferta se envía (sandbox)',()=>{
     const {f,c,send}=setup([{id:1,status:'draft',templateKey:'individual-1x30',current:null},{id:2,status:'active',templateKey:'individual-4x50',current}]);
     expect(c.items().map(p=>p.id)).toEqual([2]);
-    const options=Array.from<HTMLElement>(f.nativeElement.querySelectorAll('#packageChoice option')).map(o=>o.textContent!.trim());
-    expect(options).toContain('Cuatro sesiones');
+    const options=Array.from<HTMLElement>(f.nativeElement.querySelectorAll('#packageChoice label')).map(o=>[...o.querySelectorAll('strong,small,b')].map(x=>x.textContent!.replace(/\s+/g,' ').trim()));
+    expect(options).toEqual([['4 clases de 50 min','90 días para usarlas','USD 90']]);
     c.select(2);f.detectChanges();expect(f.nativeElement.textContent).toContain('USD');expect(f.nativeElement.textContent).toContain('90 días');
     const button=Array.from<HTMLButtonElement>(f.nativeElement.querySelectorAll('button')).find(b=>b.textContent!.includes('Enviar esta oferta'));
     expect(button).toBeTruthy();c.send();

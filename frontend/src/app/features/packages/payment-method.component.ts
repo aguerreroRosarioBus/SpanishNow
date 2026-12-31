@@ -34,9 +34,9 @@ export const paymentReady = (method: PaymentMethod, url: string) => method === '
   styles: [`
     :host { display: block; container-type: inline-size; }
     fieldset { margin: 0; padding: 0; border: 0; }
-    legend { margin: 0 0 12px; font-size: 1rem; font-weight: 700; }
+    legend { margin: 0 0 16px; font: 600 1.25rem/1.3 var(--font-heading); }
     .options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-    @container (max-width: 620px) { .options { grid-template-columns: 1fr; } }
+    @container (max-width: 520px) { .options { grid-template-columns: 1fr; } }
     .options label { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; padding: 12px 14px; border: 1px solid var(--color-card-border); border-radius: 12px; background: #fff; cursor: pointer; }
     .options input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--color-ink); }
     .options .is-chosen { border-color: var(--color-ink); background: var(--color-warning-soft); }

@@ -242,7 +242,7 @@ test('catálogo y oferta: practicar selección y edición no guarda ni envía', 
   await page.keyboard.press('Escape'); expect(writes).toEqual([]);
   await page.goto('/teacher/class-offers/new?conversationId=1');
   await page.getByTestId('screen-help').click(); await next(page);
-  await page.locator('#packageChoice').selectOption({ label: 'Cuatro clases individuales' });
+  await page.locator('#packageChoice input').first().check();
   await expect(page.locator('.driver-popover-title')).toHaveText('Revisar antes de enviar');
   await finish(page); expect(writes).toEqual([]);
   await page.goto('/class-offers/1'); await page.getByTestId('screen-help').click();
