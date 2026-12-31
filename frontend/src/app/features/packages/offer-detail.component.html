@@ -25,6 +25,11 @@
       </section>
     } @else if (paid() && purchase() === undefined) {
       <p class="state-box loading-text" role="status">{{ 'packages.loading' | t }}</p>
+    } @else if (o.canManage) {
+      @if (!conditionsComplete()) {
+        <p class="alert alert-warning" role="alert" data-testid="incomplete-offer">{{ 'packages.ui.incompleteOffer' | t }}</p>
+      }
+      <app-offer-tracking [offer]="o" [busy]="busy()" (refresh)="reload()" (cancelled)="cancel($event)"><ng-container [ngTemplateOutlet]="conditions" /></app-offer-tracking>
     } @else {
       <div class="offer-layout">
         <article class="offer-card">
@@ -72,21 +77,12 @@
           @if (o.status==='expired') {
             <p class="offer-note">{{ 'packages.offer.expiredOn' | t:{time:instant(o.expiresAt),zone:fmt.timeZone()} }}</p>
           }
-          @if (o.canManage && (o.status==='sent' || o.status==='checkout_pending')) {
-            <details class="offer-more">
-              <summary>{{ 'packages.ui.manageOffer' | t }}</summary>
-              <label for="cancelReason" class="form-label">{{ 'packages.offer.cancelReason' | t }}</label>
-              <input id="cancelReason" class="form-control" maxlength="500" [ngModel]="reason()" (ngModelChange)="reason.set($event)">
-              <button type="button" class="btn btn-outline-danger" [disabled]="busy() || !reason().trim()" (click)="cancel()">{{ 'packages.offer.cancel' | t }}</button>
-              <a routerLink="/teacher/class-offers/new" [queryParams]="{conversationId:o.conversationId,replacesOfferId:o.id,cohortId:o.cohortId}">{{ 'packages.offer.replace' | t }}</a>
-            </details>
-          }
         </aside>
       </div>
     }
     <!-- Los mismos textos completos antes de pagar y después de comprar. -->
     <ng-template #conditions>
-      <details class="offer-more" data-testid="offer-conditions" [open]="!o.canCheckout">
+      <details class="offer-more" data-testid="offer-conditions" [open]="!o.canCheckout && !o.canManage">
         <summary>{{ 'packages.shop.conditions' | t }}</summary>
         <dl class="offer-facts">
           <div><dt>{{ 'packages.shop.package' | t }}</dt><dd>{{ name() }}</dd></div>

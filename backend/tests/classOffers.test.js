@@ -25,6 +25,7 @@ test('lecturas privadas incluso con permisos admin; impersonación y compra por 
   const w=await packageWorld();const offer=(await send(w)).body;
   expect((await as(w.buyer).get(`/api/class-offers/${offer.id}`)).status).toBe(200);
   await w.other.update({permissions:['class_packages.manage_all','class_payments.review']});
+  expect((await as(w.teacher).get(`/api/class-offers/${offer.id}`)).body.buyerName).toBe(w.buyer.name);expect((await as(w.buyer).get(`/api/class-offers/${offer.id}`)).body).not.toHaveProperty('buyerName');
   for(const url of [`/api/class-offers/${offer.id}`,`/api/conversations/${w.conversation.id}/offers`])expect((await as(w.other).get(url)).status).toBe(404);
   expect((await as(w.buyer).post(`/api/conversations/${w.conversation.id}/offers`,{templateVersionId:w.version.id}).set('Idempotency-Key',randomUUID())).status).toBe(403); // el control previo de Zoom corta antes a quien no es docente
   const token=require('jsonwebtoken').sign({id:w.buyer.id,impersonatedBy:w.other.id},process.env.JWT_SECRET);

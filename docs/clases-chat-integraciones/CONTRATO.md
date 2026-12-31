@@ -485,7 +485,7 @@ Notas de W04 (1.1): el contexto (`{ type: course|package|session, id }`) viaja e
 | --- | --- |
 | `POST /api/conversations/:id/offers` | Docente crea y envía (`Idempotency-Key`); `{ templateVersionId, cohortId?, beneficiaryIds? }`; `409 sales_paused`, `409 hotmart_mapping_missing`, `409 group_incomplete` |
 | `GET /api/conversations/:id/offers` | Ofertas de la conversación (participantes) |
-| `GET /api/class-offers/:id` | Detalle con snapshot (docente emisor y comprador/beneficiarios) |
+| `GET /api/class-offers/:id` | Detalle con snapshot (docente emisor y comprador/beneficiarios). W37: `buyerName`, solo para la docente emisora |
 | `POST /api/class-offers/:id/cancel` | Docente; `{ reason }` |
 | `POST /api/class-offers/:id/replace` | Docente; crea otra con `replacesOfferId` |
 | `POST /api/class-offers/:id/checkout` | Comprador; iniciar o reutilizar; el link vigente se reutiliza y uno vencido (`checkoutExpiresAt`) se cierra y se reemplaza por otro; `409 offer_not_payable`, `409 offer_expired`, `503 payments_unavailable` |

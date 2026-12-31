@@ -80,3 +80,25 @@ describe('W37 pago y confirmación',()=>{
    }
  });
 });
+describe('W37 oferta enviada, vista por la docente',()=>{
+ const sent={...offer,canCheckout:false,canManage:true,buyerName:'Noah Prueba',sentAt:'2026-12-31T16:16:00Z'};
+ const open=(extra:object={},api:object={})=>{const f=fixture({offer:()=>of({...sent,...extra}),error:()=> 'Error',...api});TestBed.inject(I18nService).setLocale('es');f.detectChanges();return {f,root:f.nativeElement as HTMLElement};};
+ const states=(root:HTMLElement)=>[...root.querySelectorAll('.steps li')].map(li=>li.getAttribute('data-state'));
+ it('dice para quién es, en qué está y qué puede hacer; las condiciones quedan plegadas',()=>{
+   const {root}=open();
+   expect(root.querySelector('h1')!.textContent).toBe('Oferta para Noah Prueba');expect(states(root)).toEqual(['done','now','next']);expect(root.textContent).toContain('Esperando el pago');
+   expect(root.querySelector('.btn-primary')!.getAttribute('href')).toBe('/messages/9');expect(root.textContent).toContain('Escribirle a Noah');expect(root.querySelector(`a[href*="replacesOfferId=${offer.id}"]`)).toBeTruthy();
+   expect(root.querySelector<HTMLDetailsElement>('[data-testid="offer-conditions"]')!.open).toBe(false);expect(root.querySelector('[data-testid="pay-button"]')).toBeNull();
+ });
+ it('cancelar pide un motivo y conserva el nombre del alumno',()=>{
+   const cancelOffer=vi.fn((_id:number,_reason:string)=>of({...offer,status:'cancelled'}));const {f,root}=open({},{cancelOffer});
+   const input=root.querySelector<HTMLInputElement>('#cancelReason')!,button=root.querySelector<HTMLButtonElement>('[data-testid="cancel-offer"] button')!;
+   expect(button.disabled).toBe(true);input.value=' Cambio de plan ';input.dispatchEvent(new Event('input'));f.detectChanges();button.click();f.detectChanges();
+   expect(cancelOffer).toHaveBeenCalledWith(offer.id,'Cambio de plan');expect(root.querySelector('h1')!.textContent).toBe('Oferta para Noah Prueba');
+   expect(states(root)).toEqual(['done','stopped']);expect(root.querySelector('[data-testid="cancel-offer"]')).toBeNull();expect(root.textContent).toContain('Enviar otra oferta');
+ });
+ it('pagada lleva a los paquetes vendidos; vencida ofrece enviar otra',()=>{
+   const paid=open({status:'paid'}).root;expect(states(paid)).toEqual(['done','done','done']);expect(paid.querySelector('a[href="/teacher/class-purchases"]')).toBeTruthy();expect(paid.querySelector('[data-testid="cancel-offer"]')).toBeNull();
+   TestBed.resetTestingModule();const expired=open({status:'expired'}).root;expect(expired.textContent).toContain('La oferta venció sin pago');expect(states(expired)).toEqual(['done','stopped']);
+ });
+});

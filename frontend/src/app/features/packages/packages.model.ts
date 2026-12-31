@@ -29,7 +29,7 @@ export interface SalesSummary { paid: number; pending: number; totals: { currenc
 export interface ScheduleRules { sessionBufferMinutes: number; minLeadTimeHours: number }
 export const SCHEDULE_LIMITS: ScheduleRules = { sessionBufferMinutes: 120, minLeadTimeHours: 720 };
 export interface ClassOffer {
-  canCheckout?:boolean;canManage?:boolean;teacher?:TeacherFace;
+  canCheckout?:boolean;canManage?:boolean;teacher?:TeacherFace;/** Solo para la docente que la envió. */buyerName?:string|null;
   id: number; conversationId: number; teacherId: number; buyerId: number; cohortId: number | null;
   templateVersionId: number; status: 'draft'|'sent'|'checkout_pending'|'paid'|'expired'|'cancelled'|'replaced';
   amount: number; currency: string; sessionsCount: number; minutesPerSession: number; seatsCovered: number;

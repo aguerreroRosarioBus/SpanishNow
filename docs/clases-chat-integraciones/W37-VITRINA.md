@@ -5,8 +5,10 @@ La vitrina es la landing (`spanishnow.ar`); la plataforma no tiene página comer
 ## Qué cambia para cada uno
 
 - **Alumno.** Página de compra con foto, qué incluye y precio a la vista; pago con el total y las condiciones completas en un desplegable; bienvenida al confirmarse el pago, con el paso siguiente. En **Mis paquetes** hay un reloj por clase: la porción pintada es lo que dura y el dibujo dice si está usada, reservada o por agendar.
-- **Docente.** **Ventas** abre con los totales confirmados por moneda, antes de comisiones. **Paquetes vendidos** muestra una barra por clase. En **Paquetes → Tu foto y tu página** sube su foto y guarda la dirección de la página con todos sus paquetes.
+- **Docente.** **Ventas** abre con los totales confirmados por moneda, antes de comisiones. **Paquetes vendidos** muestra una barra por clase. Una oferta enviada dice para quién es, en qué paso está (enviada, pago, clases en la cuenta) y qué se puede hacer con ella. En **Paquetes → Tu foto y tu página** sube su foto y guarda la dirección de la página con todos sus paquetes.
 - **Pausa.** Un enlace de compra con las ventas en pausa lo explica y lleva a la página del docente, donde está la lista de espera.
+
+El buscador y el filtro de paquetes aparecen desde 2 paquetes, para el alumno y para la docente (decisión de Andrés).
 
 La docente propone los horarios y el alumno los acepta (regla vigente de la agenda). Por eso el botón principal es «Coordinar una clase» y abre el chat.
 

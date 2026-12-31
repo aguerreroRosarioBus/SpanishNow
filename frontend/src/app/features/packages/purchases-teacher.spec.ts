@@ -11,13 +11,13 @@ import {ChatFormat} from '../chat/chat-format';
 const base={id:3,offerId:10,buyerId:4,teacherId:2,version:1,status:'active',expiresAt:'2026-12-05T00:00:00Z',paidAt:'2026-10-23T00:00:00Z',pausedAt:null,pauseCount:0,minutesPerSession:50,seatsCovered:1,balance:{granted:4,available:4,reserved:0,consumed:0,expired:0,refunded:0}};
 const snap={nameEn:'Four sessions',nameEs:'Cuatro sesiones',sessionsCount:4,validityHours:2160,templateVersion:1,policyVersion:1,policy:{maxPauses:1,refundWindowHours:360,refundMode:'x'}};
 let last:HTMLElement;
-function render(snapshot:object,opts:{teacher?:boolean;purchase?:object;fail?:boolean}={}){
+function render(snapshot:object,opts:{teacher?:boolean;purchase?:object;fail?:boolean;amount?:number}={}){
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({imports:[PurchasesComponent],providers:[provideRouter([]),{provide:I18N_CATALOGS,multi:true,useValue:PACKAGE_MESSAGES},
     {provide:ChatFormat,useValue:{timeZone:()=> 'America/Argentina/Cordoba'}},
     {provide:ActivatedRoute,useValue:{snapshot:{data:{teacher:opts.teacher===true}},paramMap:of(convertToParamMap({}))}},
     {provide:AuthService,useValue:{currentUser:()=>({id:4})}},
-    {provide:PackagesService,useValue:{purchases:()=>opts.fail?throwError(()=>({status:500})):of([{...base,snapshot,...(opts.purchase??{})}]),error:()=> 'Error'}}]});
+    {provide:PackagesService,useValue:{purchases:()=>opts.fail?throwError(()=>({status:500})):of(Array.from({length:opts.amount??1},(_,i)=>({...base,id:base.id+i,snapshot,...(opts.purchase??{})}))),error:()=> 'Error'}}]});
   TestBed.inject(I18nService).setLocale('es');
   const f=TestBed.createComponent(PurchasesComponent);f.detectChanges();last=f.nativeElement as HTMLElement;return last.textContent as string;
 }
@@ -133,5 +133,13 @@ describe('W37 relojes de clases',()=>{
     expect(head({status:'exhausted',balance:{...balance,available:0,reserved:1,consumed:3}})).toBe('Ya agendaste todas tus clases');
     expect(head({status:'exhausted',balance:{...balance,available:0,consumed:4}})).toBe('Ya usaste todas tus clases');
     expect(head({status:'expired'})).toBe('Este paquete venció');expect(head({status:'paused',pausedAt:'2026-12-01T00:00:00Z'})).toBe('Tu paquete está en pausa');
+  });
+});
+describe('W37 buscador de paquetes',()=>{
+  it('aparece desde 2 paquetes, para el alumno y para la docente',()=>{
+    for(const teacher of [false,true]) for(const amount of [1,2]){
+      render(snap,{teacher,amount});
+      expect(last.querySelectorAll('#purchaseSearch, #purchaseStatus').length).toBe(amount>1?2:0);
+    }
   });
 });

@@ -1,6 +1,5 @@
 import { DOCUMENT } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, switchMap, takeUntil } from 'rxjs';
@@ -19,9 +18,10 @@ import { presentInstant } from '../../core/time/class-time';
 import { firstName, packageTitle, shortMoney } from './package-text';
 import { Perk, PerkListComponent } from './perk-list.component';
 import { TeacherPhotoComponent } from './teacher-photo.component';
+import { OfferTrackingComponent } from './offer-tracking.component';
 import { NgTemplateOutlet } from '@angular/common';
 import { toastFrom } from '../../core/services/toast.service';
-@Component({selector:'app-offer-detail',standalone:true,imports:[FormsModule,RouterLink,TranslatePipe,LegalConsentComponent,IconComponent,PerkListComponent,TeacherPhotoComponent,NgTemplateOutlet],templateUrl:'./offer-detail.component.html',styleUrl:'./offer-detail.component.scss'})
+@Component({selector:'app-offer-detail',standalone:true,imports:[RouterLink,TranslatePipe,LegalConsentComponent,IconComponent,PerkListComponent,TeacherPhotoComponent,OfferTrackingComponent,NgTemplateOutlet],templateUrl:'./offer-detail.component.html',styleUrl:'./offer-detail.component.scss'})
 export class OfferDetailComponent implements OnInit {
   constructor() { toastFrom(() => this.error()); }
   readonly api=inject(PackagesService); readonly i18n=inject(I18nService); readonly fmt=inject(ChatFormat);
@@ -69,7 +69,7 @@ export class OfferDetailComponent implements OnInit {
   readonly statusShown=computed(()=>!(this.payable()&&!this.order()));
   money(amount:number,currency:string){return shortMoney(this.i18n,amount,currency);}
   moment(value:string){try{return presentInstant(value,this.fmt.timeZone(),this.i18n.locale());}catch{return null;}}
-  accepted=signal(false);busy=signal(false);reason=signal('');private key=crypto.randomUUID();private routeChanges=new Subject<void>();
+  accepted=signal(false);busy=signal(false);private key=crypto.randomUUID();private routeChanges=new Subject<void>();
   ngOnInit(){this.route.paramMap.pipe(switchMap(p=>{this.routeChanges.next();this.busy.set(false);this.failure.set(null);this.offer.set(null);this.order.set(null);this.purchaseId.set(null);this.purchase.set(undefined);this.accepted.set(false);this.key=crypto.randomUUID();return this.api.offer(Number(p.get('id')));}),takeUntilDestroyed(this.destroyRef)).subscribe({next:o=>{this.offer.set(o);if(o.canCheckout)this.loadState(o.id);},error:e=>this.failure.set(e)});}
   instant(value:string){return this.i18n.formatInstant(value,this.fmt.timeZone());}
   private loadState(id:number){this.api.checkoutState(id).pipe(takeUntil(this.routeChanges),takeUntilDestroyed(this.destroyRef)).subscribe({next:s=>this.apply(s),error:e=>this.failure.set(e)});}
@@ -84,6 +84,6 @@ export class OfferDetailComponent implements OnInit {
     },error:e=>{this.failure.set(e);this.busy.set(false);}});
   }
   completeFake(){const o=this.offer();if(!o||this.order()?.provider!=='fake'||this.busy())return;this.busy.set(true);this.failure.set(null);this.api.fakeComplete(o.id).pipe(takeUntil(this.routeChanges),takeUntilDestroyed(this.destroyRef)).subscribe({next:s=>{this.apply(s);this.busy.set(false);},error:e=>{this.failure.set(e);this.busy.set(false);}});}
-  cancel(){const o=this.offer();if(!o||!o.canManage||!this.reason().trim()||this.busy())return;this.busy.set(true);this.api.cancelOffer(o.id,this.reason().trim()).pipe(takeUntil(this.routeChanges),takeUntilDestroyed(this.destroyRef)).subscribe({next:s=>{this.offer.set({...s,canManage:true,teacher:o.teacher});this.busy.set(false);},error:e=>{this.failure.set(e);this.busy.set(false);}});}
+  cancel(reason:string){const o=this.offer();if(!o||!o.canManage||!reason||this.busy())return;this.busy.set(true);this.api.cancelOffer(o.id,reason).pipe(takeUntil(this.routeChanges),takeUntilDestroyed(this.destroyRef)).subscribe({next:s=>{this.offer.set({...s,canManage:true,teacher:o.teacher,buyerName:o.buyerName});this.busy.set(false);},error:e=>{this.failure.set(e);this.busy.set(false);}});}
   validityLabel(hours: number) { return formatPackageValidity(this.i18n, hours); }
 }
