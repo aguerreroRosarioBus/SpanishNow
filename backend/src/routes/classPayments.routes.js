@@ -35,7 +35,7 @@ router.get('/teacher/class-sales',...secure,requireFeature('class_packages'),wra
   const rows=await Order.findAll({
     where:before===undefined?{}:{id:{[Op.lt]:Number(before)}},
     include:[
-      {association:'offer',where:{teacherId:req.user.id},attributes:['snapshot']},
+      {association:'offer',where:{teacherId:req.user.id},attributes:['snapshot','sessionsCount','minutesPerSession']},
       {association:'buyer',attributes:['name']}
     ],
     order:[['id','DESC']],limit:pageSize+1

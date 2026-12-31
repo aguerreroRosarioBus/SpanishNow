@@ -84,6 +84,7 @@ test('totales de ventas: separan moneda, descuentan reembolsos y no cuentan vent
   await order('refunded', 9000, 'USD', 9000); await order('failed', 9000); await order('paid_needs_review', 9000); await order('pending', 6000);
   const other = await packageWorld();
   const mine = (await as(w.teacher).get('/api/teacher/class-sales').expect(200)).body;
+  expect(mine.items[0]).toMatchObject({ sessionsCount: expect.any(Number), minutesPerSession: expect.any(Number) }); // la pantalla arma «4 clases de 50 minutos»
   expect(mine.summary).toEqual({ paid: 3, pending: 1, totals: [{ currency: 'EUR', amount: 5000 }, { currency: 'USD', amount: 14000 }] });
   expect((await as(w.teacher).get('/api/teacher/class-sales?before=' + mine.items[0].id).expect(200)).body.summary).toBeUndefined();
   expect((await as(other.teacher).get('/api/teacher/class-sales').expect(200)).body.summary).toEqual({ paid: 0, pending: 0, totals: [] });
