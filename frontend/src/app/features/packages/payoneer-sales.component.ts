@@ -59,6 +59,8 @@ import { TeacherPhotoComponent } from './teacher-photo.component';
       [confirmText]="(target?.received === false ? 'packages.payoneer.notReceived' : 'packages.payoneer.received') | t"
       (confirmed)="answer()" (cancelled)="ask.set(null)" />`,
   styles: [`
+    :host { display: block; width: 100%; }
+    :host:not(:has(.waiting)) { position: absolute; width: 0; } /* sin pagos por revisar no ocupa lugar en la grilla */
     p { margin: 0; }
     .waiting { padding: 24px 28px; border: 2px solid var(--color-amber); border-radius: var(--radius-lg); background: #fff; }
     h2 { margin: 0 0 8px; font-size: 1.25rem; }

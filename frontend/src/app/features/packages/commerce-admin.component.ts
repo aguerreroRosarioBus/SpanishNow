@@ -125,7 +125,7 @@ template:`
     <div class="item-head"><h4>{{'packages.admin.refundTitle'|t:{buyer:v.buyerName||('packages.admin.purchase'|t),purchase:v.purchaseId} }}</h4></div>
     @if(v.teacherName){<p class="notice">{{'packages.admin.refundTeacher'|t:{teacher:v.teacherName} }}</p>}
     <p>{{'packages.refund.amount'|t:{amount:i18n.formatMoney(v.amount,v.currency)} }}</p><p>{{('packages.refund.'+v.classification)|t}}</p>
-    <p>{{'packages.refund.deadline'|t:{time:i18n.formatInstant(v.deadline,fmt.timeZone()),kind:('packages.refund.'+(v.deadlineVerified?'verified':'calculated')|t)} }}</p>
+    <p>{{'packages.refund.deadline'|t:{time:i18n.formatInstant(v.deadline,fmt.timeZone()),kind:('packages.refund.'+(v.deadlineVerified?'verified':v.provider==='payoneer'?'calculatedPayoneer':'calculated')|t)} }}</p>
     <p class="notice">{{'packages.refund.breakdown'|t:{available:v.available,reserved:v.reserved,consumed:v.consumed} }}</p>
     <p>{{('packages.refund.type.'+r.type)|t}}: {{r.reason}} · {{('packages.refund.status.'+r.status)|t}}</p>
     @for(u of r.updates;track $index){<p class="notice">{{i18n.formatInstant(u.createdAt,fmt.timeZone())}} · {{('packages.refund.status.'+u.status)|t}} · {{u.reason}}@if(u.message){<span> · {{'packages.admin.buyerMessage'|t}}: {{u.message}}</span>}</p>}
