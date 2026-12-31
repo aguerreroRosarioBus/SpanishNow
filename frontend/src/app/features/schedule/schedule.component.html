@@ -1,4 +1,4 @@
-<div class="page-container schedule-page pilot-ui">
+<div class="page-container schedule-page pilot-ui" [class.is-wide]="view() !== 'list'">
   <div class="page-header">
     <h1 class="page-title">{{ 'schedule.title' | t }}</h1>
     @if (teacher() && features.enabled('class_scheduling')) {
@@ -15,7 +15,12 @@
       </div>
     }
   </div>
-  @if (zoneConfirmed() && !zoneEditorOpen()) {
+  @if (teacher() && features.enabled('class_scheduling')) {
+    <nav class="filter-chips" [attr.aria-label]="'agenda.views' | t">
+      @for (v of views; track v) { <button type="button" class="filter-chip" [class.is-active]="view() === v" [attr.aria-current]="view() === v ? 'page' : null" [attr.data-view]="v" (click)="show(v)">{{ 'agenda.view.' + v | t }}</button> }
+    </nav>
+  }
+  @if (zoneConfirmed() && !zoneEditorOpen() && view() !== 'week') {
     <section class="zone-box zone-saved" aria-labelledby="zoneSummaryTitle">
       <span class="zone-mark"><app-icon name="clock" [size]="20" /></span>
       <div class="zone-summary">
@@ -281,7 +286,16 @@
     </ng-template>
     </p-dialog>
   }
-  @if (notices().length) {
+  @if (view() !== 'list') {
+    <app-week-agenda [view]="view() === 'hours' ? 'hours' : 'week'" [zone]="zone()" [version]="agendaVersion()" [canWrite]="zoneReady()" (propose)="proposeAt($event)" (openSession)="openSession($event)" (showHours)="show('hours')" (showWeek)="show('week')" />
+    @if (selected(); as session) {
+      <p-dialog appRestoreFocus [visible]="true" (visibleChange)="!$event && closeSession()" position="right" appendTo="self" [header]="'schedule.classes' | t" [closeAriaLabel]="'agenda.close' | t"
+        [modal]="true" [draggable]="false" [resizable]="false" [blockScroll]="true" styleClass="pilot-editor pilot-sheet">
+        <app-class-session-card [sessionId]="session.id" [listedSession]="session" [pageNotices]="true" (changed)="updated($event)" />
+      </p-dialog>
+    }
+  }
+  @if (notices().length && view() === 'list') {
     <section class="zone-box">
       <h2>{{ 'schedule.reminders' | t }}</h2>
       @for (notice of notices(); track notice.id) {
@@ -294,6 +308,7 @@
     </section>
   }
   @if (rulesChanged()) { <p class="alert alert-warning" data-testid="rules-changed">{{ (teacher() ? 'schedule.rulesChangedTeacher' : 'schedule.rulesChanged') | t }}</p> }
+  @if (view() === 'list') {
   @if (selected(); as selected) {
     <app-class-session-card [sessionId]="selected.id" [listedSession]="selected" [pageNotices]="true" (changed)="updated($event)" />
   }
@@ -349,4 +364,5 @@
       </app-empty-state>
     }
   </section>
+  }
 </div>

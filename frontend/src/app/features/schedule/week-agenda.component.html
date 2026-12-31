@@ -1,0 +1,172 @@
+@if (failed()) { <app-load-error (retry)="load()" /> }
+@else if (!page()) { <p role="status" class="loading-text">{{ 'schedule.loading' | t }}</p> }
+@else if (view() === 'hours') { <app-work-hours [page]="page()!" (saved)="load(true); showWeek.emit()" (zone)="saveZone($event)" /> }
+@else if (page(); as p) {
+  <div class="bar">
+    <div class="step">
+      <button type="button" class="btn btn-secondary" (click)="move(-1)" [attr.aria-label]="'agenda.previousWeek' | t"><app-icon name="chevron-left" [size]="20" /></button>
+      <button type="button" class="btn btn-secondary" (click)="move(1)" [attr.aria-label]="'agenda.nextWeek' | t"><app-icon name="chevron-right" [size]="20" /></button>
+    </div>
+    <h2 aria-live="polite" data-testid="week-title">{{ title() }}</h2>
+    @if (!isCurrent()) { <button type="button" class="btn btn-secondary" (click)="goToday()">{{ 'agenda.today' | t }}</button> }
+    @if (canWrite()) {
+      <div class="actions">
+        <button type="button" class="btn btn-secondary" (click)="newEntry('class')" data-testid="new-entry">{{ 'agenda.add' | t }}</button>
+        <button type="button" class="btn btn-secondary" (click)="startOffer()" [disabled]="offering()" data-testid="offer">{{ 'agenda.offer' | t }}</button>
+      </div>
+    }
+  </div>
+
+  <div class="zones" role="group" [attr.aria-label]="'agenda.zones' | t">
+    @for (z of zones(); track z.zone) {
+      <button type="button" [class.is-active]="shownZone() === z.zone" [attr.aria-pressed]="shownZone() === z.zone" (click)="shownZone.set(z.zone)" [attr.data-zone]="z.zone"><span>{{ z.name }}</span><strong>{{ z.text }}</strong><small>{{ z.sample }}</small></button>
+    }
+  </div>
+  <p class="season">{{ (usSummer() ? 'agenda.summer' : 'agenda.winter') | t }}
+    @if (usChange(); as date) { {{ 'agenda.changes' | t: { date: format(date, { weekday: 'long', day: 'numeric', month: 'long' }) } }} <button type="button" class="btn btn-ghost btn-sm" (click)="seeChange(date)" data-testid="see-change">{{ 'agenda.seeWeek' | t }}</button> }
+  </p>
+
+  @if (!p.hours.weeklyHours) {
+    <div class="note" data-testid="hours-setup"><span>{{ (p.suggestedHours ? 'agenda.setup' : 'agenda.setupEmpty') | t }}</span><button type="button" class="btn btn-secondary btn-sm" (click)="showHours.emit()">{{ 'agenda.setupGo' | t }}</button></div>
+  }
+  @if (clockChange(); as c) {
+    <div class="note" data-testid="clock-change"><span><strong>{{ c.title | t }}</strong>
+      @if (c.youMove) { {{ 'agenda.youMove' | t: { names: c.youMove } }} } @if (c.theyMove) { {{ 'agenda.theyMove' | t: { names: c.theyMove } }} }</span></div>
+  }
+  @if (problems().length) {
+    <div class="note is-bad" data-testid="problems"><strong>{{ 'agenda.attention' | t }}</strong>
+      @for (b of problems(); track b.key) { <button type="button" class="btn btn-secondary btn-sm" (click)="select(b)">{{ b.title }}, {{ format(b.date, { weekday: 'long' }) }} {{ clock(b.start) }}</button> }</div>
+  }
+
+  <div class="layout">
+    <div>
+      <div class="week-grid" [class.is-offering]="offering()">
+        <div class="week-sheet" [style.--days]="dates().length" [style.--rows]="grid().size" [style.--row.px]="row">
+          <div class="head axis-head">
+            <span>@if (flagOf(teacherZone())) { <app-flag [country]="flagOf(teacherZone())" /> } @else { {{ zoneName(teacherZone()) }} }</span>
+            <span class="other"><app-flag [country]="flagOf(shownZone())" />@if (flagOf(shownZone()) !== 'uk') { {{ zoneName(shownZone()) }} }</span>
+          </div>
+          @for (c of columns(); track c.date) { <div class="head" [class.is-today]="c.today" [attr.aria-current]="c.today ? 'date' : null">{{ c.label }}</div> }
+          <div class="axis">
+            @for (m of grid().open; track m) { <div class="hour" [style.top.px]="grid().at(m) * row"><b>{{ clock(m) }}</b><span>{{ hourLabel(m) }}</span></div> }
+            @for (f of grid().folded; track f.from) { <div class="folded" [style.top.px]="grid().at(f.from) * row" [style.height.px]="(grid().at(f.to) - grid().at(f.from)) * row">{{ 'agenda.foldedHours' | t: { from: clock(f.from), to: clock(f.to) } }}</div> }
+          </div>
+          @for (c of columns(); track c.date) {
+            <div class="column" [class.is-plain]="!hours()" [attr.data-date]="c.date">
+              @for (f of grid().folded; track f.from) { <div class="folded" [style.top.px]="grid().at(f.from) * row" [style.height.px]="(grid().at(f.to) - grid().at(f.from)) * row"></div> }
+              @for (r of c.open; track r[0]) { <div class="open" [style.top.px]="grid().at(r[0]) * row" [style.height.px]="(grid().at(r[1]) - grid().at(r[0])) * row"></div> }
+              @for (m of grid().open; track m) { <div class="line" [style.top.px]="grid().at(m) * row"></div> }
+              @for (g of c.gaps; track g.startsAt) {
+                <button type="button" class="gap" [style.top.px]="grid().at(g.start) * row" [disabled]="!canWrite() || (offering() && !target()?.zone)" [class.is-active]="offering() ? picks().includes(g.startsAt) : gap() === g.startsAt"
+                  [attr.aria-pressed]="offering() ? picks().includes(g.startsAt) : gap() === g.startsAt" [attr.aria-label]="'agenda.freeAt' | t: { day: c.label, time: clock(g.start) }" (click)="tapGap(g.startsAt)">{{ offering() && target()?.zone ? studentTime(g.startsAt, target()!.zone!) : '+ ' + clock(g.start) }}</button>
+              }
+              @for (b of c.blocks; track b.key) {
+                <button type="button" class="block is-{{ b.status }}" [class.is-external]="b.type === 'class'" [class.is-tall]="b.end - b.start >= 45" [class.is-problem]="b.problem" [class.is-active]="selected()?.key === b.key" [attr.aria-label]="blockLabel(b)" [attr.data-key]="b.key"
+                  [style.top.px]="grid().at(b.start) * row" [style.height.px]="(grid().at(b.end) - grid().at(b.start)) * row - 2" [style.left]="'calc(3px + ' + (b.lane * 100) / b.lanes + '%)'" [style.width]="'calc(' + 100 / b.lanes + '% - 6px)'" (click)="select(b)">
+                  <strong>{{ b.type === 'busy' ? b.title : short(b.title) }}</strong>@if (blockTime(b)) { <span>{{ blockTime(b) }}</span> }</button>
+              }
+              @if (c.today && today().minutes >= grid().low && today().minutes < grid().high) { <div class="now" [style.top.px]="grid().at(today().minutes) * row"></div> }
+            </div>
+          }
+        </div>
+      </div>
+      <ul class="legend">
+        <li><i class="is-confirmed"></i>{{ 'agenda.confirmed' | t }}</li><li><i class="is-confirmed is-external"></i>{{ 'agenda.external' | t }}</li><li><i class="is-waiting"></i>{{ 'agenda.waiting' | t }}</li>
+        <li><i class="is-problem"></i>{{ 'agenda.problem' | t }}</li><li><i class="is-busy"></i>{{ 'agenda.busy' | t }}</li>
+        @if (hours()) { <li><i class="is-free"></i>{{ 'agenda.free' | t }}</li><li><i class="is-off"></i>{{ 'agenda.off' | t }}</li> }
+      </ul>
+    </div>
+
+    <aside #panelBox class="panel" data-testid="agenda-panel">
+      @switch (panel().type) {
+        @case ('offer') {
+          <h3>{{ 'agenda.offerTitle' | t }}</h3>
+          <label for="offerTo">{{ 'agenda.student' | t }}</label>
+          <select id="offerTo" class="form-select" (change)="chooseTarget($any($event.target).value)">
+            <option value="" disabled [selected]="!offerTo()">{{ 'agenda.choose' | t }}</option>
+            @for (s of people(); track s.key) { <option [value]="s.key" [selected]="s.key === offerTo()">{{ s.name }}</option> }
+          </select>
+          @if (target(); as who) {
+            @if (!who.zone) { <label for="offerZone">{{ 'agenda.offerZone' | t: { name: who.name } }}</label><app-zone-pick inputId="offerZone" [disabled]="busy()" (valueChange)="saveZone({ studentId: who.studentId!, timeZone: $event })" /> }
+            @else {
+              <p class="hint">{{ 'agenda.offerHint' | t: { name: who.name } }} {{ 'agenda.offerLead' | t: { hours: p.hours.minLeadTimeHours } }}</p>
+              @if (message()) {
+                <pre data-testid="offer-message">{{ message() }}</pre>
+                @if (who.conversationId) { <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="send()">{{ 'agenda.sendChat' | t }}</button> }
+                <button type="button" class="btn" [class.btn-primary]="!who.conversationId" [class.btn-secondary]="who.conversationId" (click)="copy()">{{ 'agenda.copy' | t }}</button>
+              }
+            }
+          }
+          <button type="button" class="btn btn-secondary" (click)="home()">{{ 'agenda.finish' | t }}</button>
+        }
+        @case ('gap') {
+          <h3>{{ 'agenda.freeTitle' | t }}</h3><p class="big">{{ dayTime(gap()!) }}</p>
+          <dl>@for (z of zones(); track z.zone) { <dt>{{ z.name }}</dt><dd>{{ studentTime(gap()!, z.zone) }}</dd> }</dl>
+          <button type="button" class="btn btn-primary" (click)="propose.emit(gap()!)" data-testid="gap-propose">{{ 'agenda.propose' | t }}</button><p class="hint">{{ 'agenda.proposeHint' | t }}</p>
+          <button type="button" class="btn btn-secondary" (click)="newEntry('class', gap()!)" data-testid="gap-external">{{ 'agenda.addExternal' | t }}</button>
+          <button type="button" class="btn btn-secondary" (click)="newEntry('busy', gap()!)">{{ 'agenda.markBusy' | t }}</button>
+          <button type="button" class="btn btn-ghost" (click)="home()">{{ 'agenda.close' | t }}</button>
+        }
+        @case ('entry') {
+          @if (form(); as f) {
+            <h3>{{ (f.kind === 'class' ? 'agenda.newClass' : 'agenda.newBusy') | t }}</h3>
+            @if (f.kind === 'class') { <p class="hint">{{ 'agenda.externalHint' | t }}</p> }
+            <label for="entryTitle">{{ (f.kind === 'class' ? 'agenda.name' : 'agenda.reason') | t }}</label>
+            <input id="entryTitle" class="form-control" maxlength="80" autocomplete="off" [ngModel]="f.title" (ngModelChange)="patch({ title: $event })" />
+            @if (f.kind === 'class') { <label for="entryZone">{{ 'agenda.studentZone' | t }}</label><app-zone-pick inputId="entryZone" [value]="f.zone" (valueChange)="patch({ zone: $event })" /> }
+            <label for="entryStart">{{ 'agenda.when' | t }}</label><app-date-field inputId="entryStart" time required [ngModel]="f.localStart" (ngModelChange)="patch({ localStart: $event || '' })" />
+            <label for="entryLength">{{ 'agenda.length' | t }}</label>
+            <select id="entryLength" class="form-select" (change)="patch({ minutes: +$any($event.target).value })">@for (m of lengths.includes(f.minutes) ? lengths : [f.minutes].concat(lengths); track m) { <option [value]="m" [selected]="m === f.minutes">{{ 'agenda.minutes' | t: { minutes: m } }}</option> }</select>
+            <label class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" [checked]="f.weekly" (change)="patch({ weekly: $any($event.target).checked })" />{{ 'agenda.repeat' | t }}</label>
+            @if (f.weekly && f.kind === 'class') {
+              <label for="entryKeeps">{{ 'agenda.keeps' | t }}</label>
+              <select id="entryKeeps" class="form-select" (change)="patch({ keeps: $any($event.target).value })"><option value="student" [selected]="f.keeps === 'student'">{{ 'agenda.keepsStudent' | t }}</option><option value="teacher" [selected]="f.keeps === 'teacher'">{{ 'agenda.keepsTeacher' | t }}</option></select>
+            }
+            @if (formPreview(); as v) { <p class="preview" data-testid="entry-preview">{{ 'agenda.previewNow' | t: { mine: v.mine, theirs: v.theirs } }}@if (v.change; as c) { <br />{{ 'agenda.previewChange' | t: { date: c.date, mine: c.mine, theirs: c.theirs } }} }</p> }
+            @if (asking() === 'save') {
+              <p><strong>{{ 'agenda.saveAsk' | t }}</strong></p>
+              <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="saveEntry('following')">{{ 'agenda.removeFollowing' | t }}</button><button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="saveEntry('one')">{{ 'agenda.removeOne' | t }}</button>
+            } @else { <button type="button" class="btn btn-primary" [disabled]="busy() || !formReady()" (click)="saveEntry()" data-testid="save-entry">{{ 'agenda.save' | t }}</button> }
+            <button type="button" class="btn btn-ghost" (click)="home()">{{ 'agenda.cancel' | t }}</button>
+          }
+        }
+        @case ('block') {
+          @if (selected(); as b) {
+            <h3>{{ b.title }}</h3>
+            <p class="hint">{{ (b.type === 'busy' ? 'agenda.busy' : b.status === 'waiting' ? 'agenda.waiting' : b.status === 'done' ? 'agenda.done' : b.type === 'class' ? 'agenda.external' : 'agenda.confirmed') | t }}@if (selectedEntry()?.weekly) { · {{ 'agenda.everyWeek' | t }} }</p>
+            <p class="big">{{ dayTime(b.startsAt) }}</p>
+            @if (b.zone) { <dl><dt>{{ 'agenda.theirs' | t }}</dt><dd>{{ studentTime(b.startsAt, b.zone) }}</dd></dl> }
+            @if (b.problem) { <p class="bad">{{ 'agenda.problem.' + b.problem | t }}</p> }
+            @if (selectedEntry()?.shifted) { <p class="bad">{{ 'agenda.shifted' | t }}</p> }
+            @for (s of selectedStudents(); track s.id) {
+              <label [for]="'student-' + s.id">{{ 'agenda.studentZone' | t }}@if (selectedStudents().length > 1) { : {{ s.name }} }</label>
+              <app-zone-pick [inputId]="'student-' + s.id" [value]="s.timeZone" [disabled]="busy() || !canWrite()" (valueChange)="saveZone({ studentId: s.id, timeZone: $event })" />
+              @if (s.accountTimeZone && s.accountTimeZone !== s.timeZone) { <p class="hint">{{ 'agenda.zoneDiffers' | t: { zone: zoneName(s.accountTimeZone) } }}</p> }
+            }
+            @if (selectedEntry(); as e) {
+              @if (asking() === 'remove') {
+                <p><strong>{{ 'agenda.removeAsk' | t }}</strong></p>
+                <button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="removeEntry(e, 'one')">{{ 'agenda.removeOne' | t }}</button><button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="removeEntry(e, 'following')">{{ 'agenda.removeFollowing' | t }}</button>
+              } @else if (canWrite()) {
+                <button type="button" class="btn btn-secondary" (click)="editEntry(e)">{{ 'agenda.edit' | t }}</button><button type="button" class="btn btn-secondary" [disabled]="busy()" (click)="removeEntry(e)">{{ 'agenda.remove' | t }}</button>
+              }
+            } @else { <button type="button" class="btn btn-primary" (click)="openSession.emit(b.id)" data-testid="open-session">{{ (b.attendancePending ? 'agenda.attendance' : 'agenda.openClass') | t }}</button> }
+          }
+          <button type="button" class="btn btn-ghost" (click)="home()">{{ 'agenda.close' | t }}</button>
+        }
+        @default {
+          @if (nextUp(); as n) {
+            <h3>{{ 'agenda.next' | t }}</h3>
+            <p class="big">{{ n.title }}, {{ mine(n.startsAt) }}</p>
+            <p>{{ dayTime(n.startsAt) }}.@if (n.zone) { {{ 'agenda.forStudent' | t: { time: studentTime(n.startsAt, n.zone), name: n.title } }}. } @if (minutesTo(n) <= 0) { {{ 'agenda.now' | t }} } @else if (minutesTo(n) <= 120) { {{ 'agenda.inMinutes' | t: { minutes: minutesTo(n) } }} }</p>
+            @if (n.type === 'session') { <button type="button" class="btn btn-primary" (click)="openSession.emit(n.id)">{{ 'agenda.openClass' | t }}</button> }
+          } @else { <p>{{ 'agenda.nothing' | t }}</p> }
+          <dl><dt>{{ 'agenda.classes' | t }}</dt><dd>{{ classCount() }}</dd>@if (hours()) { <dt>{{ 'agenda.freePlaces' | t }}</dt><dd>{{ freeCount() }}</dd> }</dl>
+          @if (attendance().length) { <h4>{{ 'agenda.attendance' | t }}</h4>@for (b of attendance(); track b.key) { <button type="button" class="btn btn-secondary item" (click)="openSession.emit(b.id)">{{ b.title }}<small>{{ dayTime(b.startsAt) }}</small></button> } }
+          @if (unanswered().length) { <h4>{{ 'agenda.unanswered' | t }}</h4>@for (b of unanswered(); track b.key) { <button type="button" class="btn btn-secondary item" (click)="select(b)">{{ b.title }}<small>{{ dayTime(b.startsAt) }}</small></button> } }
+          @if (withoutZone().length) { <h4>{{ 'agenda.noZone' | t }}</h4>@for (s of withoutZone(); track s.id) { <label [for]="'missing-' + s.id">{{ s.name }}</label><app-zone-pick [inputId]="'missing-' + s.id" [disabled]="busy() || !canWrite()" (valueChange)="saveZone({ studentId: s.id, timeZone: $event })" /> } }
+        }
+      }
+    </aside>
+  </div>
+}

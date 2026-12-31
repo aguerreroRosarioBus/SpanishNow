@@ -121,6 +121,15 @@ describe('I18N: idioma, catálogos y formatos', () => {
     expect(() => service.formatInstant(instant, '')).toThrow(RangeError);
   });
 
+  it('suma los textos de una pantalla diferida, repetir no hace nada y una clave repetida se rechaza', () => {
+    const service = TestBed.inject(I18nService), bundle = { en: { 'late.hi': 'Hi' }, es: { 'late.hi': 'Hola' } };
+    expect(service.has('late.hi')).toBe(false);
+    service.add(bundle); service.add(bundle);
+    service.setLocale('es'); expect(service.t('late.hi')).toBe('Hola');
+    expect(() => service.add({ en: { 'late.new': 'New', 'late.hi': 'Other' }, es: { 'late.new': 'Nuevo', 'late.hi': 'Otro' } })).toThrow('late.hi');
+    expect(service.t('late.hi')).toBe('Hola'); expect(service.has('late.new')).toBe(false);
+  });
+
   it('ambos catálogos tienen las mismas claves y parámetros en cada variante', () => {
     expect(Object.keys(EN).sort()).toEqual(Object.keys(ES).sort());
     const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort();

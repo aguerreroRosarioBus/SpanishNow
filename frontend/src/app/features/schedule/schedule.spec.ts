@@ -31,7 +31,7 @@ describe('W06: interfaz conectada por contratos de agenda', () => {
       { provide: AuthService, useValue: auth }, { provide: ClassSessionsService, useValue: api },
       { provide: UserPreferencesService, useValue: { preferences: signal({ timeZone: 'America/Argentina/Cordoba', timeZoneConfirmedAt: '2026-10-22T13:00:00Z' }), saving: signal(false), errorMessage: signal('') } },
       { provide: FeaturesService, useValue: { load: vi.fn(), enabled: () => true } },
-      { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({})) } },
+      { provide: ActivatedRoute, useValue: { queryParamMap: of(convertToParamMap({ view: 'list' })) } },
       { provide: I18N_CATALOGS, multi: true, useValue: SCHEDULE_MESSAGES }
     ] });
   });

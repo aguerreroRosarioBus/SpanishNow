@@ -6,6 +6,7 @@ import { LEGAL_SALES_MESSAGES } from '../../features/legal/legal-messages';
 import { CHAT_MESSAGES } from '../../features/chat/chat.i18n';
 import { PACKAGE_MESSAGES } from '../../features/packages/packages.i18n';
 import { SCHEDULE_MESSAGES } from '../../features/schedule/schedule.messages';
+import { AGENDA_MESSAGES } from '../../features/schedule/agenda.messages';
 import { CALENDAR_MESSAGES } from '../../features/integrations/calendar.messages';
 import { TUTORIAL_MESSAGES } from '../tutorials/tutorial.messages';
 
@@ -21,7 +22,7 @@ const spanish = (catalog: TranslationCatalog): [string, string][] => Object.entr
 
 const bundles: [string, TranslationCatalog][] = [
   ['base', ES], ...([['audio', AUDIO_MESSAGES], ['legal', LEGAL_SALES_MESSAGES], ['chat', CHAT_MESSAGES], ['packages', PACKAGE_MESSAGES],
-    ['schedule', SCHEDULE_MESSAGES], ['calendar', CALENDAR_MESSAGES], ['tutorial', TUTORIAL_MESSAGES]] as [string, TranslationBundle][]).map(([name, bundle]) => [name, bundle.es] as [string, TranslationCatalog])
+    ['schedule', SCHEDULE_MESSAGES], ['agenda', AGENDA_MESSAGES], ['calendar', CALENDAR_MESSAGES], ['tutorial', TUTORIAL_MESSAGES]] as [string, TranslationBundle][]).map(([name, bundle]) => [name, bundle.es] as [string, TranslationCatalog])
 ];
 
 describe('C-01: tuteo neutro en toda la interfaz en español', () => {

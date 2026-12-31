@@ -101,7 +101,7 @@ export class DayTimePickerComponent {
     const from = format.format(new Date(`${days[0].date}T00:00:00Z`)), to = format.format(new Date(`${days[6].date}T00:00:00Z`));
     return from === to ? from : `${from} – ${to}`;
   });
-  hours = computed(() => HOURS.map(value => ({ value, past: this.day() === this.now().date && value <= this.now().time })));
+  hours = computed(() => [...new Set([...HOURS, ...(this.time() ? [this.time()] : [])])].sort().map(value => ({ value, past: this.day() === this.now().date && value <= this.now().time })));
 
   move(step: number): void { this.movedTo.set(Math.min(this.lastPage, Math.max(0, this.page() + step))); }
   pickDay(date: string): void {
