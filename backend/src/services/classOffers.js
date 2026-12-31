@@ -38,7 +38,7 @@ function present(row) {
   const { hotmartCheckoutUrl, ...snapshot } = result.snapshot;
   return { ...result, snapshot, status: ['sent','checkout_pending'].includes(row.status) && row.expiresAt <= new Date() ? 'expired' : row.status };
 }
-async function detail(user, id) { const row=await load(user,id); return {...present(row),canCheckout:row.buyerId===user.id,canManage:row.teacherId===user.id}; }
+async function detail(user, id) { const row=await load(user,id); return {...present(row),teacher:await require('./teacherStorefront').publicFields(row.teacherId),canCheckout:row.buyerId===user.id,canManage:row.teacherId===user.id}; }
 async function list(user,id) {
   await conversationFor(user,id);
   return (await Offer.findAll({ where:{conversationId:id},order:[['id','ASC']] })).map(present);

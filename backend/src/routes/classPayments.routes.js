@@ -1,5 +1,5 @@
 const router=require('express').Router();
-const {Op}=require('sequelize');
+const {Op,fn,col,literal}=require('sequelize');
 const {authMiddleware,requirePermission}=require('../middlewares/auth.middleware');
 const {requireFeature}=require('../config/features');
 const {fail,validId}=require('../services/legalDocuments');
@@ -17,6 +17,16 @@ const purchaseView=p=>({purchaseStatus:p?.status??null,frozenFromStatus:p?.froze
 router.post('/class-offers/:id/checkout',...secure,requireFeature('class_packages'),wrap(async(req,res)=>res.json(await checkout.start(req.user,req.params.id,req.get('Idempotency-Key'),req.body))));
 router.get('/class-offers/:id/checkout',...secure,wrap(async(req,res)=>res.json(await checkout.status(req.user,req.params.id))));
 router.post('/class-offers/:id/checkout/fake-complete',...secure,requireFeature('class_packages'),wrap(async(req,res)=>res.json(await checkout.completeFake(req.user,req.params.id))));
+// Totales de todas las ventas del docente (no solo de la página). Lo cobrado descuenta lo reembolsado y no mezcla monedas.
+async function salesSummary(teacherId){
+  const rows=await Order.findAll({include:[{association:'offer',where:{teacherId},attributes:[]}],attributes:['status','currency',
+    [fn('COUNT',col('ClassPackageOrder.id')),'count'],[fn('SUM',literal('`ClassPackageOrder`.`amount`-`ClassPackageOrder`.`refundedAmount`')),'net']],
+    where:{status:['paid','partially_refunded','pending']},group:['ClassPackageOrder.status','ClassPackageOrder.currency'],raw:true});
+  const paid=rows.filter(r=>r.status!=='pending');const totals={};
+  for(const r of paid)totals[r.currency]=(totals[r.currency]||0)+Number(r.net);
+  const count=list=>list.reduce((n,r)=>n+Number(r.count),0);
+  return {paid:count(paid),pending:count(rows.filter(r=>r.status==='pending')),totals:Object.entries(totals).sort(([a],[b])=>a.localeCompare(b)).map(([currency,amount])=>({currency,amount}))};
+}
 router.get('/teacher/class-sales',...secure,requireFeature('class_packages'),wrap(async(req,res)=>{
   if(req.user.role!=='teacher')throw fail(403,'forbidden');
   const {before}=req.query;
@@ -32,7 +42,7 @@ router.get('/teacher/class-sales',...secure,requireFeature('class_packages'),wra
   });
   const items=rows.slice(0,pageSize).map(o=>({...checkout.present(o),createdAt:o.createdAt,buyerName:o.buyer?.name??null,
     nameEn:o.offer.snapshot.nameEn,nameEs:o.offer.snapshot.nameEs}));
-  res.json({items,next:rows.length>pageSize?items.at(-1).id:null});
+  res.json({items,next:rows.length>pageSize?items.at(-1).id:null,...(before===undefined?{summary:await salesSummary(req.user.id)}:{})});
 }));
 router.get('/admin/class-payments',...secure,requirePermission('class_payments.review'),wrap(async(req,res)=>{
   const status=req.query.status||'paid_needs_review';if(!['paid_needs_review','paid','refunded','partially_refunded','pending','failed'].includes(status))throw fail(400,'validation_failed');

@@ -61,7 +61,7 @@ test('activación exige mapeo y expectativas; catálogo respeta habilitación y 
   const enabled=await patch(admin,`/admin/class-teachers/${teacher.id}`,{enabled:true}); expect(enabled.status).toBe(200); expect(enabled.body.salesPausedAt).toBeTruthy();
   expect(await AuditLog.count({where:{action:'class_teacher.enabled',entityId:teacher.id}})).toBe(1);
   expect((await patch(teacher,`/teacher/class-packages/${t.id}/status`,{status:'active'})).status).toBe(200);
-  expect((await request(app).get(`/api/public/teachers/${teacher.id}/class-packages`)).body).toMatchObject({salesPaused:true,items:[]});
+  expect((await request(app).get(`/api/public/teachers/${teacher.id}/class-packages`)).body).toMatchObject({salesPaused:true,items:[{id:t.id}]});
   expect((await patch(teacher,'/teacher/class-settings',{salesPaused:false})).status).toBe(200);
   const visible=await request(app).get(`/api/public/teachers/${teacher.id}/class-packages`); expect(visible.body.items).toHaveLength(1); expect(visible.body.items[0].current.hotmartProductId).toBeUndefined();
   expect((await patch(teacher,'/teacher/class-settings',{classesEnabledAt:'2020-01-01T00:00:00Z'})).status).toBe(400);

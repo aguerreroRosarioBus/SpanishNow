@@ -88,6 +88,7 @@ test('enlace público sin datos de cobro, oferta por alumno y reintentos concurr
   expect(c.body.id).not.toBe(a.body.id);
   await as(w.buyer).get('/api/class-offers/' + a.body.id).expect(404);
   await TeacherClassSettings.update({ salesPausedAt: new Date() }, {where:{userId:w.teacher.id}});
-  await request(app).get(page).expect(404);
-  await as(w.buyer).post(url,body).expect(404);
+  // En pausa la página lo explica (W37); comprar sigue rechazado.
+  expect((await request(app).get(page).expect(409)).body.code).toBe('sales_paused');
+  await as(w.buyer).post(url,body).expect(409);
 });
